@@ -9,6 +9,8 @@ Use a trusted copy on a writable local disk. Install inside the same folder in w
 - **Terminal** · With Node 24 LTS or compatible Node 22.19+ and npm, run `npm ci`, then `npm run setup -- --full`. Keep optional dependencies enabled. The base install is `npm run setup`. Each extra can be selected separately with --remotion, --blender or --shotcraft. The full installer downloads several tools and may require 4 GB of temporary space. High-resolution exports need additional free disk and RAM.
 - **Unattended** · Use `sh Install.command --full --no-start` or `Install.cmd -NoStart`. Select --base or -Base for the smaller bundle. To open the local server without launching a browser, run `npm start -- --no-open` and open the exact printed URL. Set MOTION_PORT if port 4318 is busy.
 
+Full setup writes ignored project-local client settings. Existing files are kept. Use --no-connect with the npm setup command to opt out. Search the shot library with `npm run mf -- shots camera` and open a guide with `npm run mf -- shot camera/depth-layer-moves`.
+
 The installation looks for a local Chrome executable or downloads the browser selected by [HyperFrames](https://github.com/heygen-com/hyperframes/tree/main/packages/cli). Check for a working WebGL 2 context with `npm run doctor`. The Three.js encoder uses a software graphics context in an offline headless page. On older systems choose a small frame size first. Editing in the browser requires WebGL 2. Only the 127.0.0.1 interface is used by Studio. Quit using Ctrl+C.
 
 ## Verify the result

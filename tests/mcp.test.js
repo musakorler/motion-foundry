@@ -10,8 +10,12 @@ test('stdio handshake, listing, reading and validation',async()=>{
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,9);
+  assert.equal(tools.length,11);
   const call=(name,args)=>c.callTool({name,arguments:args});
+  const library=JSON.parse((await call('list_shots',{})).content[0].text);
+  assert.ok(library.presets.length>=3);
+  assert.ok((await call('read_shot',{id:'../../package'})).isError);
+  if(library.guides.length)assert.ok(!(await call('read_shot',{id:library.guides[0]})).isError);
   const {content}=await call('get_profile',{id:'orbit'});
   const project=JSON.parse(content[0].text);
   assert.equal(project.id,'orbit');

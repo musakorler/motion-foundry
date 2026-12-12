@@ -6,6 +6,7 @@ import {workspace,read,parse,schema} from './projects.js';
 import {tools,diagnose,hf,hyperEnv} from './runtime.js';
 import {plan,loadSeries} from './series.js';
 import {produce} from './render.js';
+import {shots,shot} from './shots.js';
 import {serve} from './server.js';
 
 const [cmd='help',arg,...rest]=process.argv.slice(2);
@@ -24,6 +25,8 @@ try{
    break;
   }
   case 'doctor':{const report=await diagnose();out(report);if(!report.ok)process.exitCode=1;break}
+  case 'shots':out(shots(arg));break;
+  case 'shot':out(shot(arg));break;
   case 'profiles':out(ws.profiles());break;
   case 'show':out(project(arg));break;
   case 'schema':out(schema());break;
@@ -62,7 +65,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | doctor | profiles | schema | show [id] | save file.json | render [id or file.json] | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

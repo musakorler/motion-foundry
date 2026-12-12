@@ -29,4 +29,5 @@ console.log(report);
 if(!report.ok || ((full||flags.has('--blender'))&&(!report.engines.blender || report.checks.blender==='failed'))||((full||flags.has('--remotion'))&&!report.engines.remotion)){
  throw Error('Incomplete setup. See checks above and docs/setup.md.');
 }
+if(full&&!flags.has('--no-connect'))execFileSync(process.execPath,[join(root,'scripts/connect.js'),'all'],opts);
 console.log('Studio ready. Run npm start. Test the export with npm run smoke.');

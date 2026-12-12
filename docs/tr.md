@@ -19,7 +19,7 @@ Hafıza alanına kalıcı yaratıcı tercihlerinizi yazın. Örneğin “İlk ka
 
 ## Sohbetle çalışmak
 
-Yerel araç desteği olan asistanlarda `npm run connect -- all` ile proje ayarlarını oluşturun. İlgili uygulamada klasörü yeniden açın ve bağlantıyı onaylayın. Masaüstü veya web sohbeti yerel dosyaları çalıştıramıyorsa profilinizi JSON olarak dışa aktarın. Özel notları çıkarıp aşağıdaki gibi bir istekle sohbete yükleyin.
+Tam kurulum yerel asistanların proje ayarlarını hazırlar. Temel kurulumda `npm run connect -- all` kullanın. İlgili uygulamada klasörü yeniden açın ve bağlantıyı onaylayın. Masaüstü veya web sohbeti yerel dosyaları çalıştıramıyorsa profilinizi JSON olarak dışa aktarın. Özel notları çıkarıp aşağıdaki gibi bir istekle sohbete yükleyin.
 
 > Aynı alan adlarını ve veri türlerini koru. Yeni profilin kimliği mimari olsun. 1080 × 1920 piksel, 8 saniye, 30 fps, stack sahnesi, isometric kamera ve smooth hareket kullan. Türkçe kısa bir mimarlık başlığı yaz. Yalnızca içe aktarılabilir JSON dosyası ver.
 

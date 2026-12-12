@@ -42,7 +42,7 @@ The visual editor has three original procedural scene families. For a completely
 
 ## Use with chat
 
-- Run `npm run connect -- all` once for project-level Codex, Claude Code and Gemini CLI configuration. You choose which clients trust the folder. Use `npm run connect` to print settings for manual configuration.
+- Full setup prepares project-level Codex, Claude Code and Gemini CLI configuration. With base setup use `npm run connect -- all`. You choose which clients trust the folder. Use `npm run connect` to print settings for manual configuration.
 - In ChatGPT, Claude or Gemini with no local tool access, share a sanitized [sample profile](templates/orbit.json) and the [brief](examples/agent-prompt.md). Import the returned JSON in Studio. Your computer renders it.
 - This checkout includes a local stdio server and a development plugin manifest. It does not silently install into chat accounts or connect to a public endpoint.
 
