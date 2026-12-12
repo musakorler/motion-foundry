@@ -6,6 +6,8 @@ Bu sürüm bilgisayarınızda çalışır. Türkçe ve İngilizce arayüz sunar.
 
 **Herkese açık önizleme.** Kişiler ve kurumlar [yerel kullanım lisansı](../LICENSE.md) kapsamında indirip kendi videolarını oluşturabilir. Yazılımı yeniden satma ve dağıtma için ek izin verilmemiştir.
 
+**Özgün sahneler ve diziler** için [Sahneler kılavuzunu](stories.tr.md) açın. Kendi çizimlerinizi ve kısa kliplerinizi katmanlayın. İki bölümü karşılaştırın ve onaylı karakterlerle devam edin.
+
 ## Kurulum
 
 1. GitHub'da **Code → Download ZIP** ile indirin ve arşivi çıkarın. Otomatik eşzamanlamanın dosyaları yerelden kaldırmadığı bir klasör seçin.

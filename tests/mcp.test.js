@@ -6,13 +6,15 @@ import {root} from '../src/runtime.js';
 import {join} from 'node:path';
 
 test('stdio handshake, listing, reading and validation',async()=>{
- const c=new Client({name:'motion-test',version:'0.2.0'});
+ const c=new Client({name:'motion-test',version:'0.3.0'});
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,12);
+  assert.equal(tools.length,18);
   const call=(name,args)=>c.callTool({name,arguments:args});
   assert.ok((await call('render_massing',{points:[[0,0],[1,1],[0,1],[1,0]],units:'m',floors:3,floorHeight:3.1})).isError);
+  assert.ok((await call('read_world',{hash:'bad'})).isError);
+  assert.ok((await call('render_story',{id:'missing',revision:'0'.repeat(64)})).isError);
   const library=JSON.parse((await call('list_shots',{})).content[0].text);
   assert.ok(library.presets.length>=3);
   assert.ok((await call('read_shot',{id:'../../package'})).isError);

@@ -23,7 +23,7 @@ function acquire(ws){
  writeFileSync(join(dir,'pid'),String(process.pid));
  return ()=>rmSync(dir,{recursive:true,force:true});
 }
-export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=null){
+export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=null,story=null){
  const release=acquire(ws);
  let dir;
  try{
@@ -45,7 +45,7 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=
   onStage('Preparing · '+p.engine);
   if(p.audio)score(p,sound);
   const adapter=await import('../engines/'+p.engine+'/index.js');
-  await adapter.render({...runtime,dir,project:p,output,onStage,massing,score:p.audio?sound:null});
+  await adapter.render({...runtime,dir,project:p,output,onStage,massing,story,score:p.audio?sound:null});
   onStage('MP4 · '+(p.audio?'stereo':'silent'));
   const args=['-v','error','-nostdin','-i',output];
   if(p.audio)args.push('-i',sound,'-map','0:v:0','-map','1:a:0','-af','loudnorm=I=-17:TP=-2:LRA=9','-c:a','aac','-ac','2','-ar','48000','-b:a','192k');
@@ -53,12 +53,18 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=
   await run(ffmpeg,[...args,'-map_metadata','-1','-c:v','copy','-movflags','+faststart',movie]);
   rmSync(output);rmSync(sound,{force:true});
   onStage('Quality · decode');
-  const qa=await inspect(movie,p,runtime);
+  const qa=await inspect(movie,p,runtime,{allowStill:!!story});
   await run(ffmpeg,['-v','error','-nostdin','-ss',String(p.duration*.41),'-i',movie,'-frames:v','1','-q:v','2',join(dir,'cover.jpg')]);
   if(!existsSync(join(dir,'cover.jpg')))throw Error('Cover not produced');
-  const report={version:1,id,date,project:p,daily,cad:massing?{floors:massing.floors,floorHeight:massing.floorHeight}:undefined,passed:true,qa};
+  if(story){
+   story.verify();
+   delete qa.contrast;
+   qa.review='Technical checks only. Inspect text contrast, art, action, continuity and audio before sharing.';
+  }
+  const report={version:1,id,date,project:p,daily,story:story?.stamp,cad:massing?{floors:massing.floors,floorHeight:massing.floorHeight}:undefined,passed:true,qa};
   saveJson(join(dir,'report.json'),report);
-  if(massing)saveJson(join(dir,'model.mfplan.json'),massing);
+  if(story)saveJson(join(dir,'story.mfepisode.json'),story.episode);
+  else if(massing)saveJson(join(dir,'model.mfplan.json'),massing);
   else saveJson(join(dir,'project.json'),p);
   rmSync(join(dir,'hyperframes','.hyperframes'),{force:true,recursive:true});
   renameSync(dir,dest);

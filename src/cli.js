@@ -1,3 +1,5 @@
+import {compareStories,listStories,library,readStory,saveStory,renderStory,importStory,episodeSchema} from './stories.js';
+import {z} from 'zod';
 import {readPlan,renderCad} from './cad.js';
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
@@ -32,6 +34,18 @@ try{
   case 'show':out(project(arg));break;
   case 'schema':out(schema());break;
   case 'save':out(ws.save(read(arg)));break;
+  case 'stories':out(listStories(ws));break;
+  case 'story-schema':out(z.toJSONSchema(episodeSchema));break;
+  case 'story-compare':out(compareStories(ws,{base:{id:arg,revision:rest[0]},next:{id:rest[1],revision:rest[2]}}));break;
+  case 'story-open':out(readStory(ws,arg,rest[0]));break;
+  case 'story-save':out(saveStory(ws,read(arg)));break;
+  case 'story-import':out(importStory(ws,read(arg)));break;
+  case 'story-demo':{
+   if(!['1','2'].includes(arg))throw Error('Choose example 1 or 2');
+   const {id,revision}=saveStory(ws,library(ws).samples[Number(arg)-1]);
+   out({id,revision,render:await renderStory(ws,{id,revision},progress)});break;
+  }
+  case 'story-render':out(await renderStory(ws,{id:arg,revision:rest[0]},progress));break;
   case 'cad':out(await renderCad(ws,readPlan(arg,rest),progress));break;
   case 'render':out(await produce(ws,project(arg),progress));break;
   case 'history':out(ws.history());break;
@@ -67,7 +81,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

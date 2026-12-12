@@ -4,6 +4,8 @@
 
 Herkese açık önizleme sürümü. Bu örnekte katmanların hareket ettiği altı saniyelik dikey bir tanıtım hazırlayacak, MP4 dosyasını kontrol edecek ve aynı tasarımla bir seri oluşturacaksınız. İlk video için yapay zekâ hesabı gerekmez.
 
+**Kendi karakterleriniz ve mekânlarınızla animasyon** için [Sahneler kılavuzunu](stories.tr.md) açın. Bu editör kendi zaman çizelgesini ve kilitli evrenlerini kullanır. Aşağıdaki adımlar hazır profil düzenleyicisine aittir.
+
 ## 1. Stüdyoyu açın
 
 1. [Depoda](https://github.com/musakorler/motion-foundry) **Code → Download ZIP** seçin. Arşivi, bulut eşitlemesi dışında yazabildiğiniz yerel bir klasöre çıkarın. Kurulum için internet, tam pakette yaklaşık 4 GB geçici alan ve videolar için ayrıca boş disk alanı ayırın.

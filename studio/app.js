@@ -17,7 +17,7 @@ const choices = {
 };
 const keys = [...Object.keys(textLimits), ...Object.keys(ranges), ...Object.keys(colors), ...Object.keys(choices), 'audio'];
 const tr = {
-  'Choose a profile':'Profil seç', 'Duplicate profile':'Profili çoğalt', 'Switch language':'Dili değiştir',
+  'Stories':'Sahneler', 'Choose a profile':'Profil seç', 'Duplicate profile':'Profili çoğalt', 'Switch language':'Dili değiştir',
   'Save profile':'Profili kaydet', Save:'Kaydet', 'Export MP4':'MP4 üret', Preview:'Önizleme', Exports:'Videolar',
   'Full screen':'Tam ekran', 'Play or pause':'Oynat veya duraklat', 'Connecting to studio…':'Stüdyoya bağlanılıyor…',
   'Previous frame':'Önceki kare', 'Next frame':'Sonraki kare', Loop:'Döngü', 'Seek by frame':'Kareye git',
@@ -495,7 +495,7 @@ document.addEventListener('keydown', event => {
 
 function openFilm(record) {
   watched = record;
-  $('#reuse').hidden = !!record.cad;
+  $('#reuse').hidden = !!record.cad || !!record.story;
   $('#watch-title').textContent = record.title;
   $('#direct').href = record.url;
   $('#report').href = '/exports/' + encodeURIComponent(record.id) + '/report.json';
@@ -548,7 +548,7 @@ function gallery() {
     img.src = item.cover;
     img.loading = 'lazy';
     img.alt = '';
-    const info = [formatter.format(new Date(item.date)),engineNames[item.engine],item.duration+seconds()];
+    const info = [formatter.format(new Date(item.date)),(item.story?t("Stories"):engineNames[item.engine]),item.duration+seconds()];
     if (item.review) info.push('★ '+item.review.score);
     b.append(img,element('strong',item.title),element('small',info.join(' · ')));
     b.onclick = () => openFilm(item);

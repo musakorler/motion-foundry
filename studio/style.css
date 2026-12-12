@@ -222,3 +222,4 @@ dialog small,#review,#review-status { color: var(--soft); font-size: 12px }
 
 #contrast { color: #ff986d }
 .cad-link {font-size:13px;color:var(--orange);white-space:nowrap;text-decoration:none}
+@media (max-width:600px){.toolbar nav{gap:11px}.toolbar .meta #dimensions{display:none}.toolbar nav button,.toolbar .cad-link{font-size:12px}}

@@ -1,7 +1,7 @@
 {
   "name": "motion-foundry-studio",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local motion studio for people and their creative agents",
   "type": "module",
   "engines": {
@@ -16,6 +16,7 @@
     "mcp": "node src/mcp.js",
     "test": "node --test tests/*.test.js",
     "smoke": "node tests/smoke.js",
+    "smoke:stories": "node tests/story-smoke.js && node tests/footage-smoke.js",
     "connect": "node scripts/connect.js"
   },
   "dependencies": {

@@ -13,7 +13,7 @@ export const signature=e=>createHash('sha256').update([e.title,e.subtitle].join(
 export function plan(ws,data,at=new Date()){
  const {profile,timezone,episodes,vary}=series.parse(data);
  const day=calendarDay(timezone,at);
- const all=ws.history().filter(h=>!h.cad&&h.profile===profile);
+ const all=ws.history().filter(h=>!h.cad&&!h.story&&h.profile===profile);
  const past=all.filter(h=>h.daily);
  const done=past.find(h=>h.daily.day===day);
  if(done)return {status:'already-delivered',day,url:done.url,file:done.file};

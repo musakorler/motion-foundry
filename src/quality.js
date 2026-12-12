@@ -7,7 +7,7 @@ export async function checksum(file){
  for await(const chunk of createReadStream(file))digest.update(chunk);
  return digest.digest('hex');
 }
-export async function inspect(movie,p,{ffmpeg,ffprobe}){
+export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false}={}){
  const {stdout}=await run(ffprobe,['-v','error','-show_streams','-show_format','-of','json',movie]);
  const {streams,format}=JSON.parse(stdout),v=streams.find(s=>s.codec_type==='video'),a=streams.find(s=>s.codec_type==='audio');
  const frames=p.fps*p.duration;
@@ -28,7 +28,7 @@ export async function inspect(movie,p,{ffmpeg,ffprobe}){
   if(i&&frame.equals(buffer.subarray(i-stride,i))){held++;longest=Math.max(longest,held)}
   else{held=0;changes++}
  }
- if(changes<3)throw Error('No visible animation');
+ if(changes<3&&!allowStill)throw Error('No visible animation');
  let sound=null;
  if(a){
   const {stderr}=await run(ffmpeg,['-nostdin','-hide_banner','-xerror','-i',movie,'-vn','-af','volumedetect','-f','null','-']);

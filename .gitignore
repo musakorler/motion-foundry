@@ -30,3 +30,7 @@ __pycache__/
 *.[oO][bB][jJ]
 *.[bB][aA][kK]
 *.mfplan.json
+
+# Local story backups and episode data
+*.mfstory.json
+*.mfepisode.json

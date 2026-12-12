@@ -19,6 +19,12 @@ Yollar kurulum klasörüne göredir. Proje ve çıktı kayıtları için otomati
 | Tarayıcı ve indirilenler | Studio dil tercihini `mf.lang` anahtarında saklar. Dışa aktarılan profil JSON'u hafızayı da içerir. |
 | CAD çalışma klasörünüz | Kaynak çizim konum ve müşteri bilgisi taşıyabilir. Kontur işlenirken XY koordinatları merkeze taşınır. Şekil ve ölçülerden proje yine de tanınabilir. Kaynak dosyayı, GLB modelini ve MP4 önizlemeyi depodan ayrı tutun. |
 
+## Sahneler ve evren kayıtları
+
+[Sahneler](../stories.tr.md) editörü evren oluştururken seçtiğiniz görselleri, video kliplerini ve notları yerel Studio sunucusuna iletir. `projects/worlds/` dosyaları tüm kaynakları içerir. Dışa aktarılan videoda duyulmayan sesler ve dosya üst verileri de kaynakta kalabilir. Bölüm sürümleri `projects/stories/` içinde, çıktı kopyaları `exports/` içinde saklanır. `.mfstory.json` yedeği bir bölümle birlikte evrenin kullanılmayan tüm kaynaklarını ve notlarını da içerir. Bu dosyayı herkese açık bir alana koymayın.
+
+Bir evreni silmek ona bağlı bölümlerin tekrar üretilmesini engeller. Silmeden önce saklanması gereken sürümleri kontrol edin. Gerekiyorsa yerel kayıtları, eski sürümleri, çıktıları, tarayıcı indirmelerini ve yedekleri birlikte ele alın. Asistanın evren sorgusu medya dosyalarının baytlarını içermez. İsimler, notlar, katman metinleri ve yerel çıktı yolları istemciye gidebilir.
+
 ## CAD önizlemesi ve model paylaşımı
 
 1. Studio'da `/cad` sayfası seçtiğiniz DXF dosyasını tarayıcıda okur. Önizleme ve GLB dosyası tarayıcıda oluşturulur. Bu işlemde kaynak DXF, Motion Foundry sunucusuna yüklenmez.

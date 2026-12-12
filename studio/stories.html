@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Motion Foundry · Stories</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/stories.css">
+<link rel="stylesheet" href="/cut.css">
+<script defer src="/story-engine.js"></script>
+<script type="module" src="/stories.js"></script>
+</head>
+<body>
+<header id="top">
+<a class="brand" href="/"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg><span>Motion Foundry</span></a>
+<span id="subtitle">Stories</span>
+<button id="episodes"></button>
+<button id="new"></button>
+<div class="flex"></div>
+<button id="lang"></button>
+<button id="save"></button>
+<button id="export" class="primary"></button>
+</header>
+<nav id="sub">
+<button id="world"><svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg><span id="worldName"></span></button>
+<span id="worldID"></span>
+<button id="settings"></button>
+<button id="duplicate"></button>
+<div class="flex"></div>
+<span id="state" role="status"></span>
+<a id="movie" hidden></a>
+<button id="backup"></button>
+<button id="upload"></button>
+<input type="file" id="package" accept=".mfstory.json,.json" hidden>
+</nav>
+<main id="cutHost"></main>
+<dialog id="panel"><div class="panel-head"><h2 id="modalName"></h2><button id="close" aria-label="Close">×</button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
+<aside id="warning" hidden role="alert"></aside>
+</body>
+</html>

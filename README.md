@@ -6,7 +6,17 @@
 
 [Hızlı başlangıç](docs/tr.md) · [Setup](docs/setup.md) · [Connect an assistant](docs/assistants.md) · [Series automation](docs/series.md) · [Engine notes](docs/advanced.md)
 
-![Motion Foundry studio showing the Orbit composition](docs/studio.png)
+![Two original characters in the Stories editor](docs/stories.png)
+
+## Create a series with your own cast
+
+**[Sahneler ve karakter devamlılığı](docs/stories.tr.md) · [Stories guide](docs/stories.md)**
+
+Open **Stories ↗**. Start a new world with local illustrations, horizontal sprite strips and short MP4 or WebM clips. Stack characters, locations, shapes and type. Drag a layer on the canvas, move the playhead and drag again to animate. Set timing, easing, rotation, scale and opacity, then render a local MP4.
+
+Try the two original Kepler episodes in **Episodes**. Duplicate an episode to keep its world. Each edit saves as a separate revision. When at least two revisions have been saved, **Episodes → Compare continuity** shows the exact sources shared, added and removed. The renderer checks the pinned source and episode hashes before and after rendering. This checks file identity. Review the plot, framing and appearance of new poses yourself.
+
+The layered editor uses Canvas 2D with a local browser and FFmpeg. Clips loop silently. MP4 export can include a synthesized score. The existing daily profile queue runs separately. No prompt-to-video model is bundled.
 
 ## Start with your own direction
 
@@ -30,6 +40,8 @@ Use `npm run setup` for the standard Three.js and HyperFrames installation. Test
 
 ## What you can make
 
+![Motion Foundry profile editor](docs/studio.png)
+
 | Control | Included |
 | --- | --- |
 | Scene | Orbit • articulated rings, Stack • exploded layers, Wave • travelling field |
@@ -40,7 +52,7 @@ Use `npm run setup` for the standard Three.js and HyperFrames installation. Test
 | Engines | Three.js live preview and render, editable HyperFrames composition, optional Remotion renderer and native Blender scene |
 | Workflow | Profiles, notes, take history, feedback, series queue, technical QA and a portable project schema |
 
-The visual editor has three original procedural scene families. For a completely new subject, a coding assistant can implement a new scene using the [extension guide](docs/develop.md). The app does not generate arbitrary footage from text. Brand identity currently uses text, palette and a built-in graphic mark. Preview is silent. Blender has a separate lighting and geometry pass.
+The profile editor starts with three procedural scene families. The separate Stories editor accepts your own artwork and footage. For a completely new subject, a coding assistant can implement a new scene using the [extension guide](docs/develop.md). The app does not generate arbitrary footage from text. Brand identity currently uses text, palette and a built-in graphic mark. Preview is silent. Blender has a separate lighting and geometry pass.
 
 ## Animate a building plan
 
@@ -64,13 +76,13 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 | `engines/` | Deterministic drawing, typography, 3D and rendering adapters |
 | `examples/` | Assistant prompt, camera recipes, series queue and schema |
 | `studio/` and `src/` | Browser, local API, MCP tools, CLI and quality checks |
-| `projects/` | Private saved profiles and daily queue |
+| `projects/` | Private profiles, daily queue, locked worlds and story revisions |
 | `exports/<take>/` | MP4, cover, report and editable project data |
 | `.motion/` | Machine-specific tools and runtime state |
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-## Public preview 0.2.0
+## Public preview 0.3.0
 
 Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
 

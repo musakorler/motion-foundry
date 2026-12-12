@@ -4,6 +4,8 @@
 
 Public preview. In this walkthrough you will animate a stack of layers, check a six-second vertical MP4 and use the same design for a daily series. You can make your first film without an AI account.
 
+For your own characters, footage and locations, see the [Stories guide](stories.md). Stories has a separate timeline and locked worlds. The walkthrough below covers the profile editor.
+
 ## 1. Open Studio
 
 1. On [GitHub](https://github.com/musakorler/motion-foundry), choose **Code → Download ZIP**. Extract the archive to a writable local folder outside cloud sync. Installation needs internet access. Allow about 4 GB of temporary space for the full toolkit plus room for your videos.

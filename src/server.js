@@ -1,3 +1,5 @@
+import {compareStories,library,saveStory,readStory,importStory,renderStory} from './stories.js';
+import {getWorld,createWorld} from './worlds.js';
 import {renderCad} from './cad.js';
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
@@ -31,6 +33,10 @@ export async function serve(ws,port=4318){
  allowed.set('/cad',['cad.html','text/html']);
  allowed.set('/cad.js',['cad.js','text/javascript']);
  allowed.set('/cad.css',['cad.css','text/css']);
+ for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css']){
+  const type={html:'text/html',css:'text/css',js:'text/javascript'}[name.split('.')[1]];
+  allowed.set(name==='stories.html'?'/stories':'/'+name,[name,type]);
+ }
  const server=http.createServer(async(req,res)=>{
   const json=(data,code=200)=>{
    res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));
@@ -45,6 +51,15 @@ export async function serve(ws,port=4318){
   try{
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
+    if(path==='/api/library')return json({...library(ws),token});
+    if(path==='/story-engine.js'){
+     const source=await bundle(true);
+     res.setHeader('Content-Type','text/javascript');res.end(source);return;
+    }
+    const worldId=/^\/api\/world\/([a-f0-9]{64})$/.exec(path);
+    if(worldId)return json(getWorld(ws,worldId[1]));
+    const ref=/^\/api\/story\/([a-z][a-z0-9-]{0,39})\/([a-f0-9]{64})$/.exec(path);
+    if(ref)return json(readStory(ws,ref[1],ref[2]));
     if(path==='/api/state')return json({project:ws.get(),profiles:ws.profiles(),engines:tools().engines,history:ws.history(),token});
     if(path==='/sample.dxf')return stream(join(root,'examples/footprint.dxf'),req,res,'text/plain');
     if(path==='/api/status')return json({busy,stage});
@@ -59,19 +74,24 @@ export async function serve(ws,port=4318){
    }
    if(req.method==='POST'){
     if(req.headers['x-motion-token']!==token||!req.headers['content-type']?.startsWith('application/json'))return json({error:'Refresh this Studio window.'},403);
+    const limit=path==='/api/world'||path==='/api/import-story'?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
     const parts=[];let bytes=0;
     for await(const part of req){
      bytes+=part.length;
-     if(bytes>32768)return json({error:'Body too large'},413);
+     if(bytes>limit)return json({error:'Body too large'},413);
      parts.push(part);
     }
     const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
+    if(path==='/api/world')return json(createWorld(ws,data));
+    if(path==='/api/compare-stories')return json(compareStories(ws,data));
+    if(path==='/api/story')return json(saveStory(ws,data));
+    if(path==='/api/import-story')return json(importStory(ws,data));
     if(path==='/api/save'){ws.save(data);return json({ok:true})}
     if(path==='/api/feedback'){ws.feedback(data.id,data.score,data.note);return json({ok:true})}
-    if(path==='/api/render'||path==='/api/render-cad'){
+    if(path==='/api/render'||path==='/api/render-cad'||path==='/api/render-story'){
      if(busy)return json({error:'An export is running'},409);
      busy=true;
-     const render=path==='/api/render-cad'?renderCad:produce;
+     const render=path==='/api/render-story'?renderStory:path==='/api/render-cad'?renderCad:produce;
      try{return json(await render(ws,data,s=>{stage=s}))}
      finally{busy=false;stage=''}
     }
