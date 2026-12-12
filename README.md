@@ -2,16 +2,18 @@
 
 **A local motion studio for you and your creative assistant.** Compose in a browser, exchange a project as JSON or render through a local MCP client. No account or inference key is required for the built-in scenes.
 
-[Başlangıç rehberi • Türkçe](docs/tr.md) · [Setup](docs/setup.md) · [Connect an assistant](docs/assistants.md) · [Series automation](docs/series.md) · [Engine notes](docs/advanced.md)
+**[Download ZIP](https://github.com/musakorler/motion-foundry/archive/refs/heads/main.zip) · [Türkçe kullanım kılavuzu](docs/handbook.tr.md) · [English handbook](docs/handbook.md) · [Public preview terms](docs/legal/overview.md)**
+
+[Hızlı başlangıç](docs/tr.md) · [Setup](docs/setup.md) · [Connect an assistant](docs/assistants.md) · [Series automation](docs/series.md) · [Engine notes](docs/advanced.md)
 
 ![Motion Foundry studio showing the Orbit composition](docs/studio.png)
 
 ## Start with your own direction
 
-1. Download and extract this private repository to a writable, local folder. Keep your working copy outside a sync service that evicts files.
+1. [Download and extract the repository](https://github.com/musakorler/motion-foundry/archive/refs/heads/main.zip) to a writable, local folder. Keep your working copy outside a sync service that evicts files.
 2. On macOS open **Install.command**. On Windows run **Install.cmd**. On Linux run `sh Install.command`. Full setup downloads the advanced toolkit. [Check Remotion's terms](https://www.remotion.dev/license) before using it commercially. Use `sh Install.command --base` or `Install.cmd -Base` for the smaller setup.
 3. In the browser, select **+** to copy a profile. Edit type, colors and text under **Design**, camera and tempo under **Motion**, dimensions and timing under **Output**. Save creative preferences in **Profile**. Choose **TR** to switch to Turkish.
-4. Drag the playhead or press Space. Export MP4, watch the result, rate it and leave a note. A past take can be loaded into the editor. Reopen the installed studio with **Studio.command**, **Studio.cmd** or **npm start**.
+4. Drag the playhead or press Space. Export MP4, watch the result, rate it and leave a note. A past motion profile can be loaded into the editor. For CAD, reopen the saved plan in the CAD view. Reopen the installed studio with **Studio.command**, **Studio.cmd** or **npm start**.
 
 ### Terminal setup
 
@@ -40,6 +42,14 @@ Use `npm run setup` for the standard Three.js and HyperFrames installation. Test
 
 The visual editor has three original procedural scene families. For a completely new subject, a coding assistant can implement a new scene using the [extension guide](docs/develop.md). The app does not generate arbitrary footage from text. Brand identity currently uses text, palette and a built-in graphic mark. Preview is silent. Blender has a separate lighting and geometry pass.
 
+## Animate a building plan
+
+Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an authorised DXF. Check the scale, enter the storey count and floor height, then save a metric GLB model or a six-second MP4. The model repeats one exterior outline. The experimental **MFEXPORT** command for ZWCAD has been checked structurally and still needs a live ZWCAD test. Manual DXF export works separately. There is no automatic DWG-to-BIM conversion.
+
+[CAD guide](docs/cad.md) · [ZWCAD ve bina modelleme](docs/cad.tr.md) · [Example drawing](examples/footprint.dxf) · [ZWCAD LISP source](adapters/zwcad/MFEXPORT.lsp)
+
+![Building preview in the local Studio](docs/cad.png)
+
 ## Use with chat
 
 - Full setup prepares project-level Codex, Claude Code and Gemini CLI configuration. With base setup use `npm run connect -- all`. You choose which clients trust the folder. Use `npm run connect` to print settings for manual configuration.
@@ -60,4 +70,10 @@ The visual editor has three original procedural scene families. For a completely
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-**Private review build 0.1.0.** All rights reserved for original code. No public redistribution license has been granted. Third-party tools retain their own terms. See [dependency notices](docs/notices.md).
+## Public preview 0.2.0
+
+Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
+
+[Usage and privacy](docs/legal/overview.md) · [Component notices](docs/notices.md) · [Reporting a problem](SECURITY.md)
+
+[Kullanım koşulları](docs/legal/terms.tr.md) · [Gizlilik ve silme](docs/legal/privacy.tr.md) · [Ticari sürüm için açık kararlar](docs/legal/release.tr.md)

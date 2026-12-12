@@ -8,7 +8,7 @@ export async function bundle(){
  const result=await build({entryPoints:[join(import.meta.dirname,'../scene.js')],globalName:'Motion',bundle:true,format:'iife',minify:true,write:false,legalComments:'inline'});
  return result.outputFiles[0].text;
 }
-export async function render({project,output,ffmpeg,chrome,onStage,backgroundOnly=false}){
+export async function render({project,output,ffmpeg,chrome,onStage,backgroundOnly=false,massing=null}){
  const {width,height,duration,fps}=project;
  const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--disable-background-networking','--disable-extensions','--disable-sync','--no-first-run','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
@@ -17,12 +17,12 @@ export async function render({project,output,ffmpeg,chrome,onStage,backgroundOnl
   await page.setOfflineMode(true);
   await page.addScriptTag({content:await bundle()});
   const {memory,...visual}=project;
-  await page.evaluate((p,backgroundOnly)=>{
+  await page.evaluate((p,backgroundOnly,massing)=>{
    const canvas=document.createElement('canvas');
    canvas.width=p.width;canvas.height=p.height;
-   const scene=window.Motion.createScene(canvas,p,{backgroundOnly});
+   const scene=massing?window.Motion.createMassing(canvas,massing):window.Motion.createScene(canvas,p,{backgroundOnly});
    window.frame=time=>{scene.draw(time);return canvas.toDataURL('image/jpeg',.98).split(',')[1]};
-  },visual,backgroundOnly);
+  },visual,backgroundOnly,massing);
   const enc=spawn(ffmpeg,['-v','error','-nostdin','-f','image2pipe','-vcodec','mjpeg','-framerate',String(fps),'-i','pipe:0','-an','-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-preset','fast',output],{stdio:['pipe','ignore','pipe'],windowsHide:true});
   let err='';
   enc.stderr.on('data',s=>err=(err+s).slice(-2000));

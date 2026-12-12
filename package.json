@@ -1,7 +1,7 @@
 {
   "name": "motion-foundry-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local motion studio for people and their creative agents",
   "type": "module",
   "engines": {

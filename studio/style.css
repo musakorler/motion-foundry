@@ -221,3 +221,4 @@ dialog small,#review,#review-status { color: var(--soft); font-size: 12px }
 #review select,#review input { padding: 0 8px; height: 36px; border-radius: 6px; border: 1px solid #45464a; background: var(--surface); color: var(--text); width: 100%; font-size: 14px }
 
 #contrast { color: #ff986d }
+.cad-link {font-size:13px;color:var(--orange);white-space:nowrap;text-decoration:none}

@@ -103,3 +103,6 @@ export function createScene(canvas, config, { backgroundOnly = false } = {}) {
     }
   }
 }
+
+export {footprint,polygon} from '../src/footprint.js';
+export {createMassing,exportGLB} from './visual/massing.js';

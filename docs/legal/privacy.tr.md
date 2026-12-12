@@ -1,0 +1,42 @@
+# Motion Foundry verilerinizi nerede tutar?
+
+**Herkese açık önizleme · 13 Aralık 2026 · Teknik bilgilendirme**
+
+Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
+
+**Müşteriye yalnızca video teslim edecekseniz** önce `movie.mp4` dosyasını izleyin. Gerekiyorsa kontrol ettiğiniz `cover.jpg` dosyasını da ekleyin. Çıktı klasörünün tamamını göndermek, videoda görünmeyen marka notlarını ve kaynakları da paylaşabilir.
+
+## Bilgisayarınızda kalan kayıtlar
+
+Yollar kurulum klasörüne göredir. Proje ve çıktı kayıtları için otomatik bir son silme tarihi ayarlanmamıştır.
+
+| Konum | İçerik ve amaç |
+| --- | --- |
+| `projects/<kimlik>.json` | Metinler, marka, görüntü ve hareket ayarları ile serbest metin hafızası (`memory`). Aynı kimlikle kaydetmek bu profili günceller. |
+| `projects/series/queue.json` | Seri üretiminde kullanılan konu, metin ve varsa kaynak bağlantıları. |
+| `exports/<üretim>/` | MP4, kapak, tam profilin kopyalarını içeren `project.json` ve `report.json`, varsa seri bilgisi, motor dosyaları ve `review.json` içindeki puan ve not. |
+| `.motion/` | Etkin profil kimliği, araçlar, varsa tarayıcı yolu ve üretim sırasında geçici dosyalar. Kesintiden sonra kalıntılar olabilir. |
+| Tarayıcı ve indirilenler | Studio dil tercihini `mf.lang` anahtarında saklar. Dışa aktarılan profil JSON'u hafızayı da içerir. |
+| CAD çalışma klasörünüz | Kaynak çizim konum ve müşteri bilgisi taşıyabilir. Kontur işlenirken XY koordinatları merkeze taşınır. Şekil ve ölçülerden proje yine de tanınabilir. Kaynak dosyayı, GLB modelini ve MP4 önizlemeyi depodan ayrı tutun. |
+
+## CAD önizlemesi ve model paylaşımı
+
+1. Studio'da `/cad` sayfası seçtiğiniz DXF dosyasını tarayıcıda okur. Önizleme ve GLB dosyası tarayıcıda oluşturulur. Bu işlemde kaynak DXF, Motion Foundry sunucusuna yüklenmez.
+2. MP4 istediğinizde tarayıcı, model için merkeze taşınmış XY noktalarını, kat sayısını ve yükseklik ayarlarını yalnızca bilgisayarınızdaki yerel sunucuya gönderir. Dönüştürülmüş geometri `exports/<üretim>/model.mfplan.json` dosyasında saklanır. Bu dosyayı da proje verisi olarak koruyun.
+3. Bir asistan üzerinden MCP ile model oluşturursanız konuşmaya veya araç çağrısına verdiğiniz kontur noktalarını istemci de görür. İstemci bunları uzak bir sağlayıcıya iletebilir. Paylaşma izniniz yoksa yerel tarayıcı akışını kullanın.
+
+## Hangi durumlarda bilgisayarın dışına veri çıkabilir?
+
+- **İndirme ve kurulum.** GitHub, npm ve seçilen bileşenlerin indirme sunucularıyla ağ bağlantısı kurulur. Node.js, tarayıcı, Blender, Remotion ve Video Shotcraft dosyaları kuruluma bağlı olarak indirilebilir. Sunucular IP adresi ve istenen dosya gibi bağlantı bilgilerini alabilir. [GitHub gizlilik bildirimi](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) ve [bileşen listesi](../notices.md) ilgili sağlayıcıları incelemenize yardımcı olur.
+- **Sohbet ve asistanlar.** Bir sohbete yapıştırdığınız JSON veya yüklediğiniz çizim o sağlayıcıya gider. Yerel MCP bağlantısı üzerinden asistan profil hafızasını, son 20 üretimin yollarını, puanları, notları ve sıradaki bölümü okuyabilir. Profil veya puan yazabilir ve üretim başlatabilir. İstemci bu sonuçları uzak modele gönderebilir. Hesabınızın saklama, eğitim ve bölge ayarlarını kontrol edin. Parola, erişim anahtarı ve özel müşteri verilerini hafızaya yazmayın.
+- **Kurulum seçimi.** Tam kurulum varsayılan olarak proje içi asistan bağlantı ayarlarını oluşturur. Bunlar yerel dosya yolları içerebilir. İlgili dosyalar `.codex/config.toml`, `.mcp.json` ve `.gemini/settings.json` olarak adlandırılır. Kurucu mevcut dosyaları korur. Bu adımı atlamak için bağımlılıkları kurduktan sonra `npm run setup -- --full --no-connect` kullanın. Bu seçenek daha önce kurulmuş bağlantıları kaldırmaz. [Asistan kılavuzu](../assistants.md) bağlantıları açıklar.
+- **Paylaşım ve yedekleme.** Bulutla eşitlenen klasörler, Git gönderimleri, hata kayıtları ve ekran görüntüleri kopya oluşturabilir. Herkese açık bir hata bildirimine yalnızca sentetik örnek ve kişisel bilgilerden arındırılmış hata metni ekleyin.
+
+## Bir projeyi nasıl temizlersiniz?
+
+1. İlgili zamanlanmış işi durdurun, devam eden üretimin bitmesini bekleyin ve Studio'yu kapatın. Saklamaya yetkili ve yükümlü olduğunuz dosyaları ayırın.
+2. İlgili profili ve kuyruk kaydını kaldırın. Eski üretim klasörleri ayrı kopyalar içerir. İlgili klasörleri, CAD ara dosyalarını ve indirilmiş JSON kopyalarını ayrı ayrı kontrol edin. Geçmişin silinmesi seri üretiminde tekrar kontrolünü etkileyebilir.
+3. Gerekiyorsa tarayıcıdaki bu adrese ait site verilerini temizleyin. Asistan kullanmayı bırakıyorsanız istemciden Motion Foundry bağlantısını devre dışı bırakın. Paylaşılan ayar dosyalarındaki diğer araçların kayıtlarını koruyun.
+4. Çöp kutusu, eşitlenen cihazlar, yedekler ve dış hizmetlerdeki kopyaları ayrı yönetin. Yerel silme işlemi sohbet geçmişini, Git geçmişini veya başka kişilerdeki kopyaları silmez.
+
+Kişisel verinizle ilgili bir talebi, veriyi işleyen ilgili kuruluşun doğrulanmış özel kanalına yöneltin. Bu teknik açıklama belirli bir veri sorumlusunun resmî aydınlatma metni yerine geçmez. İşletmeci kimliği, veri işleme rolleri ve başvuru kanalı [ticari hazırlık listesinde](release.tr.md) açık konudur.

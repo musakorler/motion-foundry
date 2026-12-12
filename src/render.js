@@ -23,7 +23,7 @@ function acquire(ws){
  writeFileSync(join(dir,'pid'),String(process.pid));
  return ()=>rmSync(dir,{recursive:true,force:true});
 }
-export async function produce(ws,project,onStage=()=>{},dailyMode=false){
+export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=null){
  const release=acquire(ws);
  let dir;
  try{
@@ -45,7 +45,7 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false){
   onStage('Preparing · '+p.engine);
   if(p.audio)score(p,sound);
   const adapter=await import('../engines/'+p.engine+'/index.js');
-  await adapter.render({...runtime,dir,project:p,output,onStage,score:p.audio?sound:null});
+  await adapter.render({...runtime,dir,project:p,output,onStage,massing,score:p.audio?sound:null});
   onStage('MP4 · '+(p.audio?'stereo':'silent'));
   const args=['-v','error','-nostdin','-i',output];
   if(p.audio)args.push('-i',sound,'-map','0:v:0','-map','1:a:0','-af','loudnorm=I=-17:TP=-2:LRA=9','-c:a','aac','-ac','2','-ar','48000','-b:a','192k');
@@ -56,9 +56,10 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false){
   const qa=await inspect(movie,p,runtime);
   await run(ffmpeg,['-v','error','-nostdin','-ss',String(p.duration*.41),'-i',movie,'-frames:v','1','-q:v','2',join(dir,'cover.jpg')]);
   if(!existsSync(join(dir,'cover.jpg')))throw Error('Cover not produced');
-  const report={version:1,id,date,project:p,daily,passed:true,qa};
+  const report={version:1,id,date,project:p,daily,cad:massing?{floors:massing.floors,floorHeight:massing.floorHeight}:undefined,passed:true,qa};
   saveJson(join(dir,'report.json'),report);
-  saveJson(join(dir,'project.json'),p);
+  if(massing)saveJson(join(dir,'model.mfplan.json'),massing);
+  else saveJson(join(dir,'project.json'),p);
   rmSync(join(dir,'hyperframes','.hyperframes'),{force:true,recursive:true});
   renameSync(dir,dest);
   return {ok:true,id,url:'/exports/'+id+'/movie.mp4',cover:'/exports/'+id+'/cover.jpg',file:join(dest,'movie.mp4'),qa};

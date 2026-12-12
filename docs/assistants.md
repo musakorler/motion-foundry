@@ -24,7 +24,7 @@ Use the Node entry directly. npm can print status lines that interfere with MCP.
 
 Try “List Motion Foundry profiles. Use the stack profile to draft a six-second portrait title in Turkish. Save it under a new ID, render one local video, then report its path and technical checks.” A new folder does not inherit history from another copy.
 
-The server exposes list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
+The server exposes list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
 
 ## ChatGPT and web chat
 

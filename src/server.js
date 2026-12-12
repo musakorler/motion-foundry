@@ -1,3 +1,4 @@
+import {renderCad} from './cad.js';
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {createReadStream,statSync,readFileSync} from 'node:fs';
@@ -27,6 +28,9 @@ export async function serve(ws,port=4318){
  const token=randomBytes(32).toString('hex'),js=await bundle();
  let busy=false,stage='';
  const allowed=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
+ allowed.set('/cad',['cad.html','text/html']);
+ allowed.set('/cad.js',['cad.js','text/javascript']);
+ allowed.set('/cad.css',['cad.css','text/css']);
  const server=http.createServer(async(req,res)=>{
   const json=(data,code=200)=>{
    res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));
@@ -42,6 +46,7 @@ export async function serve(ws,port=4318){
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
     if(path==='/api/state')return json({project:ws.get(),profiles:ws.profiles(),engines:tools().engines,history:ws.history(),token});
+    if(path==='/sample.dxf')return stream(join(root,'examples/footprint.dxf'),req,res,'text/plain');
     if(path==='/api/status')return json({busy,stage});
     if(path==='/scene.js'){res.setHeader('Content-Type','text/javascript');res.end(js);return}
     if(allowed.has(path)){
@@ -63,10 +68,11 @@ export async function serve(ws,port=4318){
     const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
     if(path==='/api/save'){ws.save(data);return json({ok:true})}
     if(path==='/api/feedback'){ws.feedback(data.id,data.score,data.note);return json({ok:true})}
-    if(path==='/api/render'){
+    if(path==='/api/render'||path==='/api/render-cad'){
      if(busy)return json({error:'An export is running'},409);
      busy=true;
-     try{return json(await produce(ws,data,s=>{stage=s}))}
+     const render=path==='/api/render-cad'?renderCad:produce;
+     try{return json(await render(ws,data,s=>{stage=s}))}
      finally{busy=false;stage=''}
     }
    }

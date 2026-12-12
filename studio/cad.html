@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CAD · Motion Foundry</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/cad.css">
+<script defer src="/scene.js"></script>
+<script defer src="/cad.js"></script>
+</head>
+<body>
+<header>
+<a href="/" class="home"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg> Motion Foundry</a>
+<span class="location">/ &nbsp; CAD</span>
+<a id="guide" target="_blank" rel="noopener noreferrer">Guide ↗</a><button id="lang">TR</button>
+</header>
+<main>
+<section>
+ <div class="legend"><span><i></i><span data-key="preview"></span></span><span id="source"></span></div>
+ <div id="viewport"><canvas width="1280" height="720" aria-label="3D"></canvas>
+ <div id="empty" hidden></div></div>
+ <div class="bar">
+ <button id="play"></button><input id="time" type="range" min="0" max="6" step=".01" value="0" aria-label="Time">
+ <code id="position"></code>
+ </div>
+ <div class="metrics">
+ <div><small data-key="area"></small><strong id="area">—</strong></div>
+ <div><small data-key="height"></small><strong id="height">—</strong></div>
+ <div><small data-key="dimensions"></small><strong id="dimensions">—</strong></div>
+ </div>
+</section>
+<aside>
+<small class="eyebrow">ZWCAD &nbsp; / &nbsp; DXF</small>
+<h1 data-key="title"></h1>
+<p data-key="intro"></p>
+<fieldset>
+<div class="pair">
+<input type="file" id="file" accept=".dxf,.mfplan.json" hidden>
+<button id="pick" data-key="pick"></button><button id="demo" data-key="demo"></button>
+</div>
+<div class="pair">
+<label><span data-key="layer"></span><input id="layer" value="MF-OUTLINE" maxlength="255"></label>
+<label><span data-key="units"></span><select id="units"><option value="auto">INSUNITS</option><option>mm</option><option>cm</option><option>m</option><option>ft</option></select></label>
+</div>
+<div class="pair">
+<label><span data-key="floors"></span><input type="number" id="floors" min="1" max="80" step="1" required></label>
+<label><span data-key="floor"></span><input type="number" id="floor" min="1" max="10" step="any" required></label>
+</div>
+<div id="note" role="status"></div>
+<div class="pair"><button id="glb" data-key="glb" disabled></button><button id="movie" data-key="movie" disabled></button></div>
+</fieldset>
+<a id="result" hidden data-key="result" download="massing.mp4"></a>
+<p class="foot" data-key="foot"></p>
+</aside>
+</main>
+</body></html>

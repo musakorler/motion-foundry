@@ -2,6 +2,10 @@
 
 Bu sürüm bilgisayarınızda çalışır. Türkçe ve İngilizce arayüz sunar. Hazır sahneleri kullanmak için yapay zekâ aboneliği gerekmez.
 
+[Ayrıntılı kılavuz](handbook.tr.md) · [ZWCAD ile 3B model](cad.tr.md) · [Koşullar](legal/terms.tr.md) · [Gizlilik](legal/privacy.tr.md)
+
+**Herkese açık önizleme.** Kişiler ve kurumlar [yerel kullanım lisansı](../LICENSE.md) kapsamında indirip kendi videolarını oluşturabilir. Yazılımı yeniden satma ve dağıtma için ek izin verilmemiştir.
+
 ## Kurulum
 
 1. GitHub'da **Code → Download ZIP** ile indirin ve arşivi çıkarın. Otomatik eşzamanlamanın dosyaları yerelden kaldırmadığı bir klasör seçin.
@@ -16,6 +20,10 @@ Sağ üstte **TR** seçin. Üst çubuktaki **+** ile yeni bir profil oluşturun.
 Hafıza alanına kalıcı yaratıcı tercihlerinizi yazın. Örneğin “İlk karede nesne bütünüyle görünsün. Hızlı yakınlaşma kullanma.” Bu notu yerel asistana iletebilirsiniz. Kamera ve tempo gibi kesin kuralları ilgili ayarlara da girin. Otomatik sıra yazılı notları kendi başına yorumlamaz.
 
 Çıktılar `exports` klasörüne ayrı ayrı kaydolur. Her teslimde MP4, kapak, profil ve teknik kontrol raporu vardır. HyperFrames çıktısı düzenlenebilir proje, Blender çıktısı ayrıca 3B sahne dosyası içerir. Kaydedilmiş projeler ve raporlar kişisel notlarınızı içerebilir. Paylaşmadan önce inceleyin.
+
+## Kat planından animasyon
+
+**CAD ↗** ile örneği açın. DXF dosyanızdan tek bir kapalı dış sınır seçin, kat sayısı ve yüksekliğini girin. Önizlemeyi kontrol ettikten sonra GLB modeli indirin veya MP4 üretin. [ZWCAD kılavuzu](cad.tr.md) deneysel eklentiyi ve elle aktarımı açıklar.
 
 ## Sohbetle çalışmak
 

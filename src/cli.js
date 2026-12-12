@@ -1,3 +1,4 @@
+import {readPlan,renderCad} from './cad.js';
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
 import {copyFileSync,constants,mkdirSync} from 'node:fs';
@@ -31,6 +32,7 @@ try{
   case 'show':out(project(arg));break;
   case 'schema':out(schema());break;
   case 'save':out(ws.save(read(arg)));break;
+  case 'cad':out(await renderCad(ws,readPlan(arg,rest),progress));break;
   case 'render':out(await produce(ws,project(arg),progress));break;
   case 'history':out(ws.history());break;
   case 'feedback':out(ws.feedback(arg,Number(rest[0]),rest.slice(1).join(' ')));break;
@@ -65,7 +67,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

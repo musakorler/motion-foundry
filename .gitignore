@@ -18,3 +18,15 @@ __pycache__/
 .mcp.json
 .codex/config.toml
 .gemini/settings.json
+
+# Local plans and geometry. Only the synthetic test fixture ships.
+*.[dD][wW][gGtTlL]*
+*.[dD][xX][fF]
+!/examples/footprint.dxf
+*.[gG][lL][bB]
+*.[gG][lL][tT][fF]
+*.[iI][fF][cC]*
+*.[rR][vV][tT]
+*.[oO][bB][jJ]
+*.[bB][aA][kK]
+*.mfplan.json

@@ -495,6 +495,7 @@ document.addEventListener('keydown', event => {
 
 function openFilm(record) {
   watched = record;
+  $('#reuse').hidden = !!record.cad;
   $('#watch-title').textContent = record.title;
   $('#direct').href = record.url;
   $('#report').href = '/exports/' + encodeURIComponent(record.id) + '/report.json';
