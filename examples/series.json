@@ -1,0 +1,10 @@
+{
+  "profile": "orbit",
+  "timezone": "Europe/Istanbul",
+  "vary": ["camera", "motion", "style"],
+  "episodes": [
+    {"title":"A change in perspective","subtitle":"Watch the rings align from above.","endcard":"Study 01"},
+    {"title":"Find the axis","subtitle":"Look for the common centre.","endcard":"Study 02"},
+    {"title":"One continuous form","subtitle":"Follow the edge through the turn.","endcard":"Study 03"}
+  ]
+}

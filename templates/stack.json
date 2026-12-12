@@ -1,0 +1,22 @@
+{
+  "id": "stack",
+  "brand": "Modül",
+  "title": "Katman katman",
+  "subtitle": "Bir parçadan bütün bir sisteme.",
+  "endcard": "Geometri serisi",
+  "width": 720,
+  "height": 1280,
+  "fps": 30,
+  "duration": 6,
+  "background": "#eee9de",
+  "ink": "#222625",
+  "accent": "#007a65",
+  "style": "stack",
+  "camera": "dolly",
+  "motion": "kinetic",
+  "intensity": 0.65,
+  "seed": 74,
+  "audio": true,
+  "memory": "Kesitleri kısa ve ölçülü hareketlerle göster.",
+  "engine": "three"
+}

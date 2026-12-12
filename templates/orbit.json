@@ -1,0 +1,22 @@
+{
+  "id": "orbit",
+  "brand": "Forma",
+  "title": "Beyond the surface",
+  "subtitle": "An exploration in three dimensions.",
+  "endcard": "forma.design",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "duration": 8,
+  "background": "#101726",
+  "ink": "#f4f7f8",
+  "accent": "#ff7043",
+  "style": "orbit",
+  "camera": "isometric",
+  "motion": "smooth",
+  "intensity": 0.65,
+  "seed": 37,
+  "audio": true,
+  "memory": "Favor quiet, sculptural reveals.",
+  "engine": "three"
+}

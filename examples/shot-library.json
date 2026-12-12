@@ -1,0 +1,6 @@
+[
+ {"name":"Contour reveal","style":"orbit","camera":"dolly","motion":"smooth","intensity":0.62,"duration":8,"direction":"Leave a quiet opening. Reveal the inner sphere on approach. Keep the closing line short."},
+ {"name":"Exploded assembly","style":"stack","camera":"isometric","motion":"kinetic","intensity":0.8,"duration":6,"direction":"Show spacing between repeated components. Limit the copy to one design choice."},
+ {"name":"Topographic rhythm","style":"wave","camera":"overhead","motion":"minimal","intensity":0.43,"duration":10,"direction":"Use the overhead field as a rhythmic texture. Contrast the main phrase against the empty side."},
+ {"name":"Product index","style":"stack","camera":"front","motion":"smooth","intensity":0.53,"duration":7,"direction":"Align the mass with a direct, concise opening. Hold the final name."}
+]

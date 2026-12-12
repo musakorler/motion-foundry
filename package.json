@@ -1,0 +1,31 @@
+{
+  "name": "motion-foundry-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local motion studio for people and their creative agents",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "start": "node src/cli.js studio",
+    "mf": "node src/cli.js",
+    "render": "node src/cli.js render",
+    "doctor": "node src/cli.js doctor",
+    "mcp": "node src/mcp.js",
+    "test": "node --test tests/*.test.js",
+    "smoke": "node tests/smoke.js",
+    "connect": "node scripts/connect.js"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "1.1.0",
+    "@ffprobe-installer/ffprobe": "2.1.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "esbuild": "0.28.2",
+    "hyperframes": "0.10.40",
+    "puppeteer-core": "25.19.0",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  }
+}

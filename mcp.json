@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "motion-foundry": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/src/mcp.js"],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

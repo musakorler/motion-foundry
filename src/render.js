@@ -1,0 +1,68 @@
+import {existsSync,renameSync,mkdtempSync,rmSync,mkdirSync,statfsSync,writeFileSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {run,tools} from './runtime.js';
+import {validate,saveJson} from './projects.js';
+import {inspect} from './quality.js';
+import {score} from './music.js';
+import {plan,loadSeries} from './series.js';
+
+function acquire(ws){
+ const dir=join(ws.state,'render.lock');
+ try{mkdirSync(dir)}catch(e){
+  if(e.code!=='EEXIST')throw e;
+  let pid;
+  try{pid=Number(readFileSync(join(dir,'pid'),'utf8'))}catch{}
+  if(pid>0){
+   try{process.kill(pid,0)}catch(err){
+    if(err.code==='ESRCH')throw Error('Interrupted job. Confirm no export is running, then remove .motion/render.lock and retry.');
+   }
+  }
+  throw Error('An export is already running');
+ }
+ writeFileSync(join(dir,'pid'),String(process.pid));
+ return ()=>rmSync(dir,{recursive:true,force:true});
+}
+export async function produce(ws,project,onStage=()=>{},dailyMode=false){
+ const release=acquire(ws);
+ let dir;
+ try{
+  let daily;
+  if(dailyMode){
+   const next=plan(ws,loadSeries(ws));
+   if(next.status!=='ready')return next;
+   ({daily,project}=next);
+  }
+  const p=validate(project),runtime=tools();
+  if(!runtime.engines[p.engine])throw Error('Engine not installed. Run npm run setup -- --full and npm run doctor');
+  const stat=statfsSync(ws.exports);
+  if(stat.bavail*stat.bsize<250e6)throw Error('Disk space is below 250 MB');
+  const date=new Date().toISOString(),id=date.replace(/[-:.]/g,'')+'-'+p.id+'-'+randomUUID().slice(0,6);
+  const dest=join(ws.exports,id);
+  dir=mkdtempSync(join(ws.state,'render-'));
+  const output=join(dir,'raw.mp4'),sound=join(dir,'score.wav'),movie=join(dir,'movie.mp4');
+  const {ffmpeg}=runtime;
+  onStage('Preparing · '+p.engine);
+  if(p.audio)score(p,sound);
+  const adapter=await import('../engines/'+p.engine+'/index.js');
+  await adapter.render({...runtime,dir,project:p,output,onStage,score:p.audio?sound:null});
+  onStage('MP4 · '+(p.audio?'stereo':'silent'));
+  const args=['-v','error','-nostdin','-i',output];
+  if(p.audio)args.push('-i',sound,'-map','0:v:0','-map','1:a:0','-af','loudnorm=I=-17:TP=-2:LRA=9','-c:a','aac','-ac','2','-ar','48000','-b:a','192k');
+  else args.push('-map','0:v:0','-an');
+  await run(ffmpeg,[...args,'-map_metadata','-1','-c:v','copy','-movflags','+faststart',movie]);
+  rmSync(output);rmSync(sound,{force:true});
+  onStage('Quality · decode');
+  const qa=await inspect(movie,p,runtime);
+  await run(ffmpeg,['-v','error','-nostdin','-ss',String(p.duration*.41),'-i',movie,'-frames:v','1','-q:v','2',join(dir,'cover.jpg')]);
+  if(!existsSync(join(dir,'cover.jpg')))throw Error('Cover not produced');
+  const report={version:1,id,date,project:p,daily,passed:true,qa};
+  saveJson(join(dir,'report.json'),report);
+  saveJson(join(dir,'project.json'),p);
+  rmSync(join(dir,'hyperframes','.hyperframes'),{force:true,recursive:true});
+  renameSync(dir,dest);
+  return {ok:true,id,url:'/exports/'+id+'/movie.mp4',cover:'/exports/'+id+'/cover.jpg',file:join(dest,'movie.mp4'),qa};
+ } finally {
+  try{if(dir&&existsSync(dir))rmSync(dir,{recursive:true,force:true})}finally{release()}
+ }
+}

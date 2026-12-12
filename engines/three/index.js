@@ -1,0 +1,41 @@
+import {spawn} from 'node:child_process';
+import {pipeline} from 'node:stream/promises';
+import {join} from 'node:path';
+import {build} from 'esbuild';
+import puppeteer from 'puppeteer-core';
+
+export async function bundle(){
+ const result=await build({entryPoints:[join(import.meta.dirname,'../scene.js')],globalName:'Motion',bundle:true,format:'iife',minify:true,write:false,legalComments:'inline'});
+ return result.outputFiles[0].text;
+}
+export async function render({project,output,ffmpeg,chrome,onStage,backgroundOnly=false}){
+ const {width,height,duration,fps}=project;
+ const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--disable-background-networking','--disable-extensions','--disable-sync','--no-first-run','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ try{
+  const page=await browser.newPage();
+  await page.setViewport({width,height});
+  await page.setOfflineMode(true);
+  await page.addScriptTag({content:await bundle()});
+  const {memory,...visual}=project;
+  await page.evaluate((p,backgroundOnly)=>{
+   const canvas=document.createElement('canvas');
+   canvas.width=p.width;canvas.height=p.height;
+   const scene=window.Motion.createScene(canvas,p,{backgroundOnly});
+   window.frame=time=>{scene.draw(time);return canvas.toDataURL('image/jpeg',.98).split(',')[1]};
+  },visual,backgroundOnly);
+  const enc=spawn(ffmpeg,['-v','error','-nostdin','-f','image2pipe','-vcodec','mjpeg','-framerate',String(fps),'-i','pipe:0','-an','-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-preset','fast',output],{stdio:['pipe','ignore','pipe'],windowsHide:true});
+  let err='';
+  enc.stderr.on('data',s=>err=(err+s).slice(-2000));
+  const done=new Promise(resolve=>{enc.on('error',e=>{err=e.message;resolve(-1)});enc.on('close',resolve)});
+  async function* frames(){
+   for(let i=0;i<duration*fps;i++){
+    if(i%Math.max(1,Math.floor(fps/2))===0)onStage('Three.js · '+i+' / '+duration*fps);
+    const pixels=await page.evaluate(t=>window.frame(t),i/fps);
+    if(!pixels)throw Error('Empty frame '+i);
+    yield Buffer.from(pixels,'base64');
+   }
+  }
+  try{await pipeline(frames(),enc.stdin)}catch(e){enc.kill();await done;throw Error(err||e.message)}
+  if(await done!==0)throw Error('Encoder failed: '+err);
+ }finally{await browser.close()}
+}

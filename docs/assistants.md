@@ -1,0 +1,33 @@
+# Connect an assistant
+
+Choose the smallest integration that fits your host. Use a trusted local checkout with dependencies already installed. Studio works independently of these integrations.
+
+## Local tools
+
+```sh
+npm run connect -- codex
+npm run connect -- claude
+npm run connect -- gemini
+```
+
+Use only the lines you need or run `npm run connect -- all`. These write project-local files using the absolute Node and server paths for this installation. Existing configuration is never overwritten. Merge the printed block manually if a file already exists. After moving the checkout, regenerate its paths. Restart the host and approve the project and tool use in that host. To disconnect, remove only the motion-foundry server entry you added.
+
+| Client | Connection |
+| --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | Open the trusted repository with its generated .codex/config.toml |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | Approve project tools in .mcp.json |
+| Claude Desktop | Run npm run connect. Merge the mcpServers JSON into desktop settings and restart |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | Open the trusted project with its .gemini/settings.json |
+| Any stdio MCP client | Command is the absolute Node executable. The only argument is the absolute path to src/mcp.js. Allow enough time for rendering |
+
+Use the Node entry directly. npm can print status lines that interfere with MCP. Tool discovery and invocation require client support. MCP runs with the local user's rights and a tool-capable assistant can read notes you request. No AI provider credentials are stored. Host requests are governed by your provider’s settings. A profile's notes can leave the machine when passed to an assistant.
+
+Try “List Motion Foundry profiles. Use the stack profile to draft a six-second portrait title in Turkish. Save it under a new ID, render one local video, then report its path and technical checks.” A new folder does not inherit history from another copy.
+
+The server exposes list_profiles, get_profile, validate_project, save_profile, render_project, recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
+
+## ChatGPT and web chat
+
+For a session without a local executor, use [the JSON handoff](../examples/agent-prompt.md). This also works in Claude and Gemini web chat. Copying a GitHub URL into a chat does not install a plugin.
+
+The development checkout includes [portable plugin metadata](https://developers.openai.com/plugins/build/plugins), a local mcp.json and a skill. These assume a prepared installation with Node on PATH and dependencies installed. They are not a marketplace package. [OpenAI desktop distribution](https://developers.openai.com/plugins/deploy/desktop-only) has eligibility, dependency packaging and review requirements. This repository has no public server or store listing. Do not expose the local Studio port to the internet.

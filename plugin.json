@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "motion-foundry",
+  "version": "0.1.0",
+  "description": "Design, render and review motion projects locally.",
+  "author": {"name":"Motion Foundry"},
+  "keywords": ["video", "motion", "threejs", "creative"],
+  "extensions": {"com.openai": {"requires_local_executor":true}}
+}

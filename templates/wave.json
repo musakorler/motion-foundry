@@ -1,0 +1,22 @@
+{
+  "id": "wave",
+  "brand": "Sonar",
+  "title": "In phase",
+  "subtitle": "One signal. A thousand ripples.",
+  "endcard": "Sound studies",
+  "width": 1080,
+  "height": 1080,
+  "fps": 30,
+  "duration": 8,
+  "background": "#180e31",
+  "ink": "#fff4e6",
+  "accent": "#b49aff",
+  "style": "wave",
+  "camera": "front",
+  "motion": "minimal",
+  "intensity": 0.45,
+  "seed": 132,
+  "audio": true,
+  "memory": "Put one material in focus at a time.",
+  "engine": "three"
+}

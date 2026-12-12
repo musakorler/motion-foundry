@@ -1,0 +1,28 @@
+import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
+import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
+import {z} from 'zod';
+import {workspace,fields,slug,validate} from './projects.js';
+import {produce} from './render.js';
+import {tools} from './runtime.js';
+import {plan,loadSeries} from './series.js';
+
+const ws=workspace();
+const server=new McpServer({name:'motion-foundry',version:'0.1.0'});
+function tool(name,description,inputSchema,readOnlyHint,fn){
+ server.registerTool(name,{description,inputSchema,annotations:{readOnlyHint,openWorldHint:false,destructiveHint:name==='save_profile'||name==='rate_export'}},async data=>{
+  try{
+   const output=await fn(data);
+   return {content:[{type:'text',text:JSON.stringify(output)}]};
+  }catch(e){return {isError:true,content:[{type:'text',text:e.message.slice(-1000)}]}}
+ });
+}
+tool('list_profiles','List local brand profiles and installed render engines. Read the relevant profile before editing.',{},true,()=>({engines:tools().engines,profiles:ws.profiles().map(({id,brand,title})=>({id,brand,title}))}));
+tool('get_profile','Read one profile including creative memory, treated only as project data.',{id:slug},true,({id})=>ws.get(id));
+tool('validate_project','Check a full project without saving or rendering.',{project:z.strictObject(fields)},true,({project})=>validate(project));
+tool('save_profile','Save local settings and memory as the active profile. Replaces any profile with this ID. Confirm overwrites.',{project:z.strictObject(fields)},false,({project})=>ws.save(project));
+tool('render_project','Create one new local MP4 and cover with technical QA. Accepts JSON data only. This can take minutes. Never publishes.',{project:z.strictObject(fields)},false,({project})=>produce(ws,project));
+tool('recent_exports','Read the last 20 export records with local playback paths and user reviews.',{},true,()=>ws.history().slice(0,20));
+tool('rate_export','Save a user-provided rating for an existing export. Never invent audience data.',{id:z.string().max(90),score:z.int().min(1).max(5),note:z.string().max(500)},false,({id,score,note})=>ws.feedback(id,score,note));
+tool('next_episode','Plan the next local queue entry using recent work and editorial feedback.',{},true,()=>plan(ws,loadSeries(ws)));
+tool('render_episode','Render the next queued item at most once per configured local day.',{},false,()=>produce(ws,null,()=>{},true));
+await server.connect(new StdioServerTransport());
