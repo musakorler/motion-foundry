@@ -1,5 +1,36 @@
 # Motion Foundry
 
+## Codex ve Claude Code ile sohbetten video üret
+
+Kendi bilgisayarında **Codex** veya **Claude Code** aç. Aşağıdaki satırlardan yalnızca kullandığın asistana ait olanı **sohbete** yapıştır. Asistanın komut çalıştırabilmesi ve [Node.js 24 LTS ile npm](https://nodejs.org/en/download) gerekir. İzin istenirse yükleyeceğin paketi ve kapsamı incele.
+
+**Codex**
+```text
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+```
+
+**Claude Code**
+```text
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+```
+
+Sonra kendi dilinde bir istek yaz.
+
+> Motion Foundry ile Mira sağa ilerlerken kamera yavaşça yaklaşsın. Başlık “İlk Sinyal”. 6 saniye, 9:16, 24 fps. MP4 üret ve dosyayı göster.
+
+Kurulum bir **kişisel beceri** ve bir **yerel MCP sunucusu** ekler. Seçilen asistan farklı projelerden bu bilgisayardaki aynı arşive erişebilir. İlk çalıştırma üç saniyelik örnek video oluşturur. Hesabın diğer cihazlarına kendiliğinden kurulmaz. Gerektiğinde yeni sohbet aç veya asistanı yeniden başlat. Kurulumun yazdırdığı CLI aynı oturumda kullanılabilir.
+
+**English** · In local Codex or Claude Code, ask the assistant to run the corresponding `npx` command below. It installs the selected user's skill and local MCP tools, checks them and renders a three-second sample. Your assistant may request permission. [Read the installation, recovery and removal guide](docs/assistants.md) · [Türkçe kurulum ve kaldırma](docs/sohbet.md).
+
+```sh
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+```
+```sh
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+```
+
+## Tarayıcı seçenekleri · Browser editors
+
 **[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip)
 
 **İlk videon için** yukarıdaki HTML dosyasını indir ve bilgisayarında güncel Chrome veya Safari ile aç. **Başlık** alanını değiştir, **Videoyu oluştur** düğmesine bas, sekmeyi açık tut ve **Videoyu indir** ile kaydet. ZIP indirdiysen aynı araç **START.html** içinde. Mac’te `.command` dosyası açman veya güvenlik ayarlarını değiştirmen gerekmiyor.
@@ -88,7 +119,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 ## Use with chat
 
-- To connect Codex, Claude Code and Gemini CLI after using the launcher, run `npm run connect -- all` or [select individual clients](docs/assistants.md). You choose which clients trust the folder. Use `npm run connect` to print settings for manual configuration.
+- For one assistant across local projects, use the installation at the top of this page. To limit access to a single checkout, use the [project-only setup](docs/assistants.md#local-tools) instead. Avoid duplicate registrations.
 - In ChatGPT, Claude or Gemini with no local tool access, share a sanitized [sample profile](templates/orbit.json) and the [brief](examples/agent-prompt.md). Import the returned JSON in Studio. Your computer renders it.
 - This checkout includes a local stdio server and a development plugin manifest. It does not silently install into chat accounts or connect to a public endpoint.
 

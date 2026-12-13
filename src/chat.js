@@ -1,5 +1,6 @@
 // Shared by local stdio and the CLI. Only CLI arguments can name a JSON file.
 // The assistant supplies validated project data and export IDs, never paths.
+import {lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {z} from 'zod';
 import {assemble,assemblySchema} from './assembly.js';
@@ -54,4 +55,23 @@ export async function assembleClips(ws,input,onStage){
  const release=acquire(ws);
  try{return delivery(ws,await assemble(ws,settings,onStage))}
  finally{release()}
+}
+
+// Keep editorial feedback and scoring limited to profile renders, but let a
+// chat locate all completed MP4s. Assembly rechecks each file's hash on use.
+export function chatHistory(ws){
+ const rows=ws.history(),known=new Set(rows.map(r=>r.id));
+ for(const id of readdirSync(ws.exports)){
+  if(known.has(id)||!/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/.test(id))continue;
+  try{
+   const folder=resolve(ws.exports,id),file=resolve(folder,'movie.mp4'),report=resolve(folder,'report.json');
+   if(!lstatSync(folder).isDirectory()||!lstatSync(file).isFile())continue;
+   const info=lstatSync(report);
+   if(!info.isFile()||info.size>1024*1024)continue;
+   const r=JSON.parse(readFileSync(report,'utf8'));
+   if(r.id!==id||r.passed!==true||!r.qa?.hash||!Number.isFinite(r.qa.duration))continue;
+   rows.push({id,file,duration:r.qa.duration,passed:true,engine:r.assembly?'assembly':r.model?'ai':'film'});
+  }catch{ /* Ignore incomplete or unreadable outputs. */ }
+ }
+ return rows.sort((a,b)=>a.id<b.id?1:a.id>b.id?-1:0);
 }

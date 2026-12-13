@@ -1,6 +1,6 @@
 import {briefSchema,cinemaGuide,planBrief} from './director.js';
 import {assemblySchema} from './assembly.js';
-import {assembleClips,renderBrief,renderBriefSchema} from './chat.js';
+import {assembleClips,chatHistory,renderBrief,renderBriefSchema} from './chat.js';
 import {compareStories,storyRef,listStories,readStory,saveStory,renderStory,digest,episodeSchema} from './stories.js';
 import {getWorld} from './worlds.js';
 import {cadFields,renderCad} from './cad.js';
@@ -47,7 +47,7 @@ tool('validate_project','Check a full project without saving or rendering.',{pro
 tool('save_profile','Save local settings and memory as the active profile. Replaces any profile with this ID. Confirm overwrites.',{project:z.strictObject(fields)},false,({project})=>ws.save(project));
 tool('render_massing','Render a local 6 s illustrative 3D MP4 from one authorized closed straight exterior XY ring with explicit drawing units, number of storeys and floorHeight in metres. No paths, bounds or inferred measurements. Saves centered geometry locally.',cadFields,false,data=>renderCad(ws,data));
 tool('render_project','Create one new local MP4 and cover with technical QA. Accepts JSON data only. This can take minutes. Never publishes.',{project:z.strictObject(fields)},false,({project})=>produce(ws,project));
-tool('recent_exports','Read the last 20 export records with local playback paths and user reviews.',{},true,()=>ws.history().slice(0,20));
+tool('recent_exports','Read up to 20 recent local MP4 records, including assembled cuts, with export IDs and playback paths. Profile renders may have reviews.',{},true,()=>chatHistory(ws).slice(0,20));
 tool('rate_export','Save a user-provided rating for an existing export. Never invent audience data.',{id:z.string().max(90),score:z.int().min(1).max(5),note:z.string().max(500)},false,({id,score,note})=>ws.feedback(id,score,note));
 tool('next_episode','Plan the next local queue entry using recent work and editorial feedback.',{},true,()=>plan(ws,loadSeries(ws)));
 tool('render_episode','Render the next queued item at most once per configured local day.',{},false,()=>produce(ws,null,()=>{},true));

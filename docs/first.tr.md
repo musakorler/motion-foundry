@@ -2,6 +2,10 @@
 
 [English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip)
 
+## Sohbetten üretin
+
+[Codex veya Claude Code’a tek komutla kurun](sohbet.md). Ardından sohbete “Motion Foundry ile Mira’nın sağa ilerlediği 6 saniyelik dikey bir video oluştur ve MP4’ü göster” yazın.
+
 ## Kurmadan deneyin
 
 Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.

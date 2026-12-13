@@ -1,5 +1,58 @@
 # Connect an assistant
 
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v0.7.0)
+
+## One command in your local coding assistant
+
+Open a local Codex or Claude Code session with terminal access. Ask the assistant to run the **one command** for that client and show you the resulting MP4. You can also run the command directly in a terminal. Review permissions and the source first. `--yes` accepts npm's install prompt. The assistant may still ask you to approve a local action.
+
+**Codex**
+
+```sh
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+```
+
+**Claude Code**
+
+```sh
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+```
+
+Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
+
+The GitHub archive contains a snapshot of the tagged source and no npm installation hooks of its own. The installer copies the app to a persistent directory, runs the locked dependency installation, sets up the local engines and tests, then calls the stdio server to create a verified 3-second sample. Three.js, HyperFrames, FFmpeg and FFprobe are part of the base installation. For optional Blender, Video Shotcraft and Remotion, read [the full setup notes](setup.md) before appending `--full` to the chosen command.
+
+The last step registers one personal skill and one user-scoped MCP server. This makes the tools available to the selected assistant across projects on this machine. The client controls loading, permission prompts, timeouts and organizational policies. If tools do not appear, open a new chat or restart the client. You can use the CLI paths in the output immediately. If registration fails, read the partial setup message and rerun the same command after resolving the cause. The installer keeps a verified sample on disk and reuses it when possible.
+
+## Ask for a video
+
+> Use Motion Foundry to create a 6-second portrait video of Mira moving to the right with a gentle camera push. Title it “First Signal”. Use 24 fps. Show me the checked MP4 and its location.
+
+Use `$motion-foundry` in Codex or `/motion-foundry` in Claude Code to invoke the skill explicitly. Use natural language for follow-ups. No browser panel is required.
+
+- **Render an animation.** Use `render_brief` with [these fields](../examples/chat-brief.json). Supported worlds include Kepler, Yellowstone (`winter`) and saved local world hashes. For sequels reuse the returned `story.world` and set `base` to the previous story ID and revision. The tool uses existing assets and reports the absolute MP4 and QA report paths. It cannot visualize arbitrary new subjects without suitable assets.
+- **Plan a film.** Use `plan_brief` as described below. This is a local storyboard, with no billable API. Hosted model generation remains a separate opt-in [Studio workflow](providers.md).
+- **Assemble clips.** Use `recent_exports` then `assemble_clips` with the confirmed output order. Supply `clips` as objects containing an export `id` and integer `duration` (3–15 s each), plus `aspect` (16:9 or 9:16), `fps` (24, 25, 30 or 60) and `resolution` (720p, 1080p or 2160p). Use export IDs rather than episode IDs. The limit is 120 s. Files must pass local integrity checks.
+- **Continue immediately.** Use the printed Node and CLI paths. From the installation directory, run `node src/cli.js profiles` to verify local access. Use `node src/cli.js render-brief examples/chat-brief.json` to create a new MP4. Use `node src/cli.js assemble clips.json` for the corresponding assembly request. Keep private input files out of version control.
+
+## Check, troubleshoot and disconnect
+
+Run `codex mcp get motion-foundry` or `claude mcp get motion-foundry`, then ask for the local profiles in chat to confirm actual tool access. If a host times out, check `recent_exports` or `node src/cli.js history` before repeating a job. If interrupted setup reports a lock, confirm its process has stopped before removing only that stale lock. For an existing skill, a different server or modified application files, the installer stops instead of replacing them. Back up personal work before changing paths or versions.
+
+| System | GitHub command's persistent folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/motion-foundry` |
+| Windows | `%LOCALAPPDATA%\motion-foundry` |
+| Linux | `$XDG_DATA_HOME/motion-foundry` or `~/.local/share/motion-foundry` |
+
+The two clients can share the same `projects/` and `exports/` under one operating system user. Use separate workspaces and project-only registration for confidential projects. Chat text and tool results are subject to the host's [data handling](legal/overview.md). Never paste credentials in chat. Install separately on each machine.
+
+To disconnect a confirmed installation, run `codex mcp remove motion-foundry` or `claude mcp remove --scope user motion-foundry`. Remove just the personal skill directory printed by setup. Defaults are `~/.agents/skills/motion-foundry` for Codex and `~/.claude/skills/motion-foundry` for Claude Code (respects `CLAUDE_CONFIG_DIR`). Keep the application and saved work if another client still needs them.
+
+Official client references include [Codex MCP](https://developers.openai.com/codex/mcp/), [Codex skills](https://developers.openai.com/codex/skills/), [Claude Code MCP](https://code.claude.com/docs/en/mcp) and [Claude Code skills](https://code.claude.com/docs/en/skills).
+
+## Project-only alternatives
+
 The launcher (`node scripts/launch.mjs`, including `--full`) leaves assistant connections unchanged. The separate manual command `npm run setup -- --full` creates project-local configuration for all three hosts without replacing any files. To skip this, use `npm run setup -- --full --no-connect`. Choose the smallest integration that fits your host. Use a trusted local checkout with dependencies already installed. Studio works independently of these integrations.
 
 ## Local tools

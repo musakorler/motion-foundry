@@ -1,5 +1,5 @@
 import {cinemaGuide,planBrief} from './director.js';
-import {assembleClips,renderBrief} from './chat.js';
+import {assembleClips,chatHistory,renderBrief} from './chat.js';
 import {compareStories,listStories,library,readStory,saveStory,renderStory,importStory,episodeSchema} from './stories.js';
 import {z} from 'zod';
 import {readPlan,renderCad} from './cad.js';
@@ -65,7 +65,7 @@ try{
   case 'story-render':out(await renderStory(ws,{id:arg,revision:rest[0]},progress));break;
   case 'cad':out(await renderCad(ws,readPlan(arg,rest),progress));break;
   case 'render':out(await produce(ws,project(arg),progress));break;
-  case 'history':out(ws.history());break;
+  case 'history':out(chatHistory(ws));break;
   case 'feedback':out(ws.feedback(arg,Number(rest[0]),rest.slice(1).join(' ')));break;
   case 'init-series':{
    const folder=join(ws.projectDir,'series');mkdirSync(folder,{recursive:true});

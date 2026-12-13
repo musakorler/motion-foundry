@@ -12,6 +12,10 @@ Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsay�
 
 `Motion-Foundry.html` ve ZIP içindeki `START.html` aynı düzenleyicidir. Görsel seçme, başlık, komut, önizleme ve video kaydı tarayıcı içinde çalışır. Çekim planı da yerel hazırlanır. Bu sürüm mikrofonu ve ücretli video servislerini kullanmaz. İçerikler otomatik olarak kaydedilmez. **Projeyi kaydet** ile indirilen dosyada başlık ve görselin işlenmiş kopyası bulunur. İndirilen belgeler tarayıcınızın seçtiği klasöre yazılır. Bunları silmek için ilgili kopyaları ve varsa eşitlenen kopyaları kontrol edin. Yalnızca kendi çalışmanızı veya güvenilir kaynaklardan gelen projeleri açın. GitHub ve kılavuz bağlantılarına tıklamak dış sayfaları açar.
 
+## Sohbetten kurulum
+
+[Asistan kurulumu](../sohbet.md) seçilen istemciye kişisel beceri ve kullanıcı düzeyinde yerel MCP kaydı ekler. Yerel bir çalışma dizini oluşturur ve doğrulama videosunu saklar. Aynı işletim sistemi hesabından iki asistana da kurarsanız ikisi aynı yerel arşive bağlanabilir. Ayrı müşterilerin gizli işleri için ayrı çalışma alanları kullanın. İstemci izinleri, araç çıktıları ve sohbet metinleri asistan sağlayıcısının koşullarına tabidir. Bağlantı, dosya konumları ve kaldırma adımları kurulum kılavuzunda açıklanır.
+
 ## Bilgisayarınızda kalan kayıtlar
 
 Yollar kurulum klasörüne göredir. Proje ve çıktı kayıtları için otomatik bir son silme tarihi ayarlanmamıştır.

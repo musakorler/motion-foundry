@@ -2,6 +2,7 @@
 
 ## Choose a starting point
 
+- **Codex or Claude Code.** [Install from the local assistant](assistants.md). Use this path for chat-based rendering across projects. [Türkçe](sohbet.md)
 - **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
 - **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
 

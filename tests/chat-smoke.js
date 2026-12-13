@@ -65,6 +65,9 @@ try{
  const next=await cli('assemble',{...input,clips:[...input.clips].reverse()});
  assert.deepEqual(read(next.report).assembly.clips.map(s=>s.hash),[b.qa.hash,a.qa.hash]);
  assert.notEqual(next.id,edit.id);
+ const history=await c.callTool({name:'recent_exports',arguments:{}});
+ const files=JSON.parse(history.content[0].text).map(r=>r.file);
+ assert.deepEqual(files,[next.file,edit.file,b.file,a.file]);
  console.log('MCP and CLI · verified ordered cuts, absolute paths, QA and source hashes');
 }finally{
  try{await c.close()}finally{rmSync(base,{recursive:true,force:true,maxRetries:3})}

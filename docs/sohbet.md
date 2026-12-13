@@ -1,0 +1,62 @@
+# Motion Foundry’yi sohbetten kullanın
+
+[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v0.7.0) · [Gizlilik](legal/privacy.tr.md)
+
+Kendi bilgisayarınızda oturum açtığınız **Codex** veya **Claude Code** içinde çalışın. Bu yöntem yerel komut çalıştırma ve kullanıcı düzeyinde araç ekleme izni gerektirir. ChatGPT’nin sıradan web sohbeti yerel Codex ayarlarınızı okumaz. İş hesabınızda araçları yöneticiniz sınırlayabilir.
+
+## Bir defa kurun
+
+[Node.js 24 LTS ve npm](https://nodejs.org/en/download) yüklü olmalı. Desteklenen en eski Node sürümü 22.19. Asistanınızın komut satırı aracı erişilebilir olmalı. İnternet bağlantısı ve gerektiğinde Chrome veya Chromium gerekir. Kurulum mevcut tarayıcıyı arar, bulamazsa uygun bir tarayıcı indirmeyi dener. Git veya Motion Foundry hesabı gerekmez.
+
+Kullandığınız aracın altındaki **tek satırı** sohbete yapıştırın. İsterseniz `npx` ile başlayan kısmı doğrudan Terminal’de çalıştırabilirsiniz. Yalnızca kaynağını doğruladığınız paketleri kurun. `--yes` npm’in kurulum sorusunu onaylar. Asistan ayrıca izin isteyebilir.
+
+### Codex
+
+```text
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+```
+
+### Claude Code
+
+```text
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+```
+
+Bu sürümün kaynak kodu GitHub paketinden kalıcı klasöre kopyalanır. Temel kurulum Three.js, HyperFrames, FFmpeg ve FFprobe içerir. Yerel testler yapılır ve MCP üzerinden üç saniyelik bir Kepler videosu üretilir. Kurulum, seçtiğiniz asistana bir kişisel beceri ve yerel araç kaydı ekler. Ücretli üretim veya yayın başlatmaz. Başka bir bilgisayarda ayrıca kurmalısınız.
+
+Git ile indirdiğiniz mevcut bir kopyayı kullanmak için o klasörde `npm run agent -- codex` veya `npm run agent -- claude` çalıştırın. Kurulduktan sonra klasörü taşımayın. İsteğe bağlı Blender, Remotion ve Video Shotcraft için [tam kurulum koşullarını](setup.md) inceleyin. Seçtiğiniz komutun sonuna `--full` eklenebilir.
+
+## İlk işinizi isteyin
+
+Kurulum çıktısında **MP4** yolunu, **Skill** ve **MCP** satırlarını kontrol edin. Araçlar görünmezse yeni sohbet açın veya uygulamayı yeniden başlatın. Aynı konuşmada devam etmek için “Kurulumun yazdırdığı yerel CLI yoluyla ilerle” diyebilirsiniz.
+
+| İstek | Sohbete yazabileceğiniz örnek |
+| --- | --- |
+| Kısa animasyon | Motion Foundry ile Mira sağa ilerlerken kamerayı yaklaştır. 6 saniye, dikey, 24 fps. “İlk Sinyal” başlıklı MP4’ü üret ve dosyayı göster. |
+| Seri | Bir önceki videonun evrenini, karakter dosyalarını ve bölüm sürümünü kullan. Yeni bölümde Piko yükselsin. Önce değişen noktaları listele. |
+| Senaryo | 30 saniyelik 6 çekim planla. Her çekim için kamera, ışık, ses, görsel efekt ve devamlılık notu yaz. Üretim başlatma. |
+| Montaj | Son iki doğrulanmış MP4’ü sırayla listele. Her birinin ilk 4 saniyesini al. 16:9, 1080p, 24 fps olarak yerelde birleştir ve sonucu doğrula. |
+
+Kişisel beceriyi doğrudan çağırmak için Codex’te `$motion-foundry`, Claude Code’da `/motion-foundry` kullanabilirsiniz. Asistanın araç çıktıları ve sohbet, kullandığınız hizmetin koşullarına tabidir.
+
+Yerel üretim hazır çizimleri, onaylı evrenleri, hareketli grafikleri ve mevcut görüntüleri kullanır. Yeni bir karakter veya yeni bir çekim için ayrıca kaynak ya da tasarım gerekebilir. [Bulut video üretimi](providers.md) bu sohbet bağlantısının dışındadır. ChatGPT veya Claude üyeliği, üçüncü taraf video API’si için otomatik bakiye sağlamaz. Sohbete API anahtarı yapıştırmayın.
+
+## Dosyalar ve izinler
+
+| Sistem | GitHub komutunun kurulum dizini |
+| --- | --- |
+| macOS | `~/Library/Application Support/motion-foundry` |
+| Windows | `%LOCALAPPDATA%\motion-foundry` |
+| Linux | `$XDG_DATA_HOME/motion-foundry` veya `~/.local/share/motion-foundry` |
+
+Mac’te Finder’ın **Git** menüsünde **Klasöre Git** seçeneğini kullanabilirsiniz. İsterseniz sohbete “Motion Foundry’nin son MP4 dosyasının bulunduğu klasörü aç” yazın. Çıktılar `exports/`, kişisel işler `projects/` altındadır. İki asistana da kurarsanız aynı işletim sistemi kullanıcısı altında bu dosyaları paylaşırlar. Projeleri birbirinden ayırmak için [proje düzeyinde kayıt](assistants.md#local-tools) kullanın.
+
+## Sorun giderme ve kaldırma
+
+- `npx` bulunamıyorsa Node.js ile npm’i kurun, ardından asistanı yeniden açın.
+- Kurulumu kontrol etmek için `codex mcp get motion-foundry` veya `claude mcp get motion-foundry` çalıştırın. Sohbette “Motion Foundry profillerini listele” diyerek gerçek bir araç çağrısını da doğrulayın.
+- Yarım kalan kurulumda aynı komutu yeniden çalıştırın. Bir kilit uyarısı varsa önce ilgili kurulumun hâlâ çalışıp çalışmadığını kontrol edin. Yalnızca durmuş bir işlemin bildirdiği kilit dosyasını kaldırın.
+- Aynı adlı özel bir beceri veya başka bir sunucu kaydı varsa yükleyici onu değiştirmez. Eski konumu ve kişisel değişikliklerinizi yedekleyip çakışmayı giderin. Farklı sürümün kaynak dosyaları üzerine otomatik yazılmaz.
+- Kaldırma için önce bağlantıyı kontrol edin. Yalnızca bu kurulumun kaydını `codex mcp remove motion-foundry` veya `claude mcp remove --scope user motion-foundry` ile kaldırın. Kendi beceri klasörünüzdeki ilgili `motion-foundry` alt klasörünü kaldırın. Varsayılan yollar `~/.agents/skills/motion-foundry` ve `~/.claude/skills/motion-foundry` şeklindedir. Özel Claude ayarlarında `CLAUDE_CONFIG_DIR` kullanılır. Diğer asistanın hâlâ kullandığı kurulumu koruyun. Projeler ve çıktılar kendiliğinden silinmez.
+
+[Codex MCP](https://developers.openai.com/codex/mcp/) · [Codex becerileri](https://developers.openai.com/codex/skills/) · [Claude Code MCP](https://code.claude.com/docs/en/mcp) · [Claude Code becerileri](https://code.claude.com/docs/en/skills)

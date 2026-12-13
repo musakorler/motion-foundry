@@ -57,6 +57,8 @@ async function main(){
   const demo=await checkAgent();
   console.log('MCP · '+demo.tools+t(' araç',' tools')+' · 1280 × 720 · 24 fps · 3 s\nMP4 · '+demo.file);
   console.log('CLI · '+JSON.stringify([process.execPath,join(root,'src','cli.js'),'profiles']));
+  console.log(t('Bu oturumda yeni bir video için render-brief ile kendi JSON dosyanı kullan.','For another video in this session, use render-brief with your own local JSON file.'));
+  console.log('CLI · '+JSON.stringify([process.execPath,join(root,'src','cli.js'),'render-brief',join(root,'examples','chat-brief.json')]));
   console.log('3/3 · '+host+' · '+cfg.skill);
   const skill=installSkill(cfg.skill,root);
   console.log('Skill · '+skill+' · '+(client==='codex'?'$':'/')+'motion-foundry');

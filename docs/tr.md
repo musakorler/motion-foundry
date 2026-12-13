@@ -1,5 +1,7 @@
 # Motion Foundry ile ilk video
 
+**Sohbet içinde üretim** için [Codex ve Claude Code kurulumunu](sohbet.md) kullanın. Komut yerel araçları ekler ve ilk MP4’ü doğrular.
+
 **[Motion-Foundry.html dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)** ve bilgisayarınızda güncel Chrome ya da Safari ile açın. Kepler animasyonunu veya kendi görselinizi kullanın. Başlık, hareket ve kadrajı seçin. Süreyi 3–15 saniye arasında ayarlayın. **Videoyu oluştur → Videoyu indir** ile tarayıcıya göre MP4 veya WebM alın. Düzenlenebilir bir kopya için **Projeyi kaydet** düğmesine basın. Hesap veya kurulum gerekmez.
 
 [Kurulum ve ilk iki sahne](first.tr.md) · [Video düzenleme](film.tr.md) · [Sinema rehberi](cinema.tr.md) · [Ayrıntılı kılavuz](handbook.tr.md) · [ZWCAD ile 3B model](cad.tr.md) · [Koşullar](legal/terms.tr.md) · [Gizlilik](legal/privacy.tr.md)

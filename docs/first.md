@@ -2,6 +2,10 @@
 
 [Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip)
 
+## In Codex or Claude Code
+
+Use the [one-command setup](assistants.md) in a local coding session, then ask “Use Motion Foundry to create a six-second portrait Kepler animation with Mira moving right. Show me the MP4.” No browser panel is needed for this workflow.
+
 ## Try it without installing Studio
 
 Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)** link. No account, terminal or extra software is required.
