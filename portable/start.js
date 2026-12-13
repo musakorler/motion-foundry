@@ -46,7 +46,7 @@ function setLabels(){
  $('scrub').setAttribute('aria-label',t('Zaman çizelgesi','Timeline'));
  $('close').setAttribute('aria-label',t('Kapat','Close'));
  $('preview').setAttribute('aria-label',t('Sahne önizlemesi','Scene preview'));
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v0.8.0/docs/'+t('first.tr.md','first.md');
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.0.0/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -104,4 +105,30 @@ test('A linked project directory or skill cannot redirect an upgrade', {skip:pro
  symlinkSync(join(tmp,'personal'),file);
  assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
  assert.equal(read(join(tmp,'personal')),skillText(root,true));
+});
+
+// Pin the normalized templates to the archived 0.8 installer. A changed
+// phrase in a shared paragraph must never strand an existing managed install.
+test('Generated legacy skills match released text and require an explicit upgrade',t=>{
+ const {dir,root,file}=lab(t);
+ for(const [version,expected] of [
+  [true,'11ad5533fbf3d8c8aa731dfc3110bba8996300540706698f0cbe8247b299899e'],
+  ['0.8.0','ec39f800553965cf64b299d8e2e7f9d7213c92de7221d7040d5b716d6800b5c3']
+ ]){
+  const template=skillText('mf-root',version).replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
+  assert.equal(createHash('sha256').update(template).digest('hex'),expected);
+  const old=skillText(root,version);
+  writeFileSync(file,old);
+  assert.throws(()=>installSkill(dir,root),/Existing skill/);
+  assert.equal(read(file),old);
+  assert.equal(installSkill(dir,root,true),'updated');
+  const current=read(file);
+  for(const tool of ['preflight_brief','local_models','inspect_rig','dialogue_voices','render_dialogue',
+   'cinema_check','review_vision','generate_local_clip'])assert.ok(current.includes(tool),tool);
+  assert.match(current,/explicitly requested local generation/);
+  assert.equal(installSkill(dir,root,true),'existing');
+  writeFileSync(file,old+'custom');
+  assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
+  assert.equal(read(file),old+'custom');
+ }
 });

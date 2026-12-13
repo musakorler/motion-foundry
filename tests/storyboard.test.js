@@ -11,7 +11,7 @@ function check(result,expected){
  for(const [i,shot] of result.scenes.entries()){
   assert.equal(shot.index,i+1);
   assert.equal(shot.start,cursor);
-  assert.ok(Number.isInteger(shot.duration)&&shot.duration>=3&&shot.duration<=15);
+  assert.ok(Number.isInteger(shot.duration)&&shot.duration>=1&&shot.duration<=15);
   assert.equal(shot.end,cursor+=shot.duration);
   assert.ok(shot.prompt.length<=5000);
   for(const name of ['description','camera','light','vfx','sound','continuity']){
@@ -130,7 +130,7 @@ test('Long prose is split without truncation, or raises a review error on a fixe
 
 test('Reject contradictory, ambiguous, fractional and impossible requests before any provider call',()=>{
  for(const prompt of ['','121 seconds','Duration 2 seconds','-5 seconds','3.5-second film','Duration 30s. Total duration 15s.',
-  '10s. 0–5s. A. 4–10s. B.','10s. 0–5s. A. 5–11s. B.','0–5s, 5–4s.','5s. Scene 1 A. Scene 2 B.',
+  '10s. 0–5s. A. 4–10s. B.','10s. 0–5s. A. 5–11s. B.','0–5s, 5–4s.','3s. Scene 1 A. Scene 2 B. Scene 3 C. Scene 4 D.',
   '4:5 frame, 30 seconds','120 fps','8K 24 fps'])assert.throws(()=>plan(prompt),Error,prompt);
  assert.throws(()=>plan('4K 120 fps',{language:'tr'}),/Çıkış/);
 });

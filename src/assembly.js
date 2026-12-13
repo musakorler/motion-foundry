@@ -12,7 +12,7 @@ export const exportId=z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/
 export const assemblySchema=z.strictObject({
  clips:z.array(z.strictObject({
   id:exportId,
-  duration:z.int().min(3).max(15)
+  duration:z.int().min(1).max(15)
  })).min(1).max(40),
  aspect:z.enum(['16:9','9:16']),
  fps:z.union([24,25,30,60].map(v=>z.literal(v))),
@@ -100,7 +100,7 @@ async function verify(ffprobe,file,target,duration,clips){
 
 export async function assemble(ws,input,onStage=()=>{}){
  const parsed=assemblySchema.safeParse(input);
- if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 3–15 seconds each, with supported aspect, resolution and frame rate.');
+ if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 seconds each, with supported aspect, resolution and frame rate.');
  const {clips,aspect,fps,resolution}=parsed.data;
  const duration=clips.reduce((sum,c)=>sum+c.duration,0);
  if(duration>120)throw Error('The edit must be 120 seconds or shorter.');

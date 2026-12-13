@@ -1,6 +1,6 @@
 # Ticari sürüm için açık kararlar
 
-**İnceleme taslağı 0.8.0 · 13 Aralık 2026**
+**İnceleme taslağı 1.0.0 · 13 Aralık 2026**
 
 Bugünkü kapsam, GitHub üzerinden indirilen ve yerelde çalışan bir [önizleme](terms.tr.md). Tarayıcı diktesi, sağlayıcı erişim testi ve ücretli Gemini Omni veya Wan 2.6 üretimi dış hizmetleri kullanabilir. Bu liste bir uygunluk belgesi veya satış sözleşmesi değildir. Türkiye ilk değerlendirme pazarı olarak ele alındı. İşletmecinin ülkesi, tüzel kişiliği, hedef pazarları ve ücret modeli henüz doğrulanmadı.
 

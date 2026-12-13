@@ -19,7 +19,7 @@ test('assembly accepts only bounded timelines and verified export IDs',async t=>
  const ws=lab(t);
  for(const edit of [{clips:[]},{clips:Array(41).fill(clip)},{clips:Array(25).fill(clip)},
   {fps:0},{fps:23.98},{fps:'24'},{resolution:'8K'},{aspect:'1:1'},{url:'file:///tmp/movie.mp4'},
-  ...[0,2,3.2,16,'5'].map(duration=>({clips:[{id,duration}]})),
+  ...[0,-1,3.2,16,'5'].map(duration=>({clips:[{id,duration}]})),
   ...['../'+id,id+'/../../private',id+'\n','https://example.invalid/test.mp4','x'].map(id=>({clips:[{id,duration:3}]})),
   {clips:[{...clip,path:'./movie.mp4'}]}]){
   await assert.rejects(assemble(ws,{...input,...edit}),/Choose 1–40|120 seconds/);

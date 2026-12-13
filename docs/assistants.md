@@ -1,6 +1,6 @@
 # Connect an assistant
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v0.8.0)
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.0.0)
 
 ## One command in your local coding assistant
 
@@ -9,13 +9,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.0.0/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.0.0/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
@@ -32,7 +32,7 @@ Use `$motion-foundry` in Codex or `/motion-foundry` in Claude Code to invoke the
 
 - **Render an animation.** Use `render_brief` with [these fields](../examples/chat-brief.json). Supported worlds include Kepler, Yellowstone (`winter`) and saved local world hashes. For sequels reuse the returned `story.world` and set `base` to the previous story ID and revision. The tool uses existing assets and reports the absolute MP4 and QA report paths. It cannot visualize arbitrary new subjects without suitable assets.
 - **Plan a film.** Use `plan_brief` as described below. This is a local storyboard, with no billable API. Hosted model generation remains a separate opt-in [Studio workflow](providers.md).
-- **Assemble clips.** Use `recent_exports` then `assemble_clips` with the confirmed output order. Supply `clips` as objects containing an export `id` and integer `duration` (3–15 s each), plus `aspect` (16:9 or 9:16), `fps` (24, 25, 30 or 60) and `resolution` (720p, 1080p or 2160p). Use export IDs rather than episode IDs. The limit is 120 s. Files must pass local integrity checks.
+- **Assemble clips.** Use `recent_exports` then `assemble_clips` with the confirmed output order. Supply `clips` as objects containing an export `id` and integer `duration` (1–15 s each), plus `aspect` (16:9 or 9:16), `fps` (24, 25, 30 or 60) and `resolution` (720p, 1080p or 2160p). Use export IDs rather than episode IDs. The limit is 120 s. Files must pass local integrity checks.
 - **Continue immediately.** Use the printed Node and CLI paths. From the installation directory, run `node src/cli.js profiles` to verify local access. Use `node src/cli.js render-brief examples/chat-brief.json` to create a new MP4. Use `node src/cli.js assemble clips.json` for the corresponding assembly request. Keep private input files out of version control.
 
 ## Check, troubleshoot and disconnect
@@ -51,7 +51,13 @@ To disconnect a confirmed installation, run `codex mcp remove motion-foundry` or
 
 Official client references include [Codex MCP](https://developers.openai.com/codex/mcp/), [Codex skills](https://developers.openai.com/codex/skills/), [Claude Code MCP](https://code.claude.com/docs/en/mcp) and [Claude Code skills](https://code.claude.com/docs/en/skills).
 
+## Local film production
+
+The [local production guide](local-production.md#local-production) covers `preflight_brief`, `local_models`, `inspect_rig`, `cinema_check`, `dialogue_voices`, `render_dialogue`, `review_vision` and `generate_local_clip`. The single HTML editor does not include these tools. Actor clips require a supplied rig. Model downloads are separate and require explicit action. Only use a trusted local service.
+
 ## Upgrade from 0.7.0
+
+The same procedure supports the official **0.8.0** package.
 
 Finish active renders and back up your work. Append `--upgrade` to the new GitHub installation command for your client. Use the same Node executable and installation path. The installer verifies the previous release and generated skill, prepares the new version in a separate directory and keeps a sibling backup of the previous code. Local projects and exports stay in place. Edited files or unknown releases require manual reconciliation. Repeat for each assistant you use and open a fresh session. If host registration fails after the swap, inspect the reported backup and MCP registration before retrying.
 

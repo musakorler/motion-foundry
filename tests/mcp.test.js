@@ -6,12 +6,12 @@ import {root} from '../src/runtime.js';
 import {join} from 'node:path';
 
 test('stdio handshake, listing, reading and validation',async()=>{
- const c=new Client({name:'motion-test',version:'0.8.0'});
+ const c=new Client({name:'motion-test',version:'1.0.0'});
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,29);
-  for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots']){
+  assert.equal(tools.length,37);
+  for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots','render_dialogue','generate_local_clip']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
    assert.equal(t.annotations.openWorldHint,false);
@@ -24,6 +24,14 @@ test('stdio handshake, listing, reading and validation',async()=>{
   assert.ok((await call('render_cinema',{scene:{...scene,url:'invalid'}})).isError);
   assert.ok((await call('read_cinema',{id:'../escape'})).isError);
   assert.ok((await call('verify_production',{id:'../escape'})).isError);
+  const checked=JSON.parse((await call('cinema_check',{scene})).content[0].text);
+  assert.equal(checked.frames,144);
+  const checkedPlan=JSON.parse((await call('preflight_brief',{brief:{mode:'ai',world:'none',language:'tr',prompt:'Fotogerçekçi oyuncu. 4 saniye. 0–2s Gözleri açılır. 2–4s Gülümser.'},scene})).content[0].text);
+  assert.equal(checkedPlan.status,'blocked');
+  assert.equal(checkedPlan.shots.length,2);
+  for(const [name,params] of [['inspect_rig',{archive:'../outside',path:'x.glb'}],['generate_local_clip',{prompt:'x',url:'https://example.invalid'}],['render_dialogue',{wav:'input.wav'}],['review_vision',{id:'../unsafe'}]]){
+   assert.ok((await call(name,params)).isError);
+  }
   const guide=JSON.parse((await call('cinema_guide',{language:'tr',id:'documentary'})).content[0].text);
   assert.equal(guide.cards[0].id,'documentary');
   const brief={mode:'film',language:'tr',world:'none',prompt:'Dikey 8 saniye'};

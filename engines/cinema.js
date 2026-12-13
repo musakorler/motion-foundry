@@ -1,3 +1,4 @@
+import {actorDriver} from './actors.js';
 import {optics} from './optics.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -88,9 +89,12 @@ export async function createCinema(canvas,{film,models}){
    const data=Uint8Array.from(atob(models[p.id]),c=>c.charCodeAt(0));
    const model=await loader.parseAsync(data.buffer,'');
    object=new T.Group();object.add(model.scene);
-   if(model.animations.length){
+   if(p.actor){
+    const apply=actorDriver(model,p.actor,film.fps);
+    animations.push(t=>apply(Math.round(t*film.fps)));
+   }else if(model.animations.length){
     const mixer=new T.AnimationMixer(model.scene);
-    mixer.clipAction(model.animations[0]).play();animations.push(mixer);
+    mixer.clipAction(model.animations[0]).play();animations.push(t=>mixer.setTime(t));
    }
   }else{
    const color=p.color??'#dddddd';
@@ -121,7 +125,7 @@ export async function createCinema(canvas,{film,models}){
     if(lamp)lamp.intensity=glow*.52;
    }
   }
-  for(const mixer of animations)mixer.setTime(t);
+  for(const apply of animations)apply(t);
   for(const fn of particles)fn(t);
   objects.get(shot.subject).object.getWorldPosition(aim);
   aim.add(new T.Vector3(...sample(shot.camera,t,'target',zero)));

@@ -9,7 +9,8 @@ import {createReadStream,statSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tools,root} from './runtime.js';
 import {bundle} from '../engines/three/index.js';
-import {guide,planBrief} from './director.js';
+import {checkedPlan} from './preflight.js';
+import {guide} from './director.js';
 import {editFilm,convertFilm,filmSettings} from './film.js';
 import {createWriteStream,mkdtempSync,rmSync,readdirSync,existsSync} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
@@ -142,7 +143,7 @@ export async function serve(ws,port=4318,providerKey){
     let data;
     try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
     catch{return json({error:'Invalid JSON'},400)}
-    if(path==='/api/brief')return json(planBrief(ws,data));
+    if(path==='/api/brief')return json(await checkedPlan(ws,data));
     if(path==='/api/convert'){
      if(typeof data.id!=='string'||!take.test(data.id)||!['mp4','mov','webm'].includes(data.format))throw Error('Invalid export ID or format');
      const item=deliveries(ws).find(d=>d.id===data.id);

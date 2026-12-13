@@ -1,7 +1,7 @@
 {
   "name": "motion-foundry-studio",
   "private": true,
-  "version": "0.8.0",
+  "version": "1.0.0",
   "description": "Local motion studio for people and their creative agents",
   "type": "module",
   "engines": {
@@ -16,6 +16,11 @@
     "mcp": "node src/mcp.js",
     "agent": "node scripts/install-agent.mjs",
     "pack:agent": "node scripts/package-agent.mjs",
+    "demo:actor": "node scripts/actor-demo.mjs",
+    "smoke:actors": "node tests/actors-smoke.js",
+    "smoke:dialogue": "node tests/dialogue-smoke.js",
+    "smoke:local-video": "node tests/local-video-smoke.js",
+    "smoke:vision": "node tests/vision-smoke.js",
     "smoke:cinema": "node tests/cinema-smoke.js",
     "smoke:repair": "node tests/repair-smoke.js",
     "smoke:chat": "node tests/chat-smoke.js",

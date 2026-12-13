@@ -27,7 +27,8 @@ export async function checkAgent(){
  try{
   await client.connect(transport);
   const {tools}=await client.listTools();
-  for(const name of ['render_brief','assemble_clips','plan_brief','render_project','list_profiles'])
+  for(const name of ['render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
+   'cinema_check','dialogue_voices','render_dialogue','review_vision','generate_local_clip'])
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
   const {engines}=await call('list_profiles');
   if(!engines.three||!engines.hyperframes)throw Error('Missing video engines. Run npm run doctor.');

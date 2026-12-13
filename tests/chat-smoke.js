@@ -15,7 +15,7 @@ const checkout=join(base,'Local installation');
 const c=new Client({name:'chat-smoke',version:'1.0.0'});
 try{
  for(const item of ['package.json','src','templates','examples','scripts/blender.js','scripts/shotcraft.js',
-   'scripts/studio-port.js','engines/footage.js','engines/story.js','engines/three','engines/visual']){
+   'scripts/studio-port.js','engines/visemes.js','engines/footage.js','engines/story.js','engines/three','engines/visual']){
   cpSync(join(root,item),join(checkout,item),{recursive:true});
  }
  symlinkSync(join(root,'node_modules'),join(checkout,'node_modules'),process.platform==='win32'?'junction':'dir');

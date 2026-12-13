@@ -71,7 +71,7 @@ export function chatHistory(ws){
    if(!info.isFile()||info.size>1024*1024)continue;
    const r=JSON.parse(readFileSync(report,'utf8'));
    if(r.id!==id||r.passed!==true||!r.qa?.hash||!Number.isFinite(r.qa.duration))continue;
-   rows.push({id,file,duration:r.qa.duration,passed:true,...(r.engine==='cinema'?{title:r.title,world:r.world,revision:r.revision}:{}),engine:r.engine==='cinema'?'cinema':r.repair?'repair':r.assembly?'assembly':r.model?'ai':'film'});
+   rows.push({id,file,duration:r.qa.duration,passed:true,...(r.engine==='cinema'?{title:r.title,world:r.world,revision:r.revision}:{}),engine:r.engine==='cinema'?'cinema':r.repair?'repair':r.assembly?'assembly':r.engine==='local-video'?'local-video':r.model?'ai':'film'});
   }catch{ /* Ignore incomplete or unreadable outputs. */ }
  }
  const stamp=r=>r.id.replace(/^(\d{8})T(\d{9})Z-.+/,'$1T$2Z');

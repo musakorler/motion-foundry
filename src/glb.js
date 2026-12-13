@@ -84,14 +84,18 @@ function resources(m,bin){
 
 function geometry(m,accessors){
  const materials=array(m.materials,1024),meshes=array(m.meshes,2048,1);
- let primitives=0;
+ let primitives=0,morphVertices=0;
  return meshes.map(mesh=>{
   let work=0;
   for(const p of array(mesh.primitives,128,1)){
    const pos=get(accessors,p.attributes?.POSITION);
    check(pos.type==='VEC3'&&Object.keys(p.attributes).length<=24&&++primitives<=4096,'invalid geometry');
    if(p.material!==undefined)get(materials,p.material);
-   for(const attrs of [p.attributes,...array(p.targets,32)]){
+   // Allow face rigs with 52 expression channels plus visemes. Bound
+   // expanded morph textures even if a file repeats the same accessor.
+   const targets=array(p.targets,96);
+   check((morphVertices+=pos.count*targets.length)<=3000000,'morph target budget exceeded');
+   for(const attrs of [p.attributes,...targets]){
     check(Object.keys(attrs).length<=24);
     for(const id of Object.values(attrs))check(get(accessors,id).count===pos.count,'mismatched vertex counts');
    }

@@ -3,6 +3,16 @@ import {board} from './board.js';
 // Keep the provider key in this dialog only. No disk, sessionStorage, URL or plan copies.
 export async function production(plan,{api,session,t,modal,body,make,link,frames,download,close}){
  const p=plan.settings,{aspect,fps,resolution}=p;
+ if(plan.preflight){
+  const check=plan.preflight,details=make('details');
+  details.open=check.status==='blocked';
+  details.append(make('summary',t('Yerel üretim kontrolü','Local preflight')+' · '+check.summary));
+  for(const s of check.shots){
+   details.append(make('p','#'+s.index+'  ·  '+s.engine+'  ·  '+s.firstFrame+'–'+(s.endFrameExclusive-1)+
+    (s.blocking.length?'  ·  '+s.blocking.map(key=>check.actions[key]).join(' '):'')));
+  }
+  body.append(details);
+ }
  const {rows,technical,root}=board(body,p,t,plan.world);
  const [refs,files]=await Promise.all([frames(plan.world),api('deliveries')]);
  if(!modal.open)return;

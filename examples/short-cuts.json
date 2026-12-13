@@ -1,0 +1,9 @@
+{
+  "mode": "ai",
+  "language": "tr",
+  "world": "none",
+  "prompt": "10 saniye. Aynı karakterler, iki oyuncu, Türkçe dudak senkronu.\n00.00–02.00 | İki yolcu iskelede göz göze gelir.\n02.00–04.00 | Bir kadın seslenir: “Geldin!”\n04.00–06.00 | Adam gülümser.\n06.00–08.00 | İki yolcu birbirine sarılır.\n08.00–10.00 | Boş mekân. Dalgalar durulur.",
+  "aspect": "16:9",
+  "resolution": "1080p",
+  "fps": 24
+}

@@ -1,6 +1,12 @@
 import {compareBrief} from './conform.js';
 import {repairShots} from './shot-repair.js';
-import {cinemaGuide,planBrief} from './director.js';
+import {checkedPlan,preflightBrief} from './preflight.js';
+import {localModels,generateLocal} from './local-video.js';
+import {modelFiles} from './weights.js';
+import {voices,renderDialogueFile} from './dialogue.js';
+import {reviewVision} from './vision.js';
+import {inspectRig,preflightCinema} from './cinematic.js';
+import {cinemaGuide} from './director.js';
 import {assembleClips,chatHistory,renderBrief} from './chat.js';
 import {compareStories,listStories,library,readStory,saveStory,renderStory,importStory,episodeSchema} from './stories.js';
 import {z} from 'zod';
@@ -71,7 +77,25 @@ try{
   case 'schema':out(schema());break;
   case 'save':out(ws.save(read(arg)));break;
   case 'stories':out(listStories(ws));break;
-  case 'brief':out(planBrief(ws,read(arg)));break;
+  case 'brief':out(await checkedPlan(ws,read(arg)));break;
+  case 'preflight':{
+   const data=read(arg);
+   const result=await preflightBrief(ws,data.brief?data:{brief:data,scene:rest[0]?read(rest[0]):undefined});
+   out(result);if(result.status==='blocked')process.exitCode=2;break;
+  }
+  case 'models':out(await localModels(ws));break;
+  case 'model-files':{
+   if(!arg||!rest[0]||!['fp8','fp16'].includes(rest[1])||rest.length>3||(rest[2]&&rest[2]!=='--download'))
+    throw Error('Use model-files wan-1.3b|wan-14b ComfyUI/models fp16|fp8 [--download]');
+   const result=await modelFiles(arg,rest[0],rest[1],rest[2]==='--download');
+   out(result);if(!result.verified)process.exitCode=2;break;
+  }
+  case 'local-clip':out(await generateLocal(ws,read(arg),progress));break;
+  case 'voices':out(await voices());break;
+  case 'dialogue':out(await renderDialogueFile(ws,arg));break;
+  case 'rig':out(await inspectRig(ws,arg,rest[0]));break;
+  case 'rig-check':out(await preflightCinema(ws,read(arg)));break;
+  case 'vision':out(await reviewVision(arg,rest[0]?read(rest[0]):{}));break;
   case 'render-brief':
   case 'assemble':{
    if(!arg||rest.length)throw Error('Use node src/cli.js '+cmd+' file.json');
@@ -125,7 +149,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

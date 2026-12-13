@@ -1,6 +1,6 @@
 # Using the Motion Foundry public preview
 
-**0.8.0 · 13 December 2026 · English summary**
+**1.0.0 · 13 December 2026 · English summary**
 
 The [public preview license](../../LICENSE.md) sets the permissions for the original software. The Turkish guides cover [usage](terms.tr.md), [data handling and deletion](privacy.tr.md) and [decisions before commercial sales](release.tr.md).
 
@@ -60,3 +60,7 @@ Studio keeps its language preference in browser storage under `mf.lang`. Downloa
 Stop any scheduled job, wait for renders to finish and close Studio. Preserve records you need to keep. Remove the relevant profile, queue entry, episode and world revisions, exports, temporary files, CAD files and downloaded copies. Profile and output records have no automatic expiry. Removing past exports may affect repeat detection. Clear local site data if needed. Disable unused assistant connections without disturbing other tools. Manage backups, cloud sync, Git history, provider logs and chat records separately.
 
 This summary describes the preview's technical behavior. A formal controller notice, verified private contact, commercial terms, support commitments and any applicable sales or refund processes remain open decisions. Direct personal data requests privately to the responsible organization. Avoid posting identifying information on GitHub.
+
+## Optional local production tools
+
+Local preflight reads service and node metadata from ComfyUI on IPv4 loopback without sending the brief. A requested local generation sends a prompt to the configured local instance, where output PNGs and history may persist. Trust and review that instance and its extensions. The optional CLI download contacts Hugging Face for selected weights. Review their terms before use. Speech, rig data and render reports stay in local exports. Actor renders attempt local Apple Vision sampling on supported Macs. Samples are temporary. Reports retain measurements. Use only authorized assets. [Storage and limitations](../local-production.md#local-production).

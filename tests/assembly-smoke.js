@@ -49,11 +49,15 @@ async function smoke(){
   }
   const {qa:uhd}=await assemble(ws,{...settings,clips:[{id:clips[1].id,duration:3}],resolution:'2160p'},console.log);
   assert.deepEqual([uhd.duration,uhd.frames,uhd.width,uhd.height,uhd.upscaled],[3,72,3840,2160,true]);
+  const cuts=clips.slice(0,5).map(c=>({...c,duration:2}));
+  const {qa:short}=await assemble(ws,{...settings,clips:cuts,resolution:'1080p'});
+  assert.deepEqual([short.duration,short.frames,short.width,short.height],[10,240,1920,1080]);
+  console.log('Five two-second inserts · 240 frames with stereo sound');
   // A valid, decodable replacement must still be rejected if its hash changed.
   const tampered=join(ws.exports,clips[0].id,'movie.mp4');
   writeFileSync(tampered,readFileSync(join(ws.exports,clips[1].id,'movie.mp4')));
   await assert.rejects(assemble(ws,{...settings,clips}),/Clip 1/);
-  assert.equal(readdirSync(ws.exports).length,8);
+  assert.equal(readdirSync(ws.exports).length,9);
   assert.deepEqual(readdirSync(ws.state),[]);
   console.log('Assembly verified · 30s / 720 frames, alternating sound and silence · UHD / 72 frames');
  }finally{rmSync(dir,{recursive:true,force:true})}

@@ -2,7 +2,7 @@
 
 **Sohbet içinde üretim** için [Codex ve Claude Code kurulumunu](sohbet.md) kullanın. Komut yerel araçları ekler ve ilk MP4’ü doğrular.
 
-**[Motion-Foundry.html dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html)** ve bilgisayarınızda güncel Chrome ya da Safari ile açın. Kepler animasyonunu veya kendi görselinizi kullanın. Başlık, hareket ve kadrajı seçin. Süreyi 3–15 saniye arasında ayarlayın. **Videoyu oluştur → Videoyu indir** ile tarayıcıya göre MP4 veya WebM alın. Düzenlenebilir bir kopya için **Projeyi kaydet** düğmesine basın. Hesap veya kurulum gerekmez.
+**[Motion-Foundry.html dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.0.0/Motion-Foundry.html)** ve bilgisayarınızda güncel Chrome ya da Safari ile açın. Kepler animasyonunu veya kendi görselinizi kullanın. Başlık, hareket ve kadrajı seçin. Süreyi 3–15 saniye arasında ayarlayın. **Videoyu oluştur → Videoyu indir** ile tarayıcıya göre MP4 veya WebM alın. Düzenlenebilir bir kopya için **Projeyi kaydet** düğmesine basın. Hesap veya kurulum gerekmez.
 
 [Kurulum ve ilk iki sahne](first.tr.md) · [Video düzenleme](film.tr.md) · [Sinema rehberi](cinema.tr.md) · [Ayrıntılı kılavuz](handbook.tr.md) · [ZWCAD ile 3B model](cad.tr.md) · [Koşullar](legal/terms.tr.md) · [Gizlilik](legal/privacy.tr.md)
 
@@ -12,7 +12,7 @@
 
 ## Studio kurulumu
 
-1. [Studio ZIP dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry-v0.8.0.zip) ve tamamını yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
+1. [Studio ZIP dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.0.0/Motion-Foundry-v1.0.0.zip) ve tamamını yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
 2. [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurun. Klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te `.command` dosyalarını açmanız gerekmez.
 3. İlk çalıştırmada Three.js, HyperFrames, FFmpeg, FFprobe ve tarayıcı desteği hazırlanır. Kurulum internet gerektirir. Tarayıcı açılmazsa terminalde yazan adresi kullanın. Sonraki açılışlarda aynı komutu çalıştırın.
 4. Blender, Remotion ve Video Shotcraft için `node scripts/launch.mjs --full` kullanabilirsiniz. [Remotion lisansını](https://www.remotion.dev/license) ticari kullanımdan önce kontrol edin. Kurulum lisans satın almaz.

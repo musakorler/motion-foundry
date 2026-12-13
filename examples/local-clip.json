@@ -1,0 +1,9 @@
+{
+  "model": "wan-1.3b",
+  "prompt": "A wide shot of the sea at blue hour. A single pale wave rolls onto black volcanic sand, dissolving into fine white foam. Stationary camera.",
+  "negative": "titles, captions, rapid cuts",
+  "duration": 2,
+  "aspect": "16:9",
+  "seed": 225,
+  "consent": "RUN_LOCAL_COMFY"
+}

@@ -1,0 +1,35 @@
+{
+  "commit": "d6258323e18f14c60d37899da97ca555f3118259",
+  "files": {
+    "wan2.1_t2v_1.3B_fp16": {
+      "name": "wan2.1_t2v_1.3B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "sha256": "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5",
+      "size": 2838303560
+    },
+    "wan2.1_t2v_14B_fp16": {
+      "name": "wan2.1_t2v_14B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "sha256": "46c27d3693bf2475990a912e08bf67fc6e6cd5396eab87b5e8dd1fcd3651364a",
+      "size": 28577761176
+    },
+    "umt5_xxl_fp8_e4m3fn_scaled": {
+      "name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "directory": "text_encoders",
+      "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68",
+      "size": 6735906897
+    },
+    "umt5_xxl_fp16": {
+      "name": "umt5_xxl_fp16.safetensors",
+      "directory": "text_encoders",
+      "sha256": "7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af",
+      "size": 11366399385
+    },
+    "wan_2.1_vae": {
+      "name": "wan_2.1_vae.safetensors",
+      "directory": "vae",
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "size": 253815318
+    }
+  }
+}

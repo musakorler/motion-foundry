@@ -11,7 +11,7 @@ Motion Foundry is a public preview under a [local-use license](../LICENSE.md). T
 - [ZWCAD](https://www.zwsoft.com/product/zwcad) is a separate product of ZWSOFT. This project includes its own experimental LISP exporter. No CAD software, third-party SDK, endorsement or certified compatibility is included.
 - [Git](https://git-scm.com/downloads) is used for version control. A ZIP checkout can run without Git. Coding clients and their account subscriptions are separate.
 
-## Optional services in 0.8.0
+## Optional services in 1.0.0
 
 - [Browser speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) may process microphone audio on a remote server. Use keyboard input to avoid this step.
 - [Google Gemini Omni](https://aistudio.google.com/docs/omni) is an optional paid API requiring a separately configured key and explicit batch approval. Review the [terms](https://aistudio.google.com/docs/terms), [pricing](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) and [data flow](legal/overview.md) before sending prompts or images.
@@ -30,3 +30,7 @@ ABD Ulusal Park Servisi, aşağıdaki üç kaydın her birini kamu malı olarak 
 - [forage.mp4 · NPS](https://www.nps.gov/media/video/view.htm?id=133BECA7-155D-451F-67202E8948C60B4E)
 - [snow.mp4 · NPS](https://www.nps.gov/media/video/view.htm?id=15B086E7-155D-451F-67B4E1A5887873A4)
 - [Source cuts and edits · Kaynaklar ve kurgu](../examples/winter/README.md)
+
+## Optional local inputs
+
+Motion Foundry does not redistribute [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Wan weights](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged), [eSpeak NG](https://github.com/espeak-ng/espeak-ng) or Apple voices and frameworks. Review the components you choose before installation and distribution. [Model metadata and local storage](local-production.md#local-production).

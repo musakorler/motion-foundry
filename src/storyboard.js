@@ -12,7 +12,7 @@ function notesStart(source,after){
  for(const line of source.matchAll(/^[^\r\n]+/gm)){
   if(line.index<=after||line[0].length>120)continue;
   const heading=clean(line[0]).trim().replace(/^(?:[#*>-]+\s*)?(?:\d{1,3}[.)]\s+)?/,'');
-  if(/^(?:visual quality|visual style|physics|sound design|audio design|production notes|output settings|technical (?:delivery|requirements|specs|specifications)|delivery requirements|deliverables|constraints|quality control|negative prompt|notes|gorsel kalite|gorsel stil|fizik|ses tasarimi|yapim notlari|teknik (?:teslim|gereksinimler|ozellikler)|cikti ayarlari|teslim edilecekler|kisitlar|kalite kontrol|notlar|(?:kesinlikle )?istemedigim sonuclar)\b(?:\s+(?:and|ve|&)\s+[^.:]+)?[:*]*$/.test(heading)){
+  if(/^(?:insan gercekciligi(?:\s*[-–—]\s*en yuksek oncelik)?|human realism|sinematografi|cinematography|visual quality|visual style|physics|sound design|audio design|production notes|output settings|technical (?:delivery|requirements|specs|specifications)|delivery requirements|deliverables|constraints|quality control|negative prompt|notes|gorsel kalite|gorsel stil|fizik|ses tasarimi|yapim notlari|teknik (?:teslim|gereksinimler|ozellikler)|cikti ayarlari|teslim edilecekler|kisitlar|kalite kontrol|notlar|(?:kesinlikle )?istemedigim sonuclar)\b(?:\s+(?:and|ve|&)\s+[^.:]+)?[:*]*$/.test(heading)){
    return line.index;
   }
  }
@@ -101,7 +101,7 @@ function layout(source,p,t,warnings,manual){
  if(count===0||count>40||shots.length>40)fail(t('Bir planda en fazla 40 sahne olabilir.','Plan at most 40 scenes at a time.'));
  if(count&&shots.length&&count!==shots.length){
   const room=duration-(shots[lastTimed]?.range.end??0);
-  if(count>shots.length&&room>=(count-1-lastTimed)*3){
+  if(count>shots.length&&room>=(count-1-lastTimed)){
    warnings.push(t('Eksik sahneler için devam planları önerildi.','Continuation shots were inferred for missing scenes.'));
    while(shots.length<count)shots.push({description:t('Önceki hareketi sürdür ve kesme eksenini koru.','Continue the action across the cut without changing axis.')});
   }else warnings.push(t('Sahne sayısı ile başlıklar farklı. Başlıklar esas alındı.','The scene count differs from the headings. The plan follows the headings.'));
@@ -116,7 +116,7 @@ function layout(source,p,t,warnings,manual){
  const result=[];
  let cursor=0,pending=[];
  function add(description,span){
-  if(span<3||!Number.isInteger(span))fail(t('Her sahne en az 3 tam saniye sürmeli. Zaman kodlarını kontrol et.','Each scene needs at least 3 whole seconds. Check the time codes.'));
+  if(span<1||!Number.isInteger(span))fail(t('Her sahne en az 1 tam saniye sürmeli. Zaman kodlarını kontrol et.','Each scene needs at least 1 whole second. Check the time codes.'));
   const pieces=Math.ceil(span/15);
   const content=description.length<36*pieces?[description]:divide(description,pieces);
   for(let i=0;i<pieces;i++){
@@ -173,6 +173,27 @@ function beat(text,index,last,t){
   t('Dokunuşta eli yüzeyde durdur. Karşı hareketi temasın ardından başlat.','Stop the hand at the surface and start the response after contact.'),
   t('Dokunuş ve yanıtı aynı ritimde eşleştir. Tekrar için aralığı kaydet.','Echo the tap rhythm in the reply and retain the spacing for a reprise.'),
   t('Yanıt bitince bakış yönünü koru.','Keep the eyeline after the reply.')];
+ if(!impact&&!airborne&&/\b(?:saril|kucakla|embrac|hug(?:s|ged|ging)?\b)/.test(text))return [
+  'embrace',t('Kucaklaşma','Embrace'),
+  t('İki yüzü ve kolları aynı planda tut. Temastan sonra yavaşça geri çekil.','Keep both faces and arms in the two-shot. Ease back after contact.'),
+  t('Üst üste gelen omuzları yumuşak bir kenar ışığıyla ayır.','Separate the overlapping shoulders with a soft edge light.'),
+  t('Ağırlık aktarımını ayaklardan başlat. Eller sırtla temas ettiğinde parmakların yüzeye girmediğini kontrol et.','Shift weight from the feet. Check that fingers stay on the back at contact.'),
+  t('Kumaş sürtünmesini ilk temasa bağla.','Cue cloth movement at first contact.'),
+  t('Son pozda nefesin tamamlanmasını bekle.','Let the breath finish in the closing pose.')];
+ if(!impact&&!airborne&&/\b(?:goz goze|eye contact|eyes meet|lock eyes)/.test(text))return [
+  'eyeline',t('Göz göze','Meeting eyes'),
+  t('Bakış eksenini aşmadan yaklaşmayı izle. Gözler buluştuğunda kamerayı durdur.','Track the approach on one side of the axis. Settle when the eyes meet.'),
+  t('Gözlerdeki ışığın yönünü koru.','Match catchlight direction.'),
+  t('Adımın yavaşlayışını ve zemine teması eşleştir. Bakışları karşılıklı hizala.','Match footfall to deceleration and align reciprocal eyelines.'),
+  t('Son adımın ardından ortama yer aç.','Leave room for ambience after the last step.'),
+  t('Sonraki planda göz yüksekliğini koru.','Preserve eye height in the reverse angle.')];
+ if(!impact&&!airborne&&/\b(?:gulums|dudag|dudak|tears? well|lips? tremble|smiles?\b|whispers?|fisilda)/.test(text))return [
+  'performance',t('Yüzdeki tepki','Reaction'),
+  t('Bakışa odaklan. Yaklaşmayı ifade değişmeden hemen önce bitir.','Focus on the eyeline. Settle just before the expression changes.'),
+  t('Işığı ten dokusunu koruyacak açıdan yumuşat.','Soften the key while retaining skin texture.'),
+  t('Göz, çene ve dudak hareketlerini ayrı zamanla. Diş ve dudak temasını kare kare kontrol et.','Offset eye, jaw and lip motion. Inspect lip and teeth contact frame by frame.'),
+  t('Repliği nefese göre yerleştir, son heceyi kesme.','Place the line against the breath. Let the last syllable finish.'),
+  t('Tepki okununca kes.','Cut once the reaction reads.')];
  const missed=/\b(?:miss(?:es|ed|ing)?\b|fails? to catch|kacir|yakalayama)/.test(text);
  if(!missed&&/\b(?:rescu|catch(?:es|ing)?\b|caught\b|grab(?:s|bed|bing)?\b|kurtar|yakala|kavra)/.test(text)
    &&/\b(?:reach|hand|arm[s]?\b|wrist|match\w* (?:their )?(?:speed|velocit)|uzat|kolu|elini|bileg|esitle)/.test(text))return [
@@ -209,7 +230,7 @@ function beat(text,index,last,t){
    t('Rüzgârı kısa süre süz, kalp atışını öne al. Dalışta rüzgârı geri getir.','Filter the wind briefly to reveal the heartbeat. Restore airflow in the dive.'):
    t('Rüzgârın düzeyini göreli hıza bağla.','Match wind intensity to relative speed.'),
   t('Hız ve yönü kesme boyunca koru.','Match velocity and direction through the cut.')];
- if(/leap|jump|atlay|atlar|sicra/.test(text))return [
+ if(/\b(?:leap|jump|atlay|atlar|sicra)/.test(text)&&!/damla\w* .{0,35}sicra|su sicra/.test(text))return [
   'leap',t('Atlayış','Leap'),
   t('Kalkıştan inişe tüm bedeni yandan izle.','Track the full body side-on from takeoff to landing.'),
   t('Arka ışıkla silueti zeminden ayır.','Separate the silhouette from the ground with rim light.'),
@@ -379,7 +400,7 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
     (kind==='flight'?' '+camera:'');
   }
   else if(/close.up|yakin plan/.test(s))camera=t('Yakın plan. ','Close-up. ')+
-   (['descent','recovery','rescue','exchange'].includes(kind)?camera:t('Odağı ana ayrıntıda tut.','Hold focus on the key detail.'));
+   (['descent','recovery','rescue','exchange','performance'].includes(kind)?camera:t('Odağı ana ayrıntıda tut.','Hold focus on the key detail.'));
   else if(/shoulder[ -]?(?:level|height)|omuz hizasi/.test(s))
    camera=t('Omuz hizasında takip et.','Track at shoulder height.')+(kind==='impact'?t(' Basınç dalgası gelince kısa sarsıntı ver.',' Time a short jolt to the arriving pressure wave.'):'');
   else if(/aerial dive|descending drone|dive through|havadan dal|alcalan drone/.test(s))
@@ -398,7 +419,7 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
   if(/documentary|belgesel/.test(p.s))vfx+=t(' Görüntüyü canlandırma olarak işaretle ve kaynağı doğrula.',' Label this as a reconstruction and verify the source.');
   const previous=scenes.at(-1);
   const continuity=memory+' · '+(previous?t('Önceki kesme — ','Prior cut — ')+previous.cues.at(-1).note:t('İlk karede ölçeği belirle.','Set scale in the opening frame.'));
-  const cues=[{at:start,note:camera},{at:start+shot.duration/2,note:vfx},{at:end-.5,note:exit}];
+  const cues=[{at:start,note:camera},{at:start+shot.duration/2,note:vfx},{at:end-Math.min(.5,shot.duration/4),note:exit}];
   const prompt=[context&&t('Filmin tümüne ait bağlam. Süre ve teknik özellikler tüm kurgu içindir.','Film-wide context. Timing and delivery specs here describe the complete edit.'),context,t('Yalnızca bu planı üret','Generate only this shot')+' ('+index+'/'+shots.length+', '+shot.duration+' s, '+settings.aspect+').',
    description,continuity,camera,light,vfx,sound,exit].filter(Boolean).join('\n');
   if(prompt.length>5000)fail(t('Sahne '+index+' ortak yönergelerle 5.000 karakteri aşıyor. Girişi kısalt veya sahneyi böl. Metin kesilmedi.',

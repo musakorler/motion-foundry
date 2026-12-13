@@ -1,6 +1,6 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Herkese açık önizleme 0.8.0 · 13 Aralık 2026 · Teknik bilgilendirme**
+**Herkese açık önizleme 1.0.0 · 13 Aralık 2026 · Teknik bilgilendirme**
 
 Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu adres doluysa başlatıcı boş bir yerel bağlantı noktası seçer. Terminalde yazan adresi kullanın. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 
@@ -72,3 +72,9 @@ Bir evreni silmek ona bağlı bölümlerin tekrar üretilmesini engeller. Silmed
 4. Çöp kutusu, eşitlenen cihazlar, yedekler ve dış hizmetlerdeki kopyaları ayrı yönetin. Yerel silme işlemi sağlayıcı kayıtlarını, sohbet geçmişini, Git geçmişini veya başka kişilerdeki kopyaları silmez.
 
 Kişisel verinizle ilgili bir talebi, veriyi işleyen ilgili kuruluşun doğrulanmış özel kanalına yöneltin. Bu teknik açıklama belirli bir veri sorumlusunun resmî aydınlatma metni yerine geçmez. İşletmeci kimliği, veri işleme rolleri ve başvuru kanalı [ticari hazırlık listesinde](release.tr.md) açık konudur.
+
+## Yerel oyuncu ve model araçları
+
+Yerel kontrol, ComfyUI için aynı bilgisayarın 127.0.0.1 adresinde servis ve model bilgisini sorgular. Bu kontrole metin ve medya dahil edilmez. Yerel klip üretimini başlattığınızda istem yerel sunucuya iletilir. Sunucunun kayıtları ve PNG çıktıları kalabilir. Eklentiler ve ağ bağlantıları sizin denetiminizdedir. Yalnızca güvendiğiniz bir kurulum kullanın. `model-files` komutunun `--download` seçeneği ağırlıkları Hugging Face üzerinden indirir.
+
+Yerel diyalog ve oyuncu denemelerinde ses, ağız hareketi ve doğrulama dosyaları çıktı klasöründe tutulur. Desteklenen Mac bilgisayarlarda oyuncu çıktıları Apple Vision ile örneklenir. Geçici görüntüler işlem sonunda kaldırılır. Ölçümler raporda kalır. İzinli sesleri ve görüntüleri kullanın. [Veri akışı ve sınırlar](../local-production.md).

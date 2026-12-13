@@ -1,13 +1,17 @@
 // Local, data-only 3D productions. No user code, scripts or network references.
 import {createHash,randomUUID} from 'node:crypto';
-import {existsSync,lstatSync,mkdtempSync,renameSync,rmSync,statfsSync} from 'node:fs';
+import {copyFileSync,existsSync,lstatSync,mkdtempSync,renameSync,rmSync,statfsSync} from 'node:fs';
 import {join} from 'node:path';
 import {z} from 'zod';
 import {slug,saveJson,read} from './projects.js';
 import {tools,run,root} from './runtime.js';
 import {acquire} from './render.js';
-import {inspect} from './quality.js';
+import {inspect,checksum} from './quality.js';
+import {exportId} from './assembly.js';
+import {actorSchema,validateActor,checkBindings} from './actors.js';
+export {inspectRig} from './actors.js';
 import {soundtrack} from './soundtrack.js';
+import {reviewVision} from './vision.js';
 import {reviewShots} from './shot-review.js';
 
 const vec=z.tuple([0,1,2].map(()=>z.number().min(-50000).max(50000)));
@@ -17,7 +21,7 @@ const pose=z.strictObject({at:time,position:vec,rotation:vec.optional(),glow:z.n
 const asset=z.strictObject({archive:z.string().regex(/^[a-f0-9]{64}$/),path:z.string().min(5).max(300).regex(/\.glb$/i)});
 const part=z.strictObject({
  id:slug,parent:slug.optional(),joint:z.enum(['hinge','slide']).optional(),shape:z.enum(['group','box','ball','ring','tube','cone','gem','glb']),
- model:asset.optional(),size:vec.optional(),color:color.optional(),roughness:unit.optional(),metal:unit.optional(),
+ model:asset.optional(),actor:actorSchema.optional(),size:vec.optional(),color:color.optional(),roughness:unit.optional(),metal:unit.optional(),
  keys:z.array(pose).min(1).max(240)
 });
 const shot=z.strictObject({
@@ -31,7 +35,7 @@ const sound=z.strictObject({at:time,length:z.number().min(.02).max(15),type:z.en
 export const cinemaSchema=z.strictObject({
  id:slug,title:z.string().trim().min(1).max(120),fps:z.union([24,25,30,60].map(n=>z.literal(n))),
  aspect:z.enum(['16:9','9:16']),resolution:z.enum(['360p','720p','1080p','2160p']),
- worldLock:z.string().regex(/^[a-f0-9]{64}$/).optional(),
+ dialogue:exportId.optional(),worldLock:z.string().regex(/^[a-f0-9]{64}$/).optional(),
  environment:z.strictObject({sky:color,horizon:color,sun:color,sunPosition:vec,fog:z.number().min(0).max(.5),seed:z.int().min(1).max(999999)}),
  parts:z.array(part).min(1).max(240),shots:z.array(shot).min(1).max(40),
  particles:z.array(burst).max(32),sounds:z.array(sound).max(180)
@@ -54,6 +58,7 @@ export function validateCinema(input){
   if(obj.joint&&!obj.parent)throw Error('A joint needs a parent: '+obj.id);
   if(obj.parent&&obj.joint!=='slide'&&obj.keys.some(k=>k.position.some((v,i)=>v!==obj.keys[0].position[i])))
    throw Error('Hinge pivot drift: '+obj.id+'. For translating joints use slide.');
+  validateActor(obj,Math.round(duration*p.fps));
   ids.add(obj.id);ordered(obj.keys,0,duration);
  }
  if(!p.parts.some(o=>o.shape!=='group'))throw Error('Add visible geometry.');
@@ -66,25 +71,62 @@ export function validateCinema(input){
  }
  for(const e of [...p.particles,...p.sounds])if(e.at>=duration)throw Error('An event starts after the final frame.');
  if(p.particles.reduce((n,e)=>n+e.count,0)>6000)throw Error('Limit the film to 6000 particles.');
- const world=hashOf({environment:p.environment,parts:p.parts.map(({keys,...model})=>model.parent?{...model,pivot:keys[0].position}:model)});
+ const world=hashOf({environment:p.environment,parts:p.parts.map(({keys,actor,...model})=>{
+  // Lock the archive, scale, node bindings and facial map, not the performance.
+  if(actor)model.actor={rig:actor.rig};
+  return model.parent?{...model,pivot:keys[0].position}:model;
+ })});
  if(p.worldLock&&p.worldLock!==world)throw Error('World mismatch. Keep the approved geometry, materials, hierarchy and lighting or explicitly start a new world.');
  const h=parseInt(p.resolution,10),w=h*16/9;
  if(JSON.stringify(p).length>1500000)throw Error('Keep the scene under 1.5 million characters.');
+ if(Buffer.byteLength(JSON.stringify(p,null,2))>=4*1024**2-128)throw Error('Simplify the timeline to keep the editable source below 4 MiB.');
  if(!p.environment.sunPosition.some(n=>n))throw Error('Give the sun a nonzero direction.');
  return {film:p,world,duration,width:p.aspect==='16:9'?w:h,height:p.aspect==='16:9'?h:w,frames:Math.round(duration*p.fps)};
+}
+
+export function applyDialogue(scene,cues){
+ const {film,frames}=validateCinema(scene);
+ if(cues?.fps!==film.fps||cues.frames!==frames||!Array.isArray(cues.actors)||!cues.actors.length)
+  throw Error('Dialogue and film need matching FPS, frame count and named actors.');
+ for(const {id,keys} of cues.actors){
+  const part=film.parts.find(part=>part.id===id);
+  if(!part?.actor)throw Error('Dialogue requires a matching GLB actor: '+id);
+  if(part.actor.visemes)throw Error('Use either dialogue or a manual viseme track for '+id);
+  if(!Array.isArray(keys)||keys.at(-1)?.frame!==frames-1)throw Error('Dialogue keys must span the film: '+id);
+  part.actor.visemes=keys;
+ }
+ return validateCinema(film).film;
 }
 
 async function modelsFor(ws,p){
  const models={}; let bytes=0;
  if(p.parts.filter(part=>part.model).length>12)throw Error('Use at most 12 embedded models.');
- for(const {model,id} of p.parts)if(model){
+ for(const {model,id,actor} of p.parts)if(model){
   const {checkGlb}=await import('./glb.js');
   const {readArchiveModel}=await import('./production-archive.js');
   const buf=checkGlb(await readArchiveModel(ws,model.archive,model.path));
   if((bytes+=buf.length)>48*1024**2)throw Error('Limit total GLB data to 48 MB.');
+  if(actor)checkBindings({id,actor},buf);
   models[id]=buf.toString('base64');
  }
  return models;
+}
+
+async function prepare(ws,p){
+ const dialogue=p.dialogue?await (await import('./dialogue.js')).openDialogue(ws,p.dialogue):null;
+ const film=dialogue?applyDialogue(p,dialogue.cues):p;
+ const models=await modelsFor(ws,film);
+ const actors=film.parts.filter(part=>part.actor).map(({id,actor:a})=>({
+  id,clip:a.clip?.name??null,visemeKeys:a.visemes?.length??0,expressions:a.expressions?.length??0,
+  gestures:a.gestures?.length??0,blinks:a.blinks?.length??0,gazeKeys:a.gaze?.length??0
+ }));
+ return {film,models,dialogue,actors};
+}
+
+export async function preflightCinema(ws,input){
+ const {film,...settings}=validateCinema(input);
+ const {actors}=await prepare(ws,film);
+ return {...settings,actors,dialogue:film.dialogue??null};
 }
 
 export async function renderCinema(ws,input,progress=()=>{},onlyShot){
@@ -101,20 +143,34 @@ export async function renderCinema(ws,input,progress=()=>{},onlyShot){
  const unlock=acquire(ws);
  let dir;
  try{
-  const models=await modelsFor(ws,p);
+  const {film,models,dialogue,actors}=await prepare(ws,p);
   dir=mkdtempSync(join(ws.state,'cinema-'));
   const date=new Date().toISOString(),id=date.replace(/[-:.]/g,'')+'-'+p.id+'-'+randomUUID().slice(0,6);
   const dest=join(ws.exports,id),movie=join(dir,'movie.mp4'),raw=join(dir,'raw.mp4'),wav=join(dir,'score.wav');
   const {render}=await import('../engines/three/index.js');
-  const project={width,height,duration,fps:p.fps,audio:!onlyShot&&p.sounds.length>0,background:'#000000',ink:'#ffffff'};
-  const framing=await render({...env,project,output:raw,onStage:progress,cinema:{film:p,models,startFrame:Math.round(start*p.fps)}});
+  const voice=join(dir,'voice.wav');
+  if(dialogue&&!onlyShot){
+   copyFileSync(dialogue.wav,voice);
+   if(await checksum(voice)!==dialogue.report.wavHash)throw Error('Dialogue changed during render setup.');
+  }
+  const project={width,height,duration,fps:p.fps,audio:!onlyShot&&(p.sounds.length>0||!!dialogue),background:'#000000',ink:'#ffffff'};
+  const framing=await render({...env,project,output:raw,onStage:progress,cinema:{film,models,startFrame:Math.round(start*p.fps)}});
   const args=['-v','error','-nostdin','-i',raw];
   if(project.audio){
-   soundtrack(p,wav);
-   args.push('-i',wav,'-map','0:v:0','-map','1:a:0','-af','loudnorm=I=-16:TP=-2:LRA=9','-ac','2','-ar','48000','-c:a','aac','-b:a','256k');
+   const normalize='loudnorm=I=-16:TP=-2:LRA=9';
+   if(dialogue)args.push('-i',voice);
+   if(p.sounds.length){
+    soundtrack(p,wav);
+    args.push('-i',wav);
+   }
+   args.push('-map','0:v:0');
+   if(dialogue&&p.sounds.length){
+    args.push('-filter_complex','[2:a]volume=0.35[score];[1:a][score]amix=inputs=2:duration=first,'+normalize+'[mix]','-map','[mix]');
+   }else args.push('-map','1:a:0','-af',normalize);
+   args.push('-ac','2','-ar','48000','-c:a','aac','-b:a','256k');
   }
   await run(env.ffmpeg,[...args,'-c:v','copy','-movflags','+faststart',movie],{timeout:600000});
-  rmSync(raw);rmSync(wav,{force:true});
+  rmSync(raw);rmSync(wav,{force:true});rmSync(voice,{force:true});
   progress('Verifying cut and sound');
   const qa=await inspect(movie,project,env);delete qa.contrast;
   qa.shots=await reviewShots(movie,onlyShot?[duration]:p.shots.map(s=>s.end),env,dir);
@@ -127,6 +183,21 @@ export async function renderCinema(ws,input,progress=()=>{},onlyShot){
     shot.warnings.push(anchor.id+' origin outside frame for '+anchor.outside+' frames, first at source frame '+anchor.firstOutsideFrame+'. Inspect the actual image.');
   }
   qa.review='Technical checks and projected 3D origins only. Check visibility, contact, acting, cuts and sound manually.';
+  if(actors.length){
+   qa.actors=actors;
+   progress('Reviewing actor frames locally');
+   const review=await reviewVision(movie,{ends:onlyShot?[duration]:p.shots.map(s=>s.end),expect:['faces','poses']})
+    .catch(()=>({status:'unavailable',reason:'Could not sample this export.',humanReviewRequired:true}));
+   saveJson(join(dir,'vision.json'),review);
+   qa.vision={status:review.status,reason:review.reason,coverage:review.coverage,
+    flaggedFrames:review.flaggedFrames,humanReviewRequired:true};
+   if(review.status==='unavailable')qa.warnings.push('Automated actor review unavailable. Inspect the frames manually.');
+   else if(review.flaggedFrames.length)qa.warnings.push('Review actor detections in vision.json. Stylized characters may not be recognized.');
+  }
+  if(dialogue){
+   qa.dialogue={id:p.dialogue,wavHash:dialogue.report.wavHash,cuesHash:dialogue.report.cuesHash,mixed:!onlyShot};
+   qa.warnings.push('Visemes drive authored rig channels. Review speech timing, mouth shapes and performance by eye and ear.');
+  }
   qa.warnings.push(...qa.shots.flatMap(s=>s.warnings.map(w=>'Shot '+s.index+' · '+w)));
   const recipe={...p,worldLock:world},revision=hashOf(recipe);
   saveJson(join(dir,'scene.json'),recipe);
