@@ -2,24 +2,20 @@
 
 [English](handbook.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Kurulum ayrıntıları](setup.md) · [ZWCAD ve bina modeli](cad.tr.md)
 
-Herkese açık önizleme sürümü. Bu örnekte katmanların hareket ettiği altı saniyelik dikey bir tanıtım hazırlayacak, MP4 dosyasını kontrol edecek ve aynı tasarımla bir seri oluşturacaksınız. İlk video için yapay zekâ hesabı gerekmez.
+**[Tek dosyalık aracı deneyin](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)**. Bilgisayarınızda güncel Chrome veya Safari ile açın. Kepler sahnesi veya kendi görselinizle 3–15 saniyelik bir video hazırlayın. Sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya alın. Daha sonra Studio’da **Sahneler → Aç** ile çalışmaya devam edebilirsiniz.
+
+Bu kılavuz kurulum gerektiren Studio önizlemesini anlatır. Katmanların hareket ettiği altı saniyelik dikey bir tanıtım hazırlayacak, MP4 dosyasını kontrol edecek ve aynı tasarımla bir seri oluşturacaksınız. İlk video için yapay zekâ hesabı gerekmez.
 
 **Kendi karakterleriniz ve mekânlarınızla animasyon** için [Sahneler kılavuzunu](stories.tr.md) açın. Bu editör kendi zaman çizelgesini ve kilitli evrenlerini kullanır. Aşağıdaki adımlar hazır profil düzenleyicisine aittir.
 
 ## 1. Stüdyoyu açın
 
-1. [Depoda](https://github.com/musakorler/motion-foundry) **Code → Download ZIP** seçin. Arşivi, bulut eşitlemesi dışında yazabildiğiniz yerel bir klasöre çıkarın. Kurulum için internet, tam pakette yaklaşık 4 GB geçici alan ve videolar için ayrıca boş disk alanı ayırın.
-2. Aşağıdaki tabloda sisteminize uygun yolu izleyin. İlk deneme için temel paket yeterli. Tam kurulum Blender, Remotion, Video Shotcraft başvuru kitaplığı ve yerel asistan ayarlarını da içerir. Önce [Remotion koşullarını](https://www.remotion.dev/license) ve [bileşen notlarını](notices.md) okuyun.
-3. Kurulum penceresini açık tutun. Tarayıcı açılmazsa pencerede yazan adresi kopyalayın. Varsayılan adres `http://127.0.0.1:4318/`. Doğrudan `index.html` açmayın. Türkçeye geçmek için üstte **TR** seçin.
-4. İşiniz bitince üretimin tamamlanmasını bekleyin, kaydedin ve terminalde **Ctrl+C** ile sunucuyu durdurun.
+1. [Studio ZIP paketini indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
+2. [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurun. `SETUP.html` dosyasının bulunduğu klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te önce Terminal’e `cd` yazıp bir boşluk bırakın, klasörü Finder’dan pencereye sürükleyip Enter’a basın. `.command` dosyalarını açmanız gerekmez.
+3. İlk çalıştırmada bağımlılıklar indirilir ve testler yapılır. Terminal açık kalsın. Tarayıcı açılmazsa terminalde yazan adresi kopyalayın. Bağlantı noktası 4318’den farklı olabilir. Türkçeye geçmek için üstte **TR** seçin.
+4. İşiniz bitince üretimin tamamlanmasını bekleyin, kaydedin ve terminalde **Ctrl+C** ile sunucuyu durdurun. Sonraki açılışlarda aynı komutu çalıştırın.
 
-| Sistem | İlk çalıştırma | Sonraki açılış |
-| --- | --- | --- |
-| macOS | `Install.command` dosyasını açın. Tam paket sorusunda temel paket için `n` yazın. | `Studio.command` |
-| Windows | Tam paket için `Install.cmd` açın. Temel paket için Komut İstemi'nde `Install.cmd -Base` çalıştırın. | `Studio.cmd` |
-| Linux | Terminalde `sh Install.command --base` veya `sh Install.command --full` | `sh Studio.command` |
-
-**Mac'te terminalden açmak için** Terminal'e `cd` yazın, bir boşluk bırakın, çıkardığınız klasörü Finder'dan pencereye sürükleyin ve Enter'a basın. Sonra `sh Install.command --base` çalıştırın. Sistem güvenlik uyarısı verirse kaynağı ve yerel politikayı doğrulayın. Güvenlik denetimlerini kapatmayın.
+Temel kurulum bu alıştırma için yeterlidir. Blender, Remotion ve Video Shotcraft için `node scripts/launch.mjs --full` çalıştırın. Yaklaşık 4 GB geçici alan ve videolar için ek alan ayırın. Önce [Remotion koşullarını](https://www.remotion.dev/license) ve [bileşen notlarını](notices.md) okuyun. Asistanları ayrıca bağlayabilirsiniz.
 
 ## 2. İlk animasyonunuz
 
@@ -70,7 +66,7 @@ Herkese açık önizleme sürümü. Bu örnekte katmanların hareket ettiği alt
 
 Yanıtı düz metin olarak `atolye-03.json` adıyla kaydedin. **Profil → JSON içe aktar** ile açın, kontrol edin, sonra **Kaydet** seçin. 64 KB altında tek bir [tam profil](../templates/stack.json) kullanın. Üretim klasöründen alacaksanız `project.json` seçin. `report.json` ayrıca kontrol sonuçlarını içerir ve profil olarak içe aktarılamaz.
 
-**Yerel araç bağlantısı.** Tam kurulum Codex, Claude Code ve Gemini CLI için proje ayarlarını mevcut dosyaların üzerine yazmadan hazırlar. Temel kurulumda ihtiyacınıza göre `npm run connect -- codex`, `npm run connect -- claude` veya `npm run connect -- gemini` çalıştırın. Claude Desktop için `npm run connect` çıktısını [bağlantı kılavuzuna](assistants.md) göre ekleyin. İstemciyi yeniden başlatın, projeyi ve izinleri inceleyin, önce “Motion Foundry profillerini listele” diyerek deneyin. GitHub bağlantısını sohbete yapıştırmak eklenti kurmaz.
+**Yerel araç bağlantısı.** Başlatıcı asistan ayarlarını size bırakır. İhtiyacınıza göre `npm run connect -- codex`, `npm run connect -- claude` veya `npm run connect -- gemini` çalıştırın. Claude Desktop için `npm run connect` çıktısını [bağlantı kılavuzuna](assistants.md) göre ekleyin. İstemciyi yeniden başlatın, projeyi ve izinleri inceleyin, önce “Motion Foundry profillerini listele” diyerek deneyin. GitHub bağlantısını sohbete yapıştırmak eklenti kurmaz.
 
 Studio projeleri ve videoları yerel klasörde saklar. Kurulum ve ek araç indirmeleri ağ kullanır. Asistana verdiğiniz metinler ve araç sonuçları sağlayıcıya gidebilir. Stüdyo bağlantısını internete açmayın. Özel proje dosyalarını GitHub'a eklemeyin.
 
@@ -85,7 +81,7 @@ Studio projeleri ve videoları yerel klasörde saklar. Kurulum ve ek araç indir
 
 Aşağıdaki komutları `package.json` dosyasının bulunduğu klasörde çalıştırın. Terminal örnekleri `node` ve `npm` komutlarının erişilebilir olduğunu varsayar. Gerekirse [kurulum seçeneklerini](setup.md) izleyin.
 
-**Terminal npm komutunu bulamazsa** kurucu Node.js dosyasını yalnızca bu klasöre yüklemiş olabilir. Mac veya Linux üzerinde `.motion/tools.nosync/` içinde tek bir `node-v…` klasörü varsa proje kökünde `./.motion/tools.nosync/node-v*/bin/node src/cli.js plan` çalıştırabilirsiniz. Windows Komut İstemi’nde kurucunun x64 sürümü için `.motion\tools.nosync\node-v24.24.0-win-x64\node.exe src\cli.js plan` kullanın. Bu örneklerdeki `plan` yerine aşağıdaki `init-series`, `daily` veya `schedule 09:00` seçeneklerinden birini yazabilirsiniz. İlk adım kuyruk oluşturmaktır.
+**Terminal npm komutunu bulamazsa** [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurup yeni bir terminal açın. `node -v` ve `npm -v` ile sürümleri kontrol edin. Windows’ta PowerShell ilkesi npm kullanımını engelliyorsa Komut İstemi’ni deneyin.
 
 1. `atolye-01` profilini kaydedin. `npm run mf -- init-series` ile örnek kuyruk oluşturun. Dosya zaten varsa yedeğini alıp doğrudan düzenleyin.
 2. `projects/series/queue.json` dosyasını düz metin editöründe açın. Aşağıdaki örneği UTF-8 olarak kaydedin. `profile` değeri kayıtlı kodla eşleşmeli.

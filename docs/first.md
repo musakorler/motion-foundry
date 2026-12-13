@@ -1,22 +1,37 @@
 # Your first Motion Foundry video
 
-[Türkçe](first.tr.md) · [Download the v0.4.0 ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.4.0/Motion-Foundry-v0.4.0.zip)
+[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip)
 
-Send the ZIP link above to a friend. Base setup covers both examples. Try them without an account, a paid key or footage of your own.
+## Try it without installing Studio
 
-## 1. Open the studio
+Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)** link. No account, terminal or extra software is required.
 
-Extract the whole ZIP to a writable local folder outside cloud sync. Open `START.html`. First-time setup requires internet access.
+1. Open the downloaded file in a current desktop Chrome or Safari browser. If you extracted the ZIP, open the same editor in `START.html`.
+2. Select Kepler or use a PNG, JPEG or WebP image you have permission to use. Change the title and motion. Pick a frame shape and a duration from 3 to 15 seconds, then play the preview.
+3. Select **Create video**. Leave the tab in front until recording finishes. Select **Download video** to save an MP4 or WebM depending on browser support.
+4. Before closing the tab, select **Save project** to keep an editable copy. The file includes your image. After installing Studio, choose **Stories → Open** to import it.
 
-| System | Base setup | Next time |
-| --- | --- | --- |
-| Mac | Double-click `Quickstart.command`. | `Studio.command` |
-| Windows | Double-click `Quickstart.cmd`. | `Studio.cmd` |
-| Linux | Open a terminal in that folder and run `sh Install.command --base`. | `sh Studio.command` |
+If recording is unavailable, try another current desktop browser or open your saved project in Studio. Follow the steps below for editing your own footage, directing a series, CAD or HyperFrames.
 
-To use Terminal on Mac, type `cd` and a space, drag in the folder and press Return. Run `sh Install.command --base`. If security settings block setup, see [installation help](setup.md).
+## 1. Run Studio locally
 
-Keep the terminal open. If the browser stays closed, [open your local studio](http://127.0.0.1:4318/) or use the address printed in the terminal. Click **EN** if shown. Use the sample arrows to choose **Kepler** animation or **Yellowstone** wildlife footage, then click its image.
+[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
+
+| System | Open a terminal in the folder containing `SETUP.html` |
+| --- | --- |
+| Mac | Open Terminal. Type `cd` followed by a space. Drag the folder from Finder into the terminal and press Return. |
+| Windows | Open the folder in File Explorer. Type `cmd` in its address bar and press Enter. |
+| Linux | Right-click inside the folder and choose the option to open a terminal. |
+
+Run the same command for first setup and future launches.
+
+```sh
+node scripts/launch.mjs
+```
+
+The first run downloads dependencies and runs tests. Keep the terminal open. If your browser does not open, copy the exact address printed in the terminal. The port can differ from 4318. Click **EN** if shown. Use the arrows to choose Kepler or Yellowstone, then click the sample image.
+
+**If you saw a macOS security warning**, dismiss it. This preview is distributed as source code without a signed Mac app. Opening `.command` files is unnecessary. Keep system protections enabled and run only trusted code. [Installation and recovery](setup.md)
 
 ## 2. Try two prompts with the same cast
 
@@ -48,7 +63,7 @@ Finish installation and stop Studio. Open a fresh terminal in the installation f
 **Mac or Linux with Bash**
 
 ```sh
-bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_KEY && exec sh Studio.command'
+bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_KEY && exec node src/cli.js studio'
 ```
 
 **Windows PowerShell**
@@ -56,7 +71,7 @@ bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_
 ```powershell
 & {
     $env:MOTION_GEMINI_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Google API key' -AsSecureString)).Password
-    try { .\Studio.cmd } finally { Remove-Item Env:MOTION_GEMINI_KEY -ErrorAction SilentlyContinue }
+    try { node src/cli.js studio } finally { Remove-Item Env:MOTION_GEMINI_KEY -ErrorAction SilentlyContinue }
 }
 ```
 

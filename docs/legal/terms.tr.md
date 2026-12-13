@@ -1,8 +1,10 @@
 # Motion Foundry kullanım koşulları
 
-**Herkese açık önizleme 0.4.0 · 13 Aralık 2026**
+**Herkese açık önizleme 0.5.0 · 13 Aralık 2026**
 
 Bu sayfa önizlemenin kullanım kapsamını açıklar. Motion Foundry için ücretli hizmet sözleşmesi ve ticari lisans koşulları henüz belirlenmedi. Depodaki [kullanım açıklamasını](../../README.md) ve [bileşen bildirimlerini](../notices.md) birlikte okuyun.
+
+Tek dosyalık Start düzenleyicisi de yerel önizleme kapsamındadır. Video biçimi ve gerçek zamanlı kayıt başarısı tarayıcıya bağlıdır. Tam Studio ayrı kurulur. [İlk adımlar](../first.tr.md) ve [dosyalarınızın konumu](privacy.tr.md) hakkında bilgi edinebilirsiniz.
 
 ## Neler yapabilirsiniz?
 

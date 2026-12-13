@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Studio kurulumu · Motion Foundry</title>
+<style>
+:root{color-scheme:dark;--paper:#f8f7f3;--muted:#babac2;--orange:#ff794e;--line:#35363b;--card:#1b1c20;background:#101114;color:var(--paper);font:15px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+html[lang=tr] [lang=en],html[lang=en] [lang=tr]{display:none!important}
+body{margin:auto;padding:0 clamp(16px,4vw,62px);max-width:1240px}
+header,footer,.row{display:flex;align-items:center;gap:14px;justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:740;letter-spacing:-.045em}
+button,.launch{border:1px solid #48494e;color:var(--paper);background:#24252a;border-radius:10px;padding:8px 14px;font:600 14px system-ui;cursor:pointer;text-decoration:none}
+button:hover,summary:hover{color:var(--orange)}
+a{color:#ffc0ab;text-underline-offset:3px}
+a:hover{color:#fff}
+:focus-visible{outline:3px solid #ffb19b;outline-offset:4px}
+main{padding:36px 0 24px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(34px,4.8vw,62px);font-weight:690;line-height:1.1;letter-spacing:-.055em;text-wrap:balance}
+h2{font-size:21px;line-height:1.3;letter-spacing:-.03em}
+p{color:var(--muted);margin-top:9px}
+strong,b{color:var(--paper)}
+.intro{font-size:16px;margin:14px 0 30px;max-width:76ch}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+section{min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(17px,2.3vw,30px)}
+.n{display:block;color:var(--orange);font:700 12px ui-monospace,monospace;letter-spacing:.1em;margin-bottom:10px}
+details{border-bottom:1px solid var(--line)}
+details:first-of-type{border-top:1px solid var(--line);margin-top:18px}
+details[open]{padding-bottom:16px}
+summary{cursor:pointer;padding:13px 0;font-weight:660;display:flex;align-items:center;list-style:none;gap:10px;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font:22px/1 ui-monospace,monospace;color:var(--orange)}
+details[open] summary:after{content:'−'}
+details p{margin:0 0 10px}
+details p:last-child{margin-bottom:0}
+code,kbd{font:500 .92em/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;color:#fff}
+kbd{background:#303136;border:1px solid #4a4b51;border-radius:5px;padding:1px 5px;white-space:nowrap}
+.cmd{display:block;padding:11px 13px;background:#101114;border-radius:9px;margin-bottom:12px;color:#ffb597;user-select:all}
+.note,footer,figcaption{font-size:13px;color:var(--muted)}
+.note{margin-top:14px}
+.launch{display:flex;align-items:center;justify-content:space-between;margin-top:19px;font-size:16px;padding:14px 18px;border:0;background:var(--orange);color:#190d0a}
+.launch:hover{background:#ff9c7c;color:#190d0a}
+.cmdrow{display:flex;align-items:center;justify-content:space-between;gap:9px;background:#101114;padding:8px 9px 8px 14px;border-radius:12px;margin-top:16px}
+.cmdrow .cmd{padding:0;margin:0;overflow-wrap:anywhere}
+.cmdrow button{flex:none;padding:6px 10px}
+.copyStatus{font-size:14px;color:var(--muted);display:block}
+.copyStatus:not(:empty){margin-top:10px}
+.tryit{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid #744636;border-radius:16px;background:#211a17;padding:16px 20px;margin:23px 0}
+.tryit p{margin-top:5px;max-width:68ch}
+.tryit .launch{margin:0;gap:21px;display:inline-flex}
+.intro{margin:14px 0}
+footer,main{overflow-wrap:anywhere}
+@media(max-width:385px){.cmdrow{flex-wrap:wrap}.tryit{padding:16px}.tryit .launch{padding:10px 12px;font-size:14px}.brand svg{flex:none}}
+.launch i{font:20px/1 system-ui}
+.start{padding:clamp(9px,2vw,26px) 4px 0}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:13px;background:var(--card)}
+figcaption{padding:8px 0;line-height:1.4}
+figcaption b{font-size:15px;display:block}
+blockquote{margin:15px 0 18px;padding:12px 18px;border-left:3px solid var(--orange);background:#201d1e;border-radius:0 10px 10px 0;color:#ffddd1}
+.test{margin-top:24px}
+.count{font:600 16px ui-monospace,monospace;color:var(--orange);white-space:nowrap}
+.steps{margin:17px 0 0;display:grid;grid-template-columns:repeat(2,1fr);column-gap:28px}
+label{display:flex;align-items:start;gap:12px;cursor:pointer;border-top:1px solid var(--line);padding:14px 0;min-width:0}
+input{flex:none;width:19px;height:19px;accent-color:var(--orange);margin:3px 0 0;cursor:pointer}
+label:has(:checked){color:#b9c8bc}
+footer{flex-wrap:wrap;justify-content:flex-start;border-top:1px solid var(--line);padding:20px 0 38px;gap:12px 18px}
+footer a{color:var(--muted)}footer>span[lang]{display:flex;gap:12px 18px;flex-wrap:wrap}
+@media(max-width:850px){.columns,.steps{grid-template-columns:1fr}.start{padding:10px 3px 4px}body{max-width:690px}main{padding-top:27px}.intro{margin-bottom:22px}}
+@media(max-width:380px){.brand{font-size:17px;gap:7px}button{padding:7px 9px}.row{flex-wrap:wrap}.gallery{gap:8px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</div>
+<button id="lang" type="button"><span lang="tr">English</span><span lang="en">Türkçe</span></button>
+</header>
+<main>
+<h1><span lang="tr">Motion Foundry’yi açın</span><span lang="en">Open Motion Foundry</span></h1>
+<p class="intro"><span lang="tr">İlk videonuzu tarayıcıda hazırlayın. Kendi çekimlerinizi düzenlemek veya dizi üretmek için aşağıdaki kurulum adımlarını izleyin.</span><span lang="en">Make a first video in your browser. For editing your own footage or creating a series, install Studio using the steps below.</span></p>
+<section class="tryit">
+<div><h2><span lang="tr">Kurulumsuz deneme</span><span lang="en">Try it without installing</span></h2>
+<p><span lang="tr">Kepler’i veya kendi görselinizi kullanın. Başlık ve hareket ekleyin. Bilgisayarınızda güncel Chrome veya Safari ile 3–15 saniyelik bir MP4 veya WebM kaydedin. Biçim tarayıcıya bağlıdır.</span><span lang="en">Use Kepler or your own image. Add a title and movement, then save a 3–15 second MP4 or WebM in current desktop Chrome or Safari. The format depends on the browser.</span></p></div>
+<a class="launch" href="START.html"><span lang="tr">START.html dosyasını aç</span><span lang="en">Open START.html</span><i aria-hidden="true">→</i></a>
+</section>
+<div class="columns">
+<section class="panel">
+<h2><span class="n">01</span><span lang="tr">Studio’yu kurun</span><span lang="en">Install Studio</span></h2>
+<p><span lang="tr">ZIP’in tamamını yazabildiğiniz yerel bir klasöre çıkarın. İnternete bağlanın. <a href="https://nodejs.org/en/download" rel="noreferrer" target="_blank">Node.js 24 LTS ↗</a> ve beraberindeki npm’i kurun. Ardından <code>SETUP.html</code> dosyasının bulunduğu klasörde bir terminal açın.</span><span lang="en">Extract the entire ZIP to a writable local folder. Connect to the internet and install <a href="https://nodejs.org/en/download" rel="noreferrer" target="_blank">Node.js 24 LTS ↗</a> with npm. Open a new terminal in the folder containing <code>SETUP.html</code>.</span></p>
+<details name="platform" id="mac" open>
+<summary>macOS</summary>
+<p><span lang="tr">Terminal’i açın. <code>cd</code> yazıp bir boşluk bırakın. Klasörü Finder’dan Terminal penceresine sürükleyip Enter’a basın.</span><span lang="en">Open Terminal. Type <code>cd</code> followed by a space. Drag the folder from Finder into the Terminal window and press Return.</span></p>
+<p><span lang="tr">Bu önizleme imzalı bir Mac uygulaması olarak dağıtılmıyor. Bir <code>.command</code> uyarısı gördüyseniz kapatın. Bu dosyaları açmanız gerekmez. macOS güvenlik ayarlarını koruyun.</span><span lang="en">This preview ships without a signed Mac app. If you saw a warning about a <code>.command</code> file, dismiss it. You do not need to open those files. Keep macOS security protections enabled.</span></p>
+</details>
+<details name="platform" id="windows">
+<summary>Windows</summary>
+<p><span lang="tr">Klasörü Dosya Gezgini’nde açın. Adres çubuğuna <code>cmd</code> yazıp Enter’a basın. Komut İstemi bu klasörde açılır.</span><span lang="en">Open the folder in File Explorer. Type <code>cmd</code> in the address bar and press Enter. Command Prompt starts in that folder.</span></p>
+</details>
+<details name="platform" id="linux">
+<summary>Linux</summary>
+<p><span lang="tr">Klasörde sağ tıklayıp terminal açma seçeneğini kullanın. Chrome’un ihtiyaç duyduğu sistem kitaplıklarını kontrol edin.</span><span lang="en">Right-click inside the folder and choose the option to open a terminal. Check that the system libraries for Chrome are installed.</span></p>
+</details>
+<p><span lang="tr">Aşağıdaki komutu terminale yapıştırıp Enter’a basın. Sonraki açılışlarda da aynı komutu kullanın.</span><span lang="en">Paste this command into the terminal and press Enter. Use the same command next time.</span></p>
+<div class="cmdrow"><code class="cmd" id="launch">node scripts/launch.mjs</code><button id="copy" type="button" hidden><span lang="tr">Kopyala</span><span lang="en">Copy</span></button></div>
+<span class="copyStatus" role="status" id="copied"></span>
+<p class="note"><span lang="tr">İlk seferde araçlar indirilir ve test edilir. Yalnızca güvendiğiniz bir sürümü çalıştırın. <a href="docs/setup.md">Kurulum yardımı (EN)</a></span><span lang="en">The first run downloads and tests the tools. Only run releases you trust. <a href="docs/setup.md">Installation help</a></span></p>
+<details>
+<summary><span lang="tr">İsteğe bağlı araçlar</span><span lang="en">Optional tools</span></summary>
+<p><span lang="tr">Temel kurulum iki örnek için yeterlidir. Blender, Remotion ve Video Shotcraft için bu komutu kullanın.</span><span lang="en">Base setup supports both examples. Run this command for Blender, Remotion and Video Shotcraft.</span></p>
+<code class="cmd">node scripts/launch.mjs --full</code>
+<p><span lang="tr">Yaklaşık 4 GB geçici alan ve videolar için ek alan ayırın. Ticari kullanımdan önce <a href="docs/notices.md">bileşen lisanslarını</a> inceleyin. <a href="docs/assistants.md">Asistan bağlantıları</a> ayrıca ayarlanır.</span><span lang="en">Allow about 4 GB temporary space plus room for videos. Review <a href="docs/notices.md">component licenses</a> before commercial use. Configure <a href="docs/assistants.md">assistant connections</a> separately.</span></p>
+</details>
+</section>
+<section class="start">
+<h2><span class="n">02</span><span lang="tr">İlk sahnenizi hazırlayın</span><span lang="en">Set up your first scene</span></h2>
+<p><span lang="tr">Studio açıldıktan sonra terminal açık kalsın. Tarayıcı açılmazsa terminalde yazan <strong>tam adresi</strong> kopyalayıp tarayıcıya yapıştırın. Bağlantı noktası 4318’den farklı olabilir. Türkçeye geçmek için <b>TR</b> seçin.</span><span lang="en">Keep the terminal open while using Studio. If the browser stays closed, copy the <strong>exact address</strong> from the terminal into the browser. The port can differ from 4318. Choose <b>EN</b> for English if shown.</span></p>
+<p><span lang="tr">Tek dosyalık araçta <b>Projeyi kaydet</b> ile indirdiğiniz projeyi <b>Sahneler → Aç</b> ile içeri alabilirsiniz.</span><span lang="en">If you used <b>Save project</b> in the single-file editor, import your project using <b>Stories → Open</b>.</span></p>
+<div class="gallery">
+<figure><img src="studio/kepler.jpg" alt=""><figcaption><b>Kepler</b><span lang="tr">Animasyon · Mira ve Piko</span><span lang="en">Animation · Mira and Piko</span></figcaption></figure>
+<figure><img src="studio/winter.jpg" alt=""><figcaption><b>Yellowstone</b><span lang="tr">Belgesel</span><span lang="en">Documentary</span> · <a href="examples/winter/README.md">NPS / Neal Herbert</a></figcaption></figure>
+</div>
+<p><span lang="tr">Ana sayfada oklarla örneği seçip görseline tıklayın. Kendi bölümünüz için <b>Sahne kur</b> alanında Kepler’i seçin. Şunu yazıp <b>Planı göster</b> düğmesine basın.</span><span lang="en">Use the arrows on the home screen and click a demo image to open it. For a new episode, choose Kepler in <b>Direct a scene</b>. Enter this text and press <b>Preview plan</b>.</span></p>
+<blockquote><span lang="tr">Mira sağa doğru yavaşça hareket etsin. 8 saniye, yatay, müzikli. Başlık “Yeni bir sinyal”.</span><span lang="en">Move Mira slowly to the right. 8 seconds, landscape with music. Title “Another signal”.</span></blockquote>
+<p class="note"><span lang="tr"><b>Konuş</b> düğmesiyle sesle giriş yapabilirsiniz. Destekleyen tarayıcılar mikrofon izni ister ve sesi çevrimiçi işleyebilir. Özel metinleri klavyeyle girin.</span><span lang="en">Use <b>Dictate</b> for optional voice input. Supported browsers request microphone permission and may process speech online. Type private instructions instead.</span></p>
+<p class="note"><span lang="tr"><b>Üretken video isteğe bağlıdır.</b> Ayrı bir ücretli Google API anahtarı gerekir. Onay verdiğinizde istek ve seçtiğiniz referanslar Google’a gidebilir. Ücret hesabınıza yansır. Anahtarı komut metnine yazmayın.</span><span lang="en"><b>Generative video is optional.</b> It requires your own separately billed Google API key. With your approval, the prompt and selected references may go to Google. Charges apply to your account. Never paste a key into the prompt.</span></p>
+</section>
+</div>
+<section class="panel test">
+<div class="row"><h2><span class="n">03</span><span lang="tr">Beş dakikalık deneme</span><span lang="en">Five-minute trial</span></h2><output class="count" aria-live="polite">0 / 4</output></div>
+<p><span lang="tr">Kurulum ve video işleme süreleri hariç. Tamamladıklarınızı bu sayfada işaretleyin.</span><span lang="en">Allow extra time for setup and rendering. Check off each step here as you finish.</span></p>
+<div class="steps">
+<label><input type="checkbox"><span lang="tr"><b>Sahneler</b> ekranında iki Kepler bölümünü oynatın. Mira ve Piko’nun görünümlerini karşılaştırın.</span><span lang="en">Play both Kepler episodes in <b>Stories</b>. Compare how Mira and Piko look in each.</span></label>
+<label><input type="checkbox"><span lang="tr"><b>Çoğalt</b> ile bir kopya açın. Mira’yı taşıyıp kaydedin. Aynı evrenin çizimleri korunuyor mu?</span><span lang="en">Use <b>Duplicate</b> to make a copy. Move Mira and save. Does the world keep its original artwork?</span></label>
+<label><input type="checkbox"><span lang="tr"><b>Video düzenle → Video seç</b> ile <code>examples/winter/plain.mp4</code> dosyasını açın. Girişe 1, çıkışa 5 yazın. Hız 1× kalsın.</span><span lang="en">Open <code>examples/winter/plain.mp4</code> via <b>Edit footage → Choose video</b>. Set In to 1 and Out to 5. Keep speed at 1×.</span></label>
+<label><input type="checkbox"><span lang="tr">Belgesel, 16:9, 720 ve MP4 seçin. <b>Dışa aktar → Sonucu izle</b> ile 4 saniyelik sessiz videoyu kontrol edin.</span><span lang="en">Choose the documentary look, 16:9, 720 and MP4. Use <b>Export → Watch export</b> to check the four-second silent video.</span></label>
+</div>
+<p><span lang="tr"><b>Bitirirken</b> kaydedin, üretimin tamamlanmasını bekleyin ve terminalde <kbd>Ctrl+C</kbd> ile durdurun. Çalışmalarınızı <code>projects/</code>, videolarınızı <code>exports/</code> içinde bulabilirsiniz.</span><span lang="en"><b>When finished</b>, save your work, wait for rendering to finish and press <kbd>Ctrl+C</kbd> in the terminal to stop. Look in <code>projects/</code> for projects and <code>exports/</code> for videos.</span></p>
+<p class="note"><span lang="tr">Geri bildirim için işletim sisteminizi, denediğiniz adımı, beklentinizi ve gördüğünüz sonucu yazın. Özel dosyaları, kişisel bilgileri ve anahtarları paylaşmayın. Bu liste otomatik gönderilmez.</span><span lang="en">For feedback, include your operating system, the step, what you expected and what happened. Omit private files, personal details and keys. This checklist is never submitted.</span></p>
+</section>
+</main>
+<footer>
+<span lang="tr"><a href="docs/handbook.tr.md">Kılavuz</a> <a href="docs/stories.tr.md">Sahneler</a> <a href="docs/film.tr.md">Video düzenle</a> <a href="docs/cinema.tr.md">Sinematografi</a> <a href="docs/legal/privacy.tr.md">Gizlilik</a> <a href="docs/legal/terms.tr.md">Koşullar</a> <a href="LICENSE.md">Lisans</a></span><span lang="en"><a href="docs/handbook.md">Handbook</a> <a href="docs/stories.md">Stories</a> <a href="docs/film.md">Edit video</a> <a href="docs/cinema.md">Cinematography</a> <a href="docs/legal/overview.md">Privacy &amp; terms</a> <a href="LICENSE.md">License</a></span>
+<span>Motion Foundry · 0.5.0 · <span lang="tr">Önizleme sürümü</span><span lang="en">Public preview</span></span>
+</footer>
+<script>
+const copy = document.getElementById('copy');
+const copied = document.getElementById('copied');
+copy.hidden = false;
+copy.addEventListener('click', async () => {
+  const cmd = document.getElementById('launch');
+  const tr = document.documentElement.lang === 'tr';
+  try {
+    await navigator.clipboard.writeText(cmd.textContent);
+    copied.textContent = tr ? 'Kopyalandı. Terminale yapıştırıp Enter’a basın.' : 'Copied. Paste into your terminal and press Enter.';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(cmd);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    copied.textContent = tr ? 'Komut seçildi. Mac’te ⌘ C, diğer sistemlerde Ctrl+C ile kopyalayın.' : 'Command selected. Copy with ⌘ C on Mac or Ctrl+C elsewhere.';
+  }
+});
+const lang = document.querySelector('#lang');
+lang.addEventListener('click', () => {
+  const english = document.documentElement.lang === 'tr';
+  document.documentElement.lang = english ? 'en' : 'tr';
+  copied.textContent = '';
+  document.title = (english ? 'Studio setup' : 'Studio kurulumu') + ' · Motion Foundry';
+});
+const platform = navigator.platform || '';
+const system = /^Win/.test(platform) ? 'windows' : /^Linux/.test(platform) ? 'linux' : 'mac';
+document.querySelectorAll('details[name="platform"]').forEach(panel => panel.open = panel.id === system);
+function progress() {
+  document.querySelector('output').textContent = document.querySelectorAll('input:checked').length + ' / 4';
+}
+document.addEventListener('change', progress);
+window.addEventListener('pageshow', progress);
+</script>
+</body>
+</html>

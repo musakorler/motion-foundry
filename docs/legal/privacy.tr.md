@@ -1,12 +1,16 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Herkese açık önizleme 0.4.0 · 13 Aralık 2026 · Teknik bilgilendirme**
+**Herkese açık önizleme 0.5.0 · 13 Aralık 2026 · Teknik bilgilendirme**
 
-Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
+Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu adres doluysa başlatıcı boş bir yerel bağlantı noktası seçer. Terminalde yazan adresi kullanın. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 
 **Yerel çalışmak için** fikrinizi klavyeyle yazın, “Sahne kur” veya “Video düzenle” seçin. Dikte, ücretli yapay zekâ üretimi ve harici asistanlar ayrı veri akışlarıdır. Aşağıdaki açıklamaları önce gözden geçirin.
 
 **Müşteriye yalnızca video teslim edecekseniz** önce seçtiğiniz `movie.mp4`, `movie.webm` veya `movie.mov` dosyasını izleyin. Gerekiyorsa kontrol ettiğiniz `cover.jpg` dosyasını da ekleyin. Çıktı klasörünün tamamını göndermek, videoda görünmeyen marka notlarını ve kaynakları da paylaşabilir.
+
+## Tek dosyalık Start sürümü
+
+`Motion-Foundry.html` ve ZIP içindeki `START.html` aynı düzenleyicidir. Görsel seçme, başlık, komut, önizleme ve video kaydı tarayıcı içinde çalışır. Mikrofon kullanılmaz. İçerikler otomatik olarak kaydedilmez. **Projeyi kaydet** ile indirilen dosyada başlık ve görselin işlenmiş kopyası bulunur. İndirilen belgeler tarayıcınızın seçtiği klasöre yazılır. Bunları silmek için ilgili kopyaları ve varsa eşitlenen kopyaları kontrol edin. Yalnızca kendi çalışmanızı veya güvenilir kaynaklardan gelen projeleri açın. GitHub ve kılavuz bağlantılarına tıklamak dış sayfaları açar.
 
 ## Bilgisayarınızda kalan kayıtlar
 

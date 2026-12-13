@@ -1,0 +1,8 @@
+# Retain the historical launchers for old source checkouts only.
+# The public release archive uses START.html or node scripts/launch.mjs.
+/Quickstart.command export-ignore
+/Install.command export-ignore
+/Studio.command export-ignore
+/START.html text eol=lf
+/portable/** text eol=lf
+/engines/visual/observatory.js text eol=lf

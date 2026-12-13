@@ -12,6 +12,7 @@ import {plan,loadSeries} from './series.js';
 import {produce} from './render.js';
 import {shots,shot} from './shots.js';
 import {serve} from './server.js';
+import {startStudio} from '../scripts/studio-port.js';
 
 const [cmd='help',arg,...rest]=process.argv.slice(2);
 // Keep the optional Studio key out of child processes (browser, codecs, render engines).
@@ -23,7 +24,7 @@ const progress=s=>console.error(s);
 try{
  switch(cmd){
   case 'studio':{
-   const {url}=await serve(ws,Number(process.env.MOTION_PORT||4318),providerKey);
+   const {url}=await startStudio(port=>serve(ws,port,providerKey),process.env.MOTION_PORT);
    console.log('Motion Foundry · '+url+'\nCtrl+C to stop');
    if(!process.argv.includes('--no-open')){
     const [bin,args]=process.platform==='darwin'?['open',[url]]:process.platform==='win32'?['explorer.exe',[url]]:['xdg-open',[url]];

@@ -1,24 +1,41 @@
 # Motion Foundry ile ilk video
 
-[English](first.md) · [v0.4.0 ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.4.0/Motion-Foundry-v0.4.0.zip)
+[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip)
 
-Arkadaşınıza yukarıdaki ZIP bağlantısını gönderin. İlk deneme için temel paket yeter. Hesap, ücretli anahtar veya kişisel çekim gerekmez.
+## Kurmadan deneyin
 
-## 1. Stüdyoyu açın
+Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
 
-ZIP’in tamamını bulut eşitlemesi dışında, yazabildiğiniz bir klasöre çıkarın. `START.html` dosyasını açın. İlk kurulum internet gerektirir.
+1. İndirdiğiniz dosyayı bilgisayarda güncel Chrome veya Safari ile açın. ZIP’i çıkardıysanız aynı araç `START.html` dosyasındadır.
+2. Kepler sahnesini seçin veya kullanma izniniz olan bir PNG, JPEG ya da WebP görseli açın. Başlığı ve hareketi değiştirin. Kadrajı ve 3–15 saniye arasında bir süreyi seçip önizlemeyi oynatın.
+3. **Videoyu oluştur** düğmesine basın. İşlem boyunca sekmeyi önde tutun. **Videoyu indir** ile tarayıcının desteklediği MP4 veya WebM dosyasını kaydedin.
+4. Düzenlemeye devam etmek için sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya indirin. Bu dosya görselinizi içerir. Studio’yu kurduktan sonra **Sahneler → Aç** ile içeri alabilirsiniz.
 
-| Sistem | Temel kurulum | Sonraki açılış |
-| --- | --- | --- |
-| Mac | `Quickstart.command` dosyasını çift tıklayın. | `Studio.command` |
-| Windows | `Quickstart.cmd` dosyasını çift tıklayın. | `Studio.cmd` |
-| Linux | Klasörde terminal açıp `sh Install.command --base` çalıştırın. | `sh Studio.command` |
+Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya projeyi Studio’da açın. Kendi videonuzu düzenlemek, dizi hazırlamak, CAD veya HyperFrames kullanmak için aşağıdaki adımları izleyin.
 
-Mac’te Terminal kullanacaksanız `cd` ve bir boşluk yazıp klasörü pencereye sürükleyin. Enter’a basın ve `sh Install.command --base` çalıştırın. Bir güvenlik engeliyle karşılaşırsanız [kurulum notlarına](setup.md) bakın.
+![Tek dosyalık başlangıç ekranı](start.png)
 
-Terminal açık kalsın. Tarayıcı açılmazsa [yerel stüdyoyu açın](http://127.0.0.1:4318/) veya terminalde yazan adresi kullanın. Üstte **TR** görünüyorsa tıklayın. Örnekler arasındaki oklarla **Kepler** animasyonunu veya **Yellowstone** doğa çekimlerini seçip görsele tıklayın.
+## 1. Studio’yu yerel olarak çalıştırın
 
-![Karşılama ekranı ve örnek istem](welcome.png)
+[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
+
+| Sistem | `SETUP.html` dosyasının bulunduğu klasörde terminal açın |
+| --- | --- |
+| Mac | Terminal’i açın. `cd` yazıp bir boşluk bırakın. Klasörü Finder’dan pencereye sürükleyin ve Enter’a basın. |
+| Windows | Klasörü Dosya Gezgini’nde açın. Adres çubuğuna `cmd` yazıp Enter’a basın. |
+| Linux | Klasörün içinde sağ tıklayıp terminal açma seçeneğini kullanın. |
+
+İlk kurulumda ve sonraki açılışlarda aynı komutu çalıştırın.
+
+```sh
+node scripts/launch.mjs
+```
+
+İlk çalıştırmada bağımlılıklar indirilir ve testler yapılır. Terminal açık kalsın. Tarayıcı açılmazsa terminalde yazan adresi kopyalayın. Bağlantı noktası 4318’den farklı olabilir. Üstte **TR** görünüyorsa tıklayın. Oklarla Kepler veya Yellowstone örneğini seçip görsele tıklayın.
+
+**Mac’te güvenlik uyarısı gördüyseniz** pencereyi kapatın. Bu önizleme imzalı bir Mac uygulaması olarak dağıtılmıyor. `.command` dosyalarını açmanız gerekmez. Güvenlik ayarlarını koruyun. Yalnızca kaynağına güvendiğiniz dosyaları çalıştırın. [Kurulum ve sorun giderme](setup.md)
+
+![Tam stüdyonun karşılama ekranı](welcome.png)
 
 ## 2. İki farklı istekle aynı karakterleri deneyin
 
@@ -50,7 +67,7 @@ Kurulumu tamamlayın, Studio’yu durdurun. Kurulum klasöründe yeni bir termin
 **Mac veya Linux, Bash ile**
 
 ```sh
-bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_KEY && exec sh Studio.command'
+bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_KEY && exec node src/cli.js studio'
 ```
 
 **Windows PowerShell**
@@ -58,7 +75,7 @@ bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_
 ```powershell
 & {
     $env:MOTION_GEMINI_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Google API key' -AsSecureString)).Password
-    try { .\Studio.cmd } finally { Remove-Item Env:MOTION_GEMINI_KEY -ErrorAction SilentlyContinue }
+    try { node src/cli.js studio } finally { Remove-Item Env:MOTION_GEMINI_KEY -ErrorAction SilentlyContinue }
 }
 ```
 

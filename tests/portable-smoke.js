@@ -1,0 +1,98 @@
+// Exercise a single downloaded file in a clean offline directory without a server.
+import assert from 'node:assert/strict';
+import {copyFileSync,mkdtempSync,readFileSync,rmSync,readdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {setTimeout as pause} from 'node:timers/promises';
+import puppeteer from 'puppeteer-core';
+import {tools,run,root} from '../src/runtime.js';
+import {workspace} from '../src/projects.js';
+import {importStory,readStory} from '../src/stories.js';
+const base=mkdtempSync(join(tmpdir(),'Foundry standalone ')),ws=workspace(base);
+const file=join(base,'Motion-Foundry.html');
+const {chrome,ffprobe}=tools();
+copyFileSync(process.argv[2]?resolve(process.argv[2]):join(root,'START.html'),file);
+let b,page;
+try{
+ b=await puppeteer.launch({executablePath:chrome,headless:true});
+ page=await b.newPage();
+ const errors=[];
+ page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,240))});
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+ page.on('dialog',d=>d.accept());
+ const cdp=await page.createCDPSession();
+ await cdp.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:base});
+ await page.setOfflineMode(true);
+ page.setDefaultTimeout(9500);
+ await page.setViewport({width:1390,height:965});
+ await page.goto(pathToFileURL(file).href);
+ await page.waitForFunction(()=>document.getElementById('technical').textContent.includes('1280'));
+ if(process.env.SNAPSHOT)await page.screenshot({path:process.env.SNAPSHOT,fullPage:true});
+ assert.equal(await page.$eval('#title',e=>e.value),'İlk sinyal');
+ for(const width of [320,375,760,1024,1360]){
+  await page.setViewport({width,height:885});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow at '+width);
+ }
+ await page.click('#lang');
+ assert.equal(await page.$eval('h1',e=>e.textContent),'Create your first scene');
+ await page.click('#lang');await page.click('#s2');await page.click('#play');
+ await page.waitForFunction(()=>Number(document.getElementById('scrub').value)>1.10);
+ await page.click('#play');
+ await page.type('#idea','Dikey, 3 saniye, yaklaş, “Yeni bir sinyal”');
+ await page.click('#apply');
+ assert.equal(await page.$eval('#move',e=>e.value),'in');
+ assert.equal(await page.$eval('#title',e=>e.value),'Yeni bir sinyal');
+ assert.equal(await page.$eval('#preview',e=>e.width),720);
+ async function saved(){
+  const before=readdirSync(base);
+  await page.click('#save');
+  for(let i=0;i<70;i++){
+   const name=readdirSync(base).find(x=>x.endsWith('.mfstory.json')&&!before.includes(x));
+   if(name){
+    const path=join(base,name),pack=JSON.parse(readFileSync(path));
+    const {id,revision}=importStory(ws,pack);
+    const stored=readStory(ws,id,revision);
+    assert.equal(stored.world,pack.world.hash);
+    return {path,pack};
+   }
+   await pause(100);
+  }
+  throw Error('Missing download');
+ }
+ const save1=await saved();
+ assert.equal(save1.pack.episode.title,'Yeni bir sinyal');
+ await page.click('#create');
+ await page.waitForSelector('#ready:not([hidden])',{visible:true,timeout:20000});
+ await page.waitForFunction(()=>document.querySelector('#movie').readyState>=2);
+ const url=await page.$eval('#download',e=>e.href);
+ assert.ok(url.startsWith('blob:'));
+ await page.click('#download');
+ let movie;
+ for(let i=0;i<70&&!movie;i++){
+  await pause(100);movie=readdirSync(base).find(s=>/\.(mp4|webm)$/.test(s));
+ }
+ assert.ok(movie);
+ const {stdout}=await run(ffprobe,['-v','error','-count_frames','-show_streams','-of','json',join(base,movie)]);
+ const streams=JSON.parse(stdout).streams;
+ const v=streams.find(s=>s.codec_type==='video');
+ assert.ok(v.width===720&&v.height===1280&&Number(v.nb_read_frames)>30);
+ assert.ok(streams.find(s=>s.codec_type==='audio'));
+ console.log('Offline video',v.width,v.height,v.codec_name,v.nb_read_frames);
+ const upload=async(target,path)=>(await page.$(target)).uploadFile(path);
+ await upload('#imageInput',join(root,'studio/winter.jpg'));
+ await page.waitForFunction(()=>document.querySelector('#photo').getAttribute('aria-pressed')==='true');
+ const save2=await saved();
+ assert.notEqual(save1.pack.world.hash,save2.pack.world.hash);
+ await upload('#projectInput',save1.path);
+ await page.waitForFunction(()=>document.querySelector('#title').value==='Yeni bir sinyal');
+ await upload('#projectInput',save2.path);
+ await page.waitForFunction(()=>document.querySelector('#photo').getAttribute('aria-pressed')==='true');
+ assert.equal((await saved()).pack.world.hash,save2.pack.world.hash);
+ assert.deepEqual(errors,[]);
+ console.log('Offline launch, local image, mobile fit, TR/EN, playback, project round trip and Studio import passed');
+}catch(e){
+ console.error(await page?.evaluate(()=>document.getElementById('alert')?.innerText).catch(()=>null));
+ throw e;
+}finally{await b?.close();rmSync(base,{recursive:true,force:true})}

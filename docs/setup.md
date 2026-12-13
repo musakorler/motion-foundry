@@ -1,17 +1,39 @@
 # Installation and recovery
 
-Use a trusted copy on a writable local disk. Install inside the same folder in which you plan to work. A cloud provider can evict part of a Node dependency tree while the app runs. If this happens, copy the repository to a local folder outside that service, reinstall and recreate the client configuration there.
+## Choose a starting point
 
-## Options
+- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
+- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
 
-- **macOS or Linux** · Run `sh Install.command`. If Node or npm is missing, the script locates the platform build of Node.js 24.24.0, compares its SHA-256 with scripts/node.sha256 and extracts it locally. The installer uses curl, tar and shasum or sha256sum. Linux requires a graphical browser runtime and shared libraries. Linux ARM users should provide a Chromium installation and a compatible Blender binary.
-- **Windows** · Run Install.cmd from the extracted directory. It calls scripts/install.ps1 without changing PowerShell policy. The portable Node fallback uses the x64 distribution. If local policy blocks scripts, install [Node.js](https://nodejs.org/en/download) and use npm.cmd in the terminal instructions. Native ARM64 Node users may need external FFmpeg and FFprobe paths.
-- **Terminal** · With Node 24 LTS or compatible Node 22.19+ and npm, run `npm ci`, then `npm run setup -- --full`. Keep optional dependencies enabled. The base install is `npm run setup`. Each extra can be selected separately with --remotion, --blender or --shotcraft. The full installer downloads several tools and may require 4 GB of temporary space. High-resolution exports need additional free disk and RAM.
-- **Unattended** · Use `sh Install.command --full --no-start` or `Install.cmd -NoStart`. Select --base or -Base for the smaller bundle. To open the local server without launching a browser, run `npm start -- --no-open` and open the exact printed URL. Set MOTION_PORT if port 4318 is busy.
+## Start Studio on Mac, Windows or Linux
 
-Full setup writes ignored project-local client settings. Existing files are kept. Use --no-connect with the npm setup command to opt out. Search the shot library with `npm run mf -- shots camera` and open a guide with `npm run mf -- shot camera/depth-layer-moves`.
+Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm. Open a new terminal inside the extracted folder containing `SETUP.html` and `package.json`. On Windows, type `cmd` in the folder’s address bar in File Explorer. On Mac, type `cd` followed by a space in Terminal, drag the extracted folder into the window and press Return. On Linux, open a terminal in the folder.
 
-The installation looks for a local Chrome executable or downloads the browser selected by [HyperFrames](https://github.com/heygen-com/hyperframes/tree/main/packages/cli). Check for a working WebGL 2 context with `npm run doctor`. The Three.js encoder uses a software graphics context in an offline headless page. On older systems choose a small frame size first. Editing in the browser requires WebGL 2. Only the 127.0.0.1 interface is used by Studio. Quit using Ctrl+C.
+Run this command on first use and every time you want to open Studio.
+
+```sh
+node scripts/launch.mjs
+```
+
+The launcher installs dependencies, sets up base tools, runs tests and opens your browser. Later launches reuse completed setup when possible. Keep the terminal open. Use the **exact URL printed there**. If 4318 is occupied, Studio can use another free loopback port. An explicit `MOTION_PORT` stays fixed and can fail when busy. Different folders keep separate project histories. To stop, wait for any export to finish, save and press **Ctrl+C**.
+
+**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v0.5.0). Only run software you trust. Neither route above requires opening a `.command` file.
+
+## Installation options
+
+| Command | Result |
+| --- | --- |
+| `node scripts/launch.mjs --full` | Adds Blender, Remotion and Video Shotcraft. Allow about 4 GB of temporary space plus room for exports. [Review component notices](notices.md). Configure assistants separately with [the connection guide](assistants.md). |
+| `node scripts/launch.mjs --no-start` | Prepare the base tools without starting the server. |
+| `node scripts/launch.mjs --no-open` | Start the server without opening the browser. Open the printed URL yourself. |
+
+On Linux, Chrome needs its system libraries and the browser interface requires a graphical desktop. Linux ARM users should supply compatible Chromium and Blender binaries. Windows ARM64 users may need their own FFmpeg and FFprobe executables.
+
+**Manual npm setup.** Developers can use Node 24 LTS or compatible Node 22.19+ and npm. Run `npm ci`, `npm run setup`, `npm test`, then `npm start`. Keep optional dependencies enabled. For individual extras, use `npm run setup -- --remotion`, `npm run setup -- --blender` or `npm run setup -- --shotcraft`.
+
+**Manual full setup.** The separate command `npm run setup -- --full` also configures local assistant clients. The generated settings stay in the project and are ignored by Git. Existing files are kept. To skip client settings use `npm run setup -- --full --no-connect`. Search the shot library with `npm run mf -- shots camera` and open a guide with `npm run mf -- shot camera/depth-layer-moves`.
+
+The installation looks for a local Chrome executable or downloads the browser selected by [HyperFrames](https://github.com/heygen-com/hyperframes/tree/main/packages/cli). Check for a working WebGL 2 context with `npm run doctor`. The Three.js encoder uses a software graphics context in an offline headless page. On older systems choose a small frame size first. The Studio 3D preview requires WebGL 2. Only the 127.0.0.1 interface is used by Studio. Quit using Ctrl+C.
 
 ## Verify the result
 
@@ -35,4 +57,4 @@ Each smoke test creates a temporary three-second, 24 fps export, checks its deco
 
 If browser setup fails, launch Chrome once, verify your OS dependencies and set CHROME_PATH. If a hash check fails, stop and use a verified distribution. Never disable Gatekeeper. Existing system Blender is reused. Otherwise the installer verifies the official archive, mounts the macOS image read-only and checks signatures before and after copying. No administrator account is needed for the project’s own files.
 
-If a process is interrupted, confirm it has stopped and check recent exports before removing an abandoned .motion/render.lock. A single checkout runs one export at a time. A new export never overwrites an old video. Separate checkouts have independent settings and histories. Back up projects, exports and .motion/active.json before removing a checkout. The software does not register background jobs or alter global chat-client configuration.
+If setup stopped unexpectedly, confirm that the process recorded in `.motion/launch.lock` has exited before removing a stale setup lock and rerunning the launcher. For an interrupted export, confirm that the render process has stopped and check recent exports before removing an abandoned `.motion/render.lock`. A single checkout runs one export at a time. A new export never overwrites an old video. Separate checkouts have independent settings and histories. Back up projects, exports and .motion/active.json before removing a checkout. The software does not register background jobs or alter global chat-client configuration.

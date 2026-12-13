@@ -1,6 +1,6 @@
 # Motion Foundry ile ilk video
 
-Bu sürüm bilgisayarınızda çalışır. Türkçe ve İngilizce arayüz sunar. Hazır sahneleri kullanmak için yapay zekâ aboneliği gerekmez.
+**[Motion-Foundry.html dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)** ve bilgisayarınızda güncel Chrome ya da Safari ile açın. Kepler animasyonunu veya kendi görselinizi kullanın. Başlık, hareket ve kadrajı seçin. Süreyi 3–15 saniye arasında ayarlayın. **Videoyu oluştur → Videoyu indir** ile tarayıcıya göre MP4 veya WebM alın. Düzenlenebilir bir kopya için **Projeyi kaydet** düğmesine basın. Hesap veya kurulum gerekmez.
 
 [Kurulum ve ilk iki sahne](first.tr.md) · [Video düzenleme](film.tr.md) · [Sinema rehberi](cinema.tr.md) · [Ayrıntılı kılavuz](handbook.tr.md) · [ZWCAD ile 3B model](cad.tr.md) · [Koşullar](legal/terms.tr.md) · [Gizlilik](legal/privacy.tr.md)
 
@@ -8,12 +8,12 @@ Bu sürüm bilgisayarınızda çalışır. Türkçe ve İngilizce arayüz sunar.
 
 **Özgün sahneler ve diziler** için [Sahneler kılavuzunu](stories.tr.md) açın. Kendi çizimlerinizi ve kısa kliplerinizi katmanlayın. İki bölümü karşılaştırın ve onaylı karakterlerle devam edin.
 
-## Kurulum
+## Studio kurulumu
 
-1. GitHub'da **Code → Download ZIP** ile indirin ve arşivi çıkarın. Otomatik eşzamanlamanın dosyaları yerelden kaldırmadığı bir klasör seçin.
-2. Mac’te **Install.command**, Windows’ta **Install.cmd** dosyasını açın. Linux’ta klasörün içinden `sh Install.command` çalıştırın. İlk kurulumda internet ve birkaç GB boş alan gerekir. İşletim sistemi çalıştırmayı engellerse [kurulum rehberindeki](setup.md) npm yöntemini kullanın.
-3. Tam kurulum Three.js, HyperFrames, FFmpeg, FFprobe, tarayıcı desteği, Blender, Remotion ve Video Shotcraft başvuru dosyalarını hazırlar. [Remotion lisansını](https://www.remotion.dev/license) ticari kullanımdan önce kontrol edin. Kurulum lisans satın almaz.
-4. Sonraki açılışlarda Mac’te **Studio.command**, Windows’ta **Studio.cmd** veya terminalde `npm start` yeterlidir. Arayüz yalnız bilgisayarınızda açılır.
+1. [Studio ZIP dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) ve tamamını yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
+2. [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurun. Klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te `.command` dosyalarını açmanız gerekmez.
+3. İlk çalıştırmada Three.js, HyperFrames, FFmpeg, FFprobe ve tarayıcı desteği hazırlanır. Kurulum internet gerektirir. Tarayıcı açılmazsa terminalde yazan adresi kullanın. Sonraki açılışlarda aynı komutu çalıştırın.
+4. Blender, Remotion ve Video Shotcraft için `node scripts/launch.mjs --full` kullanabilirsiniz. [Remotion lisansını](https://www.remotion.dev/license) ticari kullanımdan önce kontrol edin. Kurulum lisans satın almaz.
 
 ## İlk deneme
 
@@ -29,7 +29,7 @@ Hafıza alanına kalıcı yaratıcı tercihlerinizi yazın. Örneğin “İlk ka
 
 ## Sohbetle çalışmak
 
-Tam kurulum yerel asistanların proje ayarlarını hazırlar. Temel kurulumda `npm run connect -- all` kullanın. İlgili uygulamada klasörü yeniden açın ve bağlantıyı onaylayın. Masaüstü veya web sohbeti yerel dosyaları çalıştıramıyorsa profilinizi JSON olarak dışa aktarın. Özel notları çıkarıp aşağıdaki gibi bir istekle sohbete yükleyin.
+Yerel asistanların projeye bağlanması için `npm run connect -- all` kullanın. İlgili uygulamada klasörü yeniden açın ve bağlantıyı onaylayın. Masaüstü veya web sohbeti yerel dosyaları çalıştıramıyorsa profilinizi JSON olarak dışa aktarın. Özel notları çıkarıp aşağıdaki gibi bir istekle sohbete yükleyin.
 
 > Aynı alan adlarını ve veri türlerini koru. Yeni profilin kimliği mimari olsun. 1080 × 1920 piksel, 8 saniye, 30 fps, stack sahnesi, isometric kamera ve smooth hareket kullan. Türkçe kısa bir mimarlık başlığı yaz. Yalnızca içe aktarılabilir JSON dosyası ver.
 

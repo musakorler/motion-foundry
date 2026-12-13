@@ -2,24 +2,20 @@
 
 [Türkçe](handbook.tr.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Installation details](setup.md) · [ZWCAD and building models](cad.md)
 
-Public preview. In this walkthrough you will animate a stack of layers, check a six-second vertical MP4 and use the same design for a daily series. You can make your first film without an AI account.
+**[Try the single-file editor](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)** in desktop Chrome or Safari. Create a 3–15 second video with Kepler or your own image. Use **Save project** before closing the tab. In Studio, use **Stories → Open** to import that project.
+
+This handbook covers the installed Studio public preview. In this walkthrough you will animate a stack of layers, check a six-second vertical MP4 and use the same design for a daily series. You can make your first film without an AI account.
 
 For your own characters, footage and locations, see the [Stories guide](stories.md). Stories has a separate timeline and locked worlds. The walkthrough below covers the profile editor.
 
 ## 1. Open Studio
 
-1. On [GitHub](https://github.com/musakorler/motion-foundry), choose **Code → Download ZIP**. Extract the archive to a writable local folder outside cloud sync. Installation needs internet access. Allow about 4 GB of temporary space for the full toolkit plus room for your videos.
-2. Follow the row for your system below. The base setup is enough for this exercise. Full setup adds Blender, Remotion, the Video Shotcraft reference library and local assistant configuration. Review the [Remotion terms](https://www.remotion.dev/license) and [component notices](notices.md) first.
-3. Keep the terminal window open. If the browser does not open, copy the address printed in that window. The default is `http://127.0.0.1:4318/`. Avoid opening `index.html` directly. Select **EN** at the top if Studio opens in Turkish.
-4. To quit, wait for any export to finish, save and press **Ctrl+C** in the terminal.
+1. [Download the Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) and extract the entire folder to a writable local disk outside cloud sync. `SETUP.html` explains installation. `START.html` opens the single-file editor.
+2. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm. [Open a terminal](first.md) in the folder containing `SETUP.html` and run `node scripts/launch.mjs`. On Mac, type `cd` followed by a space, drag the folder into Terminal and press Return before entering the command. No `.command` file is needed.
+3. Initial setup downloads dependencies and runs tests. Keep the terminal open. If the browser does not open, copy the printed address, which may use a different port from 4318. Select **EN** if Studio opens in Turkish.
+4. To quit, wait for the export to finish, save and press **Ctrl+C** in the terminal. Use the same launch command next time.
 
-| System | First launch | Open again |
-| --- | --- | --- |
-| macOS | Open `Install.command`. Type `n` at the full toolkit prompt to choose the base setup. | `Studio.command` |
-| Windows | Open `Install.cmd` for the full toolkit. For base setup run `Install.cmd -Base` in Command Prompt. | `Studio.cmd` |
-| Linux | Run `sh Install.command --base` or `sh Install.command --full` in a terminal. | `sh Studio.command` |
-
-**Using Terminal on a Mac.** Type `cd` followed by a space. Drag the extracted folder from Finder into Terminal, press Return, then run `sh Install.command --base`. If the system flags the download, check the source and your local policy. Keep system protections enabled.
+The base install covers this exercise. For Blender, Remotion and Video Shotcraft, run `node scripts/launch.mjs --full`. Allow about 4 GB of temporary space plus storage for videos. Review [Remotion terms](https://www.remotion.dev/license) and [component notices](notices.md). Connect assistants separately.
 
 ## 2. Make your first animation
 
@@ -70,7 +66,7 @@ On the new [home screen](first.md), choose **Motion graphics** for the following
 
 Save the reply as plain text named `atelier-03.json`. Use **Profile → Import JSON**, inspect the preview, then choose **Save**. Supply one [complete profile](../templates/stack.json) under 64 KB. From an export folder, choose `project.json`. The `report.json` file contains additional information that the profile importer will reject.
 
-**Local tools.** Full setup prepares project settings for Codex, Claude Code and Gemini CLI, preserving existing files. After base setup use `npm run connect -- codex`, `npm run connect -- claude` or `npm run connect -- gemini` as needed. For Claude Desktop, merge the output of `npm run connect` as explained in [assistant connections](assistants.md). Restart the client, check the project and permissions, then try “List Motion Foundry profiles.” Pasting a GitHub link into a chat does not install a plugin.
+**Local tools.** The launcher leaves assistant configuration to you. Use `npm run connect -- codex`, `npm run connect -- claude` or `npm run connect -- gemini` as needed. For Claude Desktop, merge the output of `npm run connect` as explained in [assistant connections](assistants.md). Restart the client, check the project and permissions, then try “List Motion Foundry profiles.” Pasting a GitHub link into a chat does not install a plugin.
 
 Studio stores your work in the local folder. Installation and optional tool downloads use the network. Prompts and tool results may reach your assistant provider. Keep the local server off the public internet and private project files out of GitHub.
 
@@ -85,7 +81,7 @@ Studio stores your work in the local folder. Installation and optional tool down
 
 Run commands in the folder containing `package.json`. Terminal examples assume your shell can find `node` and `npm`. See [installation options](setup.md) if needed.
 
-**If your terminal cannot find npm**, the installer may have put Node.js inside this folder only. On Mac or Linux, if there is just one `node-v…` folder in `.motion/tools.nosync/`, run `./.motion/tools.nosync/node-v*/bin/node src/cli.js plan` from the project root. In Windows Command Prompt, the x64 installer path is `.motion\tools.nosync\node-v24.24.0-win-x64\node.exe src\cli.js plan`. Replace `plan` with `init-series`, `daily` or `schedule 09:00` as needed for the steps below. Start by creating the queue.
+**If your terminal cannot find npm**, install [Node.js 24 LTS](https://nodejs.org/en/download) with npm and open a new terminal. Verify both `node -v` and `npm -v`. On Windows, use Command Prompt if your PowerShell policy restricts npm.
 
 1. Save the `atelier-01` profile. Run `npm run mf -- init-series` to create a sample queue. If it already exists, back it up and edit the existing file.
 2. Open `projects/series/queue.json` in a plain text editor. Save this example as UTF-8. The `profile` value must match your saved ID.

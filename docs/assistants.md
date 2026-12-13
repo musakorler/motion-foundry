@@ -1,6 +1,6 @@
 # Connect an assistant
 
-Full setup creates project-local configuration for all three hosts without replacing any files. To skip this, use `npm run setup -- --full --no-connect`. Choose the smallest integration that fits your host. Use a trusted local checkout with dependencies already installed. Studio works independently of these integrations.
+The launcher (`node scripts/launch.mjs`, including `--full`) leaves assistant connections unchanged. The separate manual command `npm run setup -- --full` creates project-local configuration for all three hosts without replacing any files. To skip this, use `npm run setup -- --full --no-connect`. Choose the smallest integration that fits your host. Use a trusted local checkout with dependencies already installed. Studio works independently of these integrations.
 
 ## Local tools
 

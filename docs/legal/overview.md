@@ -1,8 +1,12 @@
 # Using the Motion Foundry public preview
 
-**0.4.0 · 13 December 2026 · English summary**
+**0.5.0 · 13 December 2026 · English summary**
 
 The [public preview license](../../LICENSE.md) sets the permissions for the original software. The Turkish guides cover [usage](terms.tr.md), [data handling and deletion](privacy.tr.md) and [decisions before commercial sales](release.tr.md).
+
+## Single-file Start editor
+
+The local preview permissions also cover [the browser editor](../first.md). The standalone HTML and the ZIP’s START.html are identical. Editing, music and recording run in the browser, without a microphone, analytics or server. Project downloads contain your text and a processed copy of your image. Save before closing the tab and check your download folder and any synced copies before sharing or deleting. External links open GitHub only when selected. Browser encoding depends on platform support.
 
 ## What you can do
 
@@ -30,7 +34,7 @@ Type your idea and use **Direct a scene** or **Edit a video** to keep production
 
 ## Where data goes
 
-Studio listens on your computer at `127.0.0.1:4318` by default. Use a trusted account and keep the local server off public networks.
+Studio listens on your computer at `127.0.0.1:4318` by default. If it is busy, the launcher picks a free local port. Use the address it prints. Use a trusted account and keep the local server off public networks.
 
 | Action | Data involved |
 | --- | --- |

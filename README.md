@@ -1,16 +1,37 @@
 # Motion Foundry
 
-**A local motion studio for you and your creative assistant.** Compose in a browser, exchange a project as JSON or render through a local MCP client. No account or inference key is required for the built-in scenes.
+**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip)
 
-**[Download 0.4.0 ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.4.0/Motion-Foundry-v0.4.0.zip) · [İlk videonu yap](docs/first.tr.md) · [First video](docs/first.md) · [Türkçe kullanım kılavuzu](docs/handbook.tr.md) · [English handbook](docs/handbook.md) · [Public preview terms](docs/legal/overview.md)**
+**İlk videon için** yukarıdaki HTML dosyasını indir ve bilgisayarında güncel Chrome veya Safari ile aç. **Başlık** alanını değiştir, **Videoyu oluştur** düğmesine bas, sekmeyi açık tut ve **Videoyu indir** ile kaydet. ZIP indirdiysen aynı araç **START.html** içinde. Mac’te `.command` dosyası açman veya güvenlik ayarlarını değiştirmen gerekmiyor.
 
-[Hızlı başlangıç](docs/tr.md) · [Setup](docs/setup.md) · [Connect an assistant](docs/assistants.md) · [Series automation](docs/series.md) · [Engine notes](docs/advanced.md)
+**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
 
-![Motion Foundry welcome page in Turkish](docs/welcome.png)
+![Motion Foundry Start with a live preview of Kepler](docs/start.png)
 
-## Your first five minutes
+| | Start · tek dosya | Studio · yerel kurulum |
+| --- | --- | --- |
+| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) → **SETUP.html** |
+| İçerik / Media | Kepler, PNG, JPEG, WebP | Custom casts, timelines, footage, CAD, Three.js, HyperFrames |
+| Çıktı / Export | 3–15 s · MP4 or WebM depending on browser | MP4, WebM and ProRes MOV |
+| Devam et / Continue | **Projeyi kaydet** → **Proje aç** | **Sahneler → Aç** · **Stories → Open** |
 
-Open **START.html** from the extracted ZIP. Double-click **Quickstart.command** on Mac or **Quickstart.cmd** on Windows. On Linux use `sh Quickstart.command`. Base setup requires internet and opens the local studio.
+Start records in real time. Frame rate and duration may vary with browser performance. Save the project **before closing the tab**. Its `.mfstory.json` file embeds your image. Open it in Studio for frame-by-frame rendering. Studio edits and custom worlds stay in Studio.
+
+## Install Studio · Tam stüdyo
+
+Extract the ZIP to a local folder. Open **SETUP.html** for instructions. Install [Node.js 24 LTS with npm](https://nodejs.org/en/download), open Terminal in that folder and run the same command on Mac, Windows or Linux.
+
+```sh
+node scripts/launch.mjs
+```
+
+The first run downloads local dependencies and checks the installation. Run the command again to reopen Studio. Use the URL printed in Terminal if the browser does not open. For the optional advanced toolkit, review [component terms](docs/notices.md) and run `node scripts/launch.mjs --full`. Assistant setup is separate.
+
+[Full setup and troubleshooting](docs/setup.md) · [Connect an assistant](docs/assistants.md) · [Series automation](docs/series.md) · [Engine notes](docs/advanced.md) · [Terms](docs/legal/overview.md)
+
+![Full Motion Foundry Studio welcome page in Turkish](docs/welcome.png)
+
+## Working in Studio
 
 - **Direct a scene** with a Turkish or English brief. Select a world or a saved cut, preview the plan, then adjust the layers. The parser applies supported edits to existing artwork. Reuse the same world version across prompts. Dictation is optional and your browser may process speech online.
 - **Edit a video** with your own footage. [Trim, reframe, adjust speed, grade, mix audio and add a title](docs/film.md). Download MP4, WebM or ProRes MOV. **Exports** also converts prior renders and keeps the original.
@@ -29,25 +50,12 @@ Try the two original Kepler episodes in **Episodes**. Duplicate an episode to ke
 
 The layered editor uses Canvas 2D with a local browser and FFmpeg. Clips loop silently. MP4 export can include a synthesized score. The existing daily profile queue runs separately. No prompt-to-video model is bundled.
 
-## Start with your own direction
+## Make a motion graphic
 
-1. [Download and extract the repository](https://github.com/musakorler/motion-foundry/archive/refs/heads/main.zip) to a writable, local folder. Keep your working copy outside a sync service that evicts files.
-2. On macOS open **Install.command**. On Windows run **Install.cmd**. On Linux run `sh Install.command`. Full setup downloads the advanced toolkit. [Check Remotion's terms](https://www.remotion.dev/license) before using it commercially. Use `sh Install.command --base` or `Install.cmd -Base` for the smaller setup.
-3. In the browser, choose **Motion graphics**. Select **+** to copy a profile. Edit type, colors and text under **Design**, camera and tempo under **Motion**, dimensions and timing under **Output**. Save creative preferences in **Profile**. Choose **TR** to switch to Turkish.
-4. Drag the playhead or press Space. Export MP4, watch the result, rate it and leave a note. A past motion profile can be loaded into the editor. For CAD, reopen the saved plan in the CAD view. Reopen the installed studio with **Studio.command**, **Studio.cmd** or **npm start**.
+1. Choose **Motion graphics**. Select **+** to copy a profile. Change type, colors and text under **Design**, camera and tempo under **Motion**, and dimensions and timing under **Output**. Save creative preferences in **Profile**.
+2. Drag the playhead or press Space. Export MP4, review the result and save a rating. A past motion profile can be loaded into the editor. For CAD, reopen the saved plan in the CAD view.
 
-### Terminal setup
-
-With Node.js 24 LTS and npm already installed, run these commands at the root of the extracted repository.
-
-```sh
-npm ci
-npm run setup -- --full
-npm test
-npm start
-```
-
-Use `npm run setup` for the standard Three.js and HyperFrames installation. Test an actual MP4 with `npm run smoke`. For direct rendering use `npm run render -- stack` or `npm run render -- my-project.json`.
+For manual npm setup see [Installation and recovery](docs/setup.md). Test an actual MP4 with `npm run smoke`. For direct rendering use `npm run render -- stack` or `npm run render -- my-project.json`.
 
 ## What you can make
 
@@ -75,7 +83,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 ## Use with chat
 
-- Full setup prepares project-level Codex, Claude Code and Gemini CLI configuration. With base setup use `npm run connect -- all`. You choose which clients trust the folder. Use `npm run connect` to print settings for manual configuration.
+- To connect Codex, Claude Code and Gemini CLI after using the launcher, run `npm run connect -- all` or [select individual clients](docs/assistants.md). You choose which clients trust the folder. Use `npm run connect` to print settings for manual configuration.
 - In ChatGPT, Claude or Gemini with no local tool access, share a sanitized [sample profile](templates/orbit.json) and the [brief](examples/agent-prompt.md). Import the returned JSON in Studio. Your computer renders it.
 - This checkout includes a local stdio server and a development plugin manifest. It does not silently install into chat accounts or connect to a public endpoint.
 
@@ -93,7 +101,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-## Public preview 0.4.0
+## Public preview 0.5.0
 
 Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
 

@@ -12,7 +12,7 @@ import {plan,loadSeries} from './series.js';
 
 import {shots,shot} from './shots.js';
 const ws=workspace();
-const server=new McpServer({name:'motion-foundry',version:'0.4.0'});
+const server=new McpServer({name:'motion-foundry',version:'0.5.0'});
 function tool(name,description,inputSchema,readOnlyHint,fn){
  server.registerTool(name,{description,inputSchema,annotations:{readOnlyHint,openWorldHint:false,destructiveHint:name==='save_profile'||name==='rate_export'}},async data=>{
   try{
