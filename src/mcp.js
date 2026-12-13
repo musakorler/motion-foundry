@@ -1,3 +1,5 @@
+import {performanceStatus} from './performance.js';
+import {voiceCastStatus,voiceCastSchema,renderVoiceCast} from './voice-cast.js';
 import {compareBrief} from './conform.js';
 import {repairShots,repairSchema} from './shot-repair.js';
 import {sampleFilm,cinemaSchema,openCinema,renderCinema} from './cinematic.js';
@@ -28,7 +30,7 @@ import {shots,shot} from './shots.js';
 // or assistant API keys to Chrome, encoders or any other child processes.
 for(const key of ['MOTION_GEMINI_KEY','MOTION_FAL_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY','FAL_KEY'])delete process.env[key];
 const ws=workspace();
-const server=new McpServer({name:'motion-foundry',version:'1.0.0'});
+const server=new McpServer({name:'motion-foundry',version:'1.1.0'});
 function tool(name,description,inputSchema,readOnlyHint,fn){
  server.registerTool(name,{description,inputSchema,annotations:{readOnlyHint,openWorldHint:false,destructiveHint:name==='save_profile'||name==='rate_export'}},async data=>{
   try{
@@ -37,6 +39,9 @@ function tool(name,description,inputSchema,readOnlyHint,fn){
   }catch(e){return {isError:true,content:[{type:'text',text:e.message.slice(-1000)}]}}
  });
 }
+tool('performance_status','Inspect local VACE, voice and lip sync options. No uploads or billing. Use CLI performance for a private project and separate cloud review. Host credentials are unavailable to MCP.',{},true,performanceStatus);
+tool('voice_cast_status','List locally configured Turkish neural voices without sending text.',{},true,voiceCastStatus);
+tool('render_voice_cast','Create a time-aligned local voice cast with different installed Piper voices and isolated on-screen tracks. Requires user-authorized speech. No downloads or remote calls.',voiceCastSchema,false,input=>renderVoiceCast(ws,input));
 tool('local_models','Inspect local memory, disk, codecs, and ComfyUI on IPv4 loopback. Readiness estimates only. No downloads, prompts, inference or keys.',{},true,()=>localModels(ws));
 tool('preflight_brief','Before production, match a local AI-mode planning brief to shot requirements, available engines and optionally a scene with verified actors and dialogue. Add per-shot requirements when the language rules miss details. Returns gaps. No inference or uploads.',preflightSchema,true,data=>preflightBrief(ws,data));
 tool('inspect_rig','Inspect an archived GLB by verified archive ID and its exact relative model name. Lists available actor controls and clips.',z.strictObject({archive:digest,path:z.string().min(5).max(300).regex(/\.glb$/i)}),true,({archive,path})=>inspectRig(ws,archive,path));

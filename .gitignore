@@ -40,3 +40,9 @@ __pycache__/
 !/examples/winter/forage.mp4
 !/examples/winter/plain.mp4
 !/examples/winter/snow.mp4
+
+# Private reference productions and local model checkpoints
+*.mfperformance.json
+*.safetensors
+*.onnx
+*.pt

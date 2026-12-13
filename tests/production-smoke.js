@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
 import puppeteer from 'puppeteer-core';
-import {tools} from '../src/runtime.js';
+import {tools,run} from '../src/runtime.js';
 import {workspace} from '../src/projects.js';
 import {serve} from '../src/server.js';
 import {planShots} from '../src/storyboard.js';
 import {fixtures} from './assembly-smoke.js';
+import {comfyNodes,spec} from './local-video-smoke.js';
 
 // Exercise paste limits and timing precedence with a long, original brief.
 const beats=[
@@ -29,14 +32,46 @@ const base=mkdtempSync(join(tmpdir(),'motion production smoke '));
 const ws=workspace(base),originalFetch=globalThis.fetch;
 const errors=[],checks=[],generations=[],assemblies=[],confirms=[];
 const fake='test-only-ui-placeholder';
+const seedance='bytedance/seedance-2.0/reference-to-video';
+const previous=process.env.MOTION_COMFY_PORT;
+let online=false,jobs=0,images=[];
+const job='deadbeef'.repeat(4);
+const comfy=createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://127.0.0.1');
+ const json=data=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
+ if(!online){res.writeHead(503);res.end();return}
+ if(url.pathname==='/system_stats')return json({devices:[{type:'cuda',vram_total:48*1024**3}]});
+ if(url.pathname==='/object_info')return json(comfyNodes());
+ if(url.pathname==='/prompt'){
+  let body='';for await(const chunk of req)body+=chunk;
+  const {prompt}=JSON.parse(body);jobs++;
+  images=Array.from({length:prompt[7].inputs.length},(_,i)=>({filename:prompt[10].inputs.filename_prefix+'_'+i+'.png',type:'output',subfolder:''}));
+  return json({prompt_id:job});
+ }
+ if(url.pathname==='/history/'+job)return json({[job]:{status:{status_str:'success',completed:true},outputs:{10:{images}}}});
+ if(url.pathname==='/view'){
+  const index=images.findIndex(f=>f.filename===url.searchParams.get('filename'));
+  if(index>=0)return res.end(readFileSync(join(base,(index+1)+'.png')));
+ }
+ errors.push('Unexpected ComfyUI request');res.writeHead(400);res.end();
+});
 let b,p,server;
 // Two independent guards. Even a broken browser mock cannot contact a provider.
 globalThis.fetch=async()=>{errors.push('Unexpected server fetch');throw Error('Offline test')};
 try{
+ comfy.listen(0,'127.0.0.1');await once(comfy,'listening');
+ process.env.MOTION_COMFY_PORT=String(comfy.address().port);
  const clips=await fixtures(ws);
  const app=await serve(ws,0,{});
  server=app.server;
  const origin=new URL(app.url).origin;
+ const session=await (await originalFetch(app.url+'api/session')).json();
+ const post=(route,data,headers={})=>originalFetch(app.url+'api/'+route,{method:'POST',headers:{'X-Motion-Token':session.token,'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
+ assert.equal((await post('local-models',{}, {'X-Motion-Key':fake})).status,400);
+ assert.equal((await post('local-clip',{...spec,consent:'SEND_AND_PAY'})).status,403);
+ assert.equal((await post('local-clip',{...spec,references:['forbidden']})).status,400);
+ assert.equal((await post('local-clip',{...spec,prompt:'An actor speaks.'})).status,400);
+ assert.equal(jobs,0);
  b=await puppeteer.launch({executablePath:tools().chrome,headless:true,args:['--disable-background-networking']});
  p=await b.newPage();
  await p.setViewport({width:1360,height:895});
@@ -57,6 +92,7 @@ try{
     return reply({ok:true,model:payload.model});
    }
    generations.push(payload);
+   if(payload.model===seedance)return reply({id:clips[2].id,url:'/exports/'+clips[2].id+'/movie.mp4',qa:{width:1280,height:720,duration:10,bytes:1234}});
    return generations.length===1?reply({id:clips[0].id}):reply({error:'Mock interruption'},400);
   }
   if(r.headers()['x-motion-key']||r.url().includes(fake)||r.postData()?.includes(fake))errors.push('Unexpected key disclosure');
@@ -80,6 +116,11 @@ try{
  assert.equal(await p.$eval('#provider-key',e=>e.type),'password');
  assert.ok(await p.$$eval('#model option',a=>a.length>=2));
  assert.ok(await p.$eval('#produce',e=>e.disabled));
+ assert.equal(await p.$eval('#generation-mode',e=>e.value),'auto');
+ await p.select('#generation-mode','local');
+ assert.ok(await p.$eval('#provider-key',e=>!e.getClientRects().length));
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await p.select('#generation-mode','cloud');
  console.log('7,031-character brief → six-shot 30s UHD / 24 fps preview, no provider calls');
 
  // Simulate a successful first shot and rejected second shot, without API access.
@@ -110,6 +151,7 @@ try{
  assert.equal(await p.$eval('#provider-key',e=>e.value),'');
  assert.match(await p.$eval('.mf-summary',e=>e.textContent),/1280 × 720/);
  const selectors=await p.$$('.mf-shot select');
+ await p.select('#generation-mode','exports');
  assert.equal(selectors.length,6);
  for(const [i,sel] of selectors.entries())await sel.select(clips[i].id);
  assert.ok(!await p.$eval('#produce',e=>e.disabled));
@@ -151,9 +193,62 @@ try{
  assert.ok(await p.$eval('#panel',e=>e.scrollWidth<=e.clientWidth+1));
  assert.deepEqual(errors,[]);
  console.log('Edited prompts imported safely, provider switch clears key, mobile fit passed');
+ await p.click('#close');
+ await p.setViewport({width:1360,height:895});
+ const afterImport=confirms.length; // Import asks before replacing the current brief.
+ const openPlan=async prompt=>{
+  await p.$eval('#prompt',(e,v)=>{e.value=v},prompt);
+  await p.$eval('#duration',e=>{e.value=''});
+  await p.select('#resolution','720p');
+  await p.click('#plan');await p.waitForSelector('#produce');
+ };
+ await run(tools().ffmpeg,['-v','error','-nostdin','-f','lavfi','-i','testsrc2=size=832x480:rate=16','-frames:v','49','-threads','1',join(base,'%d.png')]);
+ await openPlan('A silent 3-second film of a bubble drifting across a pond.');
+ online=true;
+ await p.click('#recheck-models');
+ await p.waitForSelector('#local-approval',{visible:true});
+ assert.ok(await p.$eval('#provider-key',e=>!e.getClientRects().length));
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await p.click('#local-approval');
+ assert.ok(!await p.$eval('#produce',e=>e.disabled));
+ const localResult=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:90000});
+ await p.click('#produce');
+ const final=await (await localResult).json();
+ assert.equal(final.qa?.frames,72,final.error);
+ await p.waitForFunction(()=>!document.querySelector('#close').disabled);
+ assert.deepEqual([jobs,generations.length,confirms.length],[1,2,afterImport]);
+ await p.click('#close');
+ console.log('AUTO · loopback Wan fixture, 49 PNGs → local silent shot → 72 frame edit, no cloud');
+ const story='10-second film.\n0–2s A woman waits.\n2–4s An actor appears.\n4–6s A woman speaks.\n6–8s A man listens.\n8–10s They hug.';
+ await openPlan(story);
+ await p.select('#generation-mode','local');
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await (await p.$('#reference-files')).uploadFile(...[1,2,3,4,5].map(i=>join(base,i+'.png')));
+ await p.waitForFunction(()=>document.querySelectorAll('.thumbs img').length===5);
+ await p.select('#generation-mode','auto');
+ assert.equal(await p.$eval('#model',e=>e.value),seedance);
+ assert.equal(await p.$eval('#whole-story',e=>e.checked),true);
+ assert.equal(await p.$eval('#whole-prompt',e=>e.value),story);
+ await p.type('#provider-key',fake);
+ await p.click('#approval');
+ await p.select('#source-resolution','1080p');
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await p.click('#approval');
+ const single=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:90000});
+ await p.click('#produce');
+ const joined=await (await single).json();
+ assert.equal(joined.qa?.frames,240,joined.error);
+ assert.deepEqual([jobs,generations.length,confirms.length],[1,3,afterImport+1]);
+ const payload=generations.at(-1);
+ assert.deepEqual([payload.model,payload.duration,payload.prompt,payload.resolution,payload.references.length,payload.consent],[seedance,10,story,'1080p',5,'SEND_AND_PAY']);
+ assert.deepEqual(assemblies.at(-1).clips,[{id:clips[2].id,duration:10}]);
+ assert.deepEqual(errors,[]);
+ console.log('Seedance mock · five selected PNGs + five shots → one approved 10s request and local assembly');
 }finally{
  await b?.close();
  server?.close();server?.closeAllConnections();
  globalThis.fetch=originalFetch;
+ comfy.closeAllConnections();comfy.close();
+ if(previous===undefined)delete process.env.MOTION_COMFY_PORT;else process.env.MOTION_COMFY_PORT=previous;
  rmSync(base,{recursive:true,force:true});
 }

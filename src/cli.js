@@ -1,3 +1,7 @@
+import {performanceTerminal} from './performance-terminal.js';
+import {performanceStatus,perform} from './performance.js';
+import {lipSyncStatus,renderLipSync,checkLipSyncClip} from './lip-sync.js';
+import {cutVoiceStem,renderVoiceCastFile,voiceCastStatus} from './voice-cast.js';
 import {compareBrief} from './conform.js';
 import {repairShots} from './shot-repair.js';
 import {checkedPlan,preflightBrief} from './preflight.js';
@@ -28,6 +32,7 @@ import {startStudio} from '../scripts/studio-port.js';
 
 const [cmd='help',arg,...rest]=process.argv.slice(2);
 // Keep the optional Studio key out of child processes (browser, codecs, render engines).
+const falKey=cmd==='performance'||cmd==='performance-status'?process.env.MOTION_FAL_KEY:undefined;
 const providerKey=cmd==='studio'?{
  MOTION_GEMINI_KEY:process.env.MOTION_GEMINI_KEY,MOTION_FAL_KEY:process.env.MOTION_FAL_KEY
 }:undefined;
@@ -83,6 +88,30 @@ try{
    const result=await preflightBrief(ws,data.brief?data:{brief:data,scene:rest[0]?read(rest[0]):undefined});
    out(result);if(result.status==='blocked')process.exitCode=2;break;
   }
+  case 'performance-status':{
+   const status=await performanceStatus();status.cloud.configured=!!falKey?.trim();out(status);break;
+  }
+  case 'performance':{
+   if(!arg)throw Error('Use performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit file.mp4 | --send-and-pay code]');
+   let interactive=false;
+   const options={key:falKey,progress},flags=new Map([['--mode','mode'],['--dialogue','dialogue'],['--audit','audit'],['--send-and-pay','approval']]);
+   while(rest.length){
+    const flag=rest.shift();
+    if(flag==='--interactive'&&!interactive){interactive=true;continue}
+    if(flag==='--render'&&!options.render){options.render=true;continue}
+    const name=flags.get(flag);
+    if(!name||name in options||!rest[0]||rest[0].startsWith('--'))throw Error('Check production flags. No request sent.');
+    options[name]=rest.shift();
+   }
+   const result=await (interactive?performanceTerminal:perform)(ws,arg,options);
+   out(result);if(result.status==='blocked'||options.render&&!result.rendered)process.exitCode=2;
+   break;
+  }
+  case 'voice-cast':out(arg?await renderVoiceCastFile(ws,arg):await voiceCastStatus());break;
+  case 'voice-stem':out(await cutVoiceStem(ws,arg,rest[0],Number(rest[1]),Number(rest[2])));break;
+  case 'lip-model':out(lipSyncStatus());break;
+  case 'lip-check':out(await checkLipSyncClip(arg,rest[0]));break;
+  case 'lip-sync':out(await renderLipSync(ws,arg,rest[0],rest.length===2&&rest[1]==='--authorized'));break;
   case 'models':out(await localModels(ws));break;
   case 'model-files':{
    if(!arg||!rest[0]||!['fp8','fp16'].includes(rest[1])||rest.length>3||(rest[2]&&rest[2]!=='--download'))
@@ -149,7 +178,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | performance-status | performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit movie.mp4 | --send-and-pay code] | voice-cast [file.json] | voice-stem id actor first end | lip-model | lip-check shot.mp4 dry.wav | lip-sync shot.mp4 dry.wav --authorized | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

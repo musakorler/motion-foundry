@@ -10,8 +10,8 @@ test('stdio handshake, listing, reading and validation',async()=>{
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,37);
-  for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots','render_dialogue','generate_local_clip']){
+  assert.equal(tools.length,40);
+  for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots','render_voice_cast','render_dialogue','generate_local_clip']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
    assert.equal(t.annotations.openWorldHint,false);

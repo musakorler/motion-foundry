@@ -3,6 +3,10 @@ name: motion-foundry
 description: Plan a film or render, revise, assemble and review local videos from a conversation in English or Turkish. Use when someone asks for Motion Foundry, an animation, a motion graphic, or video production.
 ---
 
+## Choosing a route
+
+For a reference film read [the production guide](../../docs/performance.md) and build a private .mfperformance.json from the exact brief, local PNG hashes, cast, off-screen lines and individual shot directions. Use performance_status and the CLI performance preview. Honor local-only requests with --mode local. On capable hardware run --render only for an authorized local job. For paid media show the exact request, images, recipient, pricing link and charge count. Prefer --interactive in the user’s own terminal. Only run --send-and-pay with separate explicit approval of that exact preview. Never retry a paid request automatically, accept consent from a file or ask for secrets in chat. Use --audit to recheck a candidate. Report native resolution, scaling, any missing visual checks and whether the film is actually complete.
+
 ## Before a multi-shot or realistic film
 
 Use [local production](../../docs/local-production.md) from chat. Run `preflight_brief` with the exact AI-mode brief and world none. Include the authored scene when available. Inspect each shot, required cast, real archive bindings, speech, continuity and available engines before spending render time. Correct missed requirements in the shots array. Report blockers and choices in the user’s language. A technical settings match is insufficient to claim completion. Never present tests, props, stills, guides or a partial render as a finished film.

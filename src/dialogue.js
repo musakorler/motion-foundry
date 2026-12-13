@@ -1,5 +1,5 @@
 // Local Turkish guide speech and approximate visemes, on the cinema frame clock.
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {lstatSync,mkdtempSync,readFileSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
 import {delimiter,dirname,isAbsolute,join,resolve} from 'node:path';
 import {z} from 'zod';
@@ -159,11 +159,11 @@ function addLine(mix,mono,l,start){
   mix[j]+=left*s;mix[j+1]+=right*s;
  }
 }
-function header(bytes){
+function header(bytes,channels=2){
  const h=Buffer.alloc(44);
  h.write('RIFF');h.write('WAVEfmt ',8);h.write('data',36);
- h.writeUInt32LE(36+bytes,4);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(2,22);
- h.writeUInt32LE(rate,24);h.writeUInt32LE(rate*4,28);h.writeUInt16LE(4,32);h.writeUInt16LE(16,34);h.writeUInt32LE(bytes,40);
+ h.writeUInt32LE(36+bytes,4);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(channels,22);
+ h.writeUInt32LE(rate,24);h.writeUInt32LE(rate*2*channels,28);h.writeUInt16LE(2*channels,32);h.writeUInt16LE(16,34);h.writeUInt32LE(bytes,40);
  return h;
 }
 function saveMix(file,mix){
@@ -177,12 +177,12 @@ function saveMix(file,mix){
  return 20*Math.log10(peak*scale/32767);
 }
 
-async function render(ws,p,base){
+async function render(ws,p,base,cast){
  validate(p);
  const {ffmpeg}=tools();
  if(!ffmpeg)throw Error('Install FFmpeg before rendering dialogue.');
- const installed=p.lines.some(l=>l.voice)?await voices():[];
- for(const l of p.lines)if(l.voice&&!installed.some(v=>v.voice===l.voice))
+ const installed=!cast&&p.lines.some(l=>l.voice)?await voices():[];
+ for(const l of p.lines)if(!cast&&l.voice&&!installed.some(v=>v.voice===l.voice))
   throw Error('Turkish voice unavailable for '+l.actor+'. List local voices or supply a recorded WAV through the CLI.');
  let bytes=0;
  for(const name of [p.room,...p.lines.map(l=>l.wav)].filter(Boolean))bytes+=bounded(join(base,name),64*MiB);
@@ -202,30 +202,34 @@ async function render(ws,p,base){
   }
   for(const [index,l] of p.lines.entries()){
    const {actor,startFrame,endFrame}=l,start=startFrame*step,slot=(endFrame-startFrame)*step;
-   const engine=installed.find(v=>v.voice===l.voice)?.engine??'recorded';
+   const engine=cast&&l.voice?'piper':installed.find(v=>v.voice===l.voice)?.engine??'recorded';
    const [speed,tone]=presets[l.emotion??'neutral'];
-   const wpm=l.voice?(l.wpm??speed):undefined,pitch=l.voice?(l.pitch??tone):undefined;
-   const source=l.wav?join(base,l.wav):await synthesize(dir,l,engine,wpm);
+   const wpm=l.voice&&!cast?(l.wpm??speed):undefined,pitch=l.voice&&!cast?(l.pitch??tone):undefined;
+   const source=l.wav?join(base,l.wav):cast?await cast.synthesize(dir,l):await synthesize(dir,l,engine,wpm);
    const mono=await pcm(ffmpeg,source,1,120,pitch);
    if(l.voice)rmSync(source);
    if(mono.length>slot)throw Error('Line '+(index+1)+' exceeds its slot. Allow '+Math.ceil(mono.length/step)+' frames or shorten the take.');
-   const keys=keysFor(l,mono,step);
+   const guide=keysFor(l,mono,step);
+   const keys=cast?cast.capture(dir,l,mono,guide,step):guide;
    const track=tracks.get(actor)??new Array(frames);
    for(const key of keys)if(key)track[key.frame]=key;
    tracks.set(actor,track);
    addLine(mix,mono,l,start);
    takes.push({actor,startFrame,endFrame,startSample:start,endSample:start+mono.length,engine,voice:l.voice,
-    emotion:l.emotion,wpm,pitch,activeFrames:keys.filter(Boolean).length});
+    emotion:l.emotion,wpm,pitch,activeFrames:keys.filter(Boolean).length,
+    ...(cast?{visible:l.visible!==false,timing:l.phonemes?'supplied':'estimated',
+     textSha256:createHash('sha256').update(l.text,'utf8').digest('hex')}:{})});
   }
   const id=new Date().toISOString().replace(/[-:.]/g,'')+'-dialogue-'+p.id+'-'+randomUUID().slice(0,8);
   const dest=join(ws.exports,id),wav=join(dir,'dialogue.wav'),cues=join(dir,'cues.json');
   const peakDb=saveMix(wav,mix);
   saveJson(cues,{fps,frames,actors:Array.from(tracks,([actor,track])=>actorTrack(actor,track))});
-  const review='Guide audio and approximate Turkish mouth cues. Check pronunciation, timing and the actual rig by ear and eye.';
+  const review=cast?.review??'Guide audio and approximate Turkish mouth cues. Check pronunciation, timing and the actual rig by ear and eye.';
+  const extras=cast?{cast:await cast.finish(dir)}:{};
   saveJson(join(dir,'report.json'),{id,engine:'dialogue',fps,frames,rate,channels:2,samples:n,peakDb,room:!!p.room,
-   takes,review,wavHash:await checksum(wav),cuesHash:await checksum(cues)});
+   takes,review,...extras,wavHash:await checksum(wav),cuesHash:await checksum(cues)});
   renameSync(dir,dest);dir=undefined;
-  return {id,dir:dest,wav:join(dest,'dialogue.wav'),cues:join(dest,'cues.json'),report:join(dest,'report.json'),fps,frames,review};
+  return {id,dir:dest,wav:join(dest,'dialogue.wav'),cues:join(dest,'cues.json'),report:join(dest,'report.json'),fps,frames,review,...extras};
  }finally{try{if(dir)rmSync(dir,{recursive:true,force:true})}finally{release()}}
 }
 
@@ -237,6 +241,11 @@ export async function renderDialogueFile(ws,jsonPath){
  bounded(path,128*1024);
  return render(ws,fileSchema.parse(read(path)),dirname(path));
 }
+
+// Internal building blocks for the strict cast path. All providers use the same
+// bounded decoder, timeline checks, mix, render lock and atomic export.
+export {recorded as recordedLineSchema,filename as wavNameSchema,bounded as checkDialogueFile,
+ header as waveHeader,render as renderDialogueTracks,mouth as turkishVisemes};
 
 const trackSchema=z.strictObject({fps,frames:frame.min(1),actors:z.array(z.strictObject({id:slug,
  keys:z.array(z.strictObject({frame,viseme:z.enum(['sil',...Object.keys(shapes)]),weight:unit})).min(1).max(7200)

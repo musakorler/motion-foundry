@@ -2,14 +2,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
+import {crc32} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {workspace} from '../src/projects.js';
 import {tools,run} from '../src/runtime.js';
 import {generateOmni} from '../src/omni.js';
-import {models,checkAccess,generateClip} from '../src/providers.js';
+import {models,checkAccess,generateClip,validateClip} from '../src/providers.js';
 
-const [omni,wan]=models;
+const [omni,wan,seedance]=models;
 const fake='test:unusable-key';
 const request={model:wan.id,prompt:'A clockwork glider rises slowly.',duration:5,
  aspect:'9:16',resolution:'720p',references:[],consent:'SEND_AND_PAY'};
@@ -27,18 +28,23 @@ test('metadata serializes, and each explicit access check sends only a GET to th
  assert.deepEqual(wan.seconds,[5,10,15]);
  assert.deepEqual(omni.resolutions,['720p']);
  assert.deepEqual(wan.resolutions,['720p','1080p']);
+ assert.equal(seedance.id,'bytedance/seedance-2.0/reference-to-video');
+ assert.deepEqual(seedance.seconds,Array.from({length:12},(_,i)=>i+4));
+ assert.deepEqual(seedance.resolutions,['720p','1080p']);
+ assert.deepEqual([seedance.minRefs,seedance.maxRefs,seedance.maxRefBytes,seedance.maxTotalRefBytes],
+  [1,9,6*1024**2,16*1024**2]);
  for(const model of models){
   const isGoogle=model===omni,calls=[];
   const result=await checkAccess(model.id,fake,async(url,options)=>{
    calls.push({url,options});
-   return Response.json(isGoogle?{name:'models/'+omni.id}:{prices:[{endpoint_id:wan.id}]});
+   return Response.json(isGoogle?{name:'models/'+omni.id}:{prices:[{endpoint_id:model.id}]});
   });
   assert.equal(result.model,model.id);
   assert.equal(result.ok,true);
   assert.equal(calls.length,1);
   const [{url,options}]=calls;
   assert.equal(url,isGoogle?'https://generativelanguage.googleapis.com/v1beta/models/'+omni.id:
-   'https://api.fal.ai/v1/models/pricing?endpoint_id='+encodeURIComponent(wan.id));
+   'https://api.fal.ai/v1/models/pricing?endpoint_id='+encodeURIComponent(model.id));
   assert.deepEqual(options.headers,isGoogle?{'x-goog-api-key':fake}:{Authorization:'Key '+fake});
   assert.equal(options.method,'GET');
   assert.equal(options.redirect,'error');
@@ -167,4 +173,88 @@ test('Wan 1080p is explicit, checks both orientations and rejects incorrect dime
   await assert.rejects(generateClip(ws,{...hd,aspect:aspect==='16:9'?'9:16':'16:9'},undefined,fake,mock),/verification/);
   assert.deepEqual(readdirSync(ws.exports),exports);
  }
+});
+
+// A valid still with a private ancillary chunk, used to test exact decoded caps.
+function png(bytes,n=1){
+ const source=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAEklEQVR4AWKy7O78j4yZGNAAAAAA///0fyc4AAAABklEQVQDAOYwCTXmbO9wAAAAAElFTkSuQmCC','base64');
+ const chunk=Buffer.alloc(bytes-source.length,n);
+ chunk.writeUInt32BE(chunk.length-12);chunk.write('foOt',4);
+ chunk.writeUInt32BE(crc32(chunk.subarray(4,-4)),chunk.length-4);
+ return 'data:image/png;base64,'+Buffer.concat([source.subarray(0,33),chunk,source.subarray(33)]).toString('base64');
+}
+const MiB=1024**2;
+const draft={model:seedance.id,prompt:'@Image1 opens a window. Outside, a train passes.',
+ duration:10,resolution:'1080p',aspect:'16:9',references:[png(150)]};
+
+test('offline Seedance preflight keeps PNG and prompt limits per adapter and never grants payment consent',async t=>{
+ const ws=lab(t),large=png(6*MiB);
+ const plan=validateClip({...draft,references:[large,large,png(4*MiB)]});
+ assert.equal(plan.referenceBytes,16*MiB);
+ assert.equal(plan.generateAudio,true);
+ assert.equal(validateClip({...draft,references:Array(9).fill(draft.references[0])}).referenceHashes.length,9);
+ assert.throws(()=>validateClip({...draft,consent:'SEND_AND_PAY'}));
+ assert.throws(()=>validateClip({...draft,model:omni.id,resolution:'720p',references:[png(2*MiB+1)]}));
+ let calls=0;
+ const stop=async()=>{calls++;throw Error('Network should stay off')};
+ for(const change of [{consent:undefined},{references:[]},{duration:3},{duration:16},{resolution:'4k'},
+  {prompt:'x'.repeat(12001)},{prompt:'@Image0'},{prompt:'@Image2'},{prompt:'@image1'},
+  {references:Array(10).fill(draft.references[0])},{references:[png(6*MiB+1)]},
+  {references:[large,large,png(4*MiB+1)]},{references:['https://example.invalid/private.png']},
+  {references:[draft.references[0].slice(0,-4)]},{image_urls:[cdn]},{generate_audio:false},{model:wan.id}]){
+  await assert.rejects(generateClip(ws,{...draft,consent:'SEND_AND_PAY',...change},undefined,fake,stop));
+ }
+ assert.equal(calls,0);assert.deepEqual(readdirSync(ws.exports),[]);
+});
+
+test('Seedance accepts one ordered five-reference story with native audio and suppresses private payloads',async t=>{
+ const ws=lab(t),local=join(ws.state,'spoken.mp4');
+ await run(tools().ffmpeg,['-v','error','-nostdin','-f','lavfi','-i','color=c=red:s=1920x1080:r=24:d=10',
+  '-f','lavfi','-i','sine=frequency=420:sample_rate=48000:duration=10','-c:v','libx264','-preset','ultrafast',
+  '-pix_fmt','yuv420p','-threads','2','-c:a','aac',local]);
+ const media=readFileSync(local),methods=[];
+ const references=Array.from({length:5},(_,i)=>png(2*MiB+200000,i+1));
+ const prompt='@Image1 @Image2 @Image3 @Image4 @Image5. She says “Hoş geldin.” '+'abc '.repeat(1805);
+ const input={...draft,prompt,references},plan=validateClip(input);
+ const result=await generateClip(ws,{...input,consent:'SEND_AND_PAY'},undefined,fake,async(url,options)=>{
+  methods.push(options.method);
+  if(options.method==='POST'){
+   assert.equal(url,'https://fal.run/'+seedance.id);
+   assert.equal(options.headers.Authorization,'Key '+fake);
+   assert.equal(options.headers['X-Fal-Store-IO'],'0');
+   assert.equal(options.redirect,'error');
+   const sent=JSON.parse(options.body);
+   assert.deepEqual(sent,{prompt,image_urls:references,generate_audio:true,aspect_ratio:'16:9',duration:'10',
+    resolution:'1080p',codec:'H264'});
+   return Response.json({video:{url:cdn,file_size:media.length},seed:42});
+  }
+  assert.equal(url,cdn);assert.equal(options.headers,undefined);
+  assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  return new Response(media);
+ });
+ assert.deepEqual(methods,['POST','GET']);
+ assert.equal(result.qa.frames,240);assert.equal(result.qa.sound,true);
+ const text=readFileSync(join(ws.exports,result.id,'report.json'),'utf8'),report=JSON.parse(text);
+ assert.equal(report.model,seedance.id);assert.equal(report.generateAudio,true);
+ assert.equal(report.creativeApproval,'pending');assert.equal(report.lipSyncVerified,false);
+ assert.equal(report.promptHash,plan.promptHash);assert.deepEqual(report.referenceHashes,plan.referenceHashes);
+ assert.equal(new Set(plan.referenceHashes).size,5);
+ for(const secret of [fake,cdn,prompt,references[0].slice(0,64)])assert.ok(!text.includes(secret));
+});
+
+test('Seedance rejects missing or silent audio and never automatically submits a second generation',async t=>{
+ const ws=lab(t),local=join(ws.state,'silent.mp4');
+ for(const silent of [false,true]){
+  await run(tools().ffmpeg,['-v','error','-y','-nostdin','-f','lavfi','-i','color=c=blue:s=1280x720:r=24:d=4',
+   ...(silent?['-f','lavfi','-i','anullsrc=r=48000','-t','4','-c:a','aac']:[]),
+   '-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-threads','2',local]);
+  const methods=[];
+  await assert.rejects(generateClip(ws,{...draft,duration:4,resolution:'720p',consent:'SEND_AND_PAY'},undefined,fake,
+   async(url,options)=>{
+    methods.push(options.method);
+    return options.method==='POST'?Response.json({video:{url:cdn}}):new Response(readFileSync(local));
+   }),/verification/);
+  assert.deepEqual(methods,['POST','GET']);
+ }
+ assert.deepEqual(readdirSync(ws.exports),[]);
 });

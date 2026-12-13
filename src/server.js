@@ -2,6 +2,8 @@ import {compareStories,library,saveStory,readStory,importStory,renderStory} from
 import {getWorld,createWorld} from './worlds.js';
 import {renderCad} from './cad.js';
 import {models,checkAccess,generateClip} from './providers.js';
+import {localModels,generateLocal,localClipSchema} from './local-video.js';
+import {needsPerformance} from '../studio/wan-route.js';
 import {assemble} from './assembly.js';
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
@@ -74,7 +76,7 @@ export async function serve(ws,port=4318,providerKey){
  allowed.set('/cad',['cad.html','text/html']);
  allowed.set('/cad.js',['cad.js','text/javascript']);
  allowed.set('/cad.css',['cad.css','text/css']);
- for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css','board.js','board.css','production.js']){
+ for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css','board.js','board.css','production.js','wan-route.js']){
   const type={html:'text/html',css:'text/css',js:'text/javascript'}[name.split('.')[1]];
   allowed.set(name.endsWith('.html')?'/'+name.slice(0,-5):'/'+name,[name,type]);
  }
@@ -133,7 +135,7 @@ export async function serve(ws,port=4318,providerKey){
     };
     if(path==='/api/edit-film'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress));
     if(!req.headers['content-type']?.startsWith('application/json'))return json({error:'JSON required'},415);
-    const limit=path==='/api/brief'?256*1024:path==='/api/generate'?17*1024*1024:path==='/api/world'||path==='/api/import-story'?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
+    const limit=path==='/api/brief'?256*1024:['/api/generate','/api/world','/api/import-story'].includes(path)?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
     const parts=[];let bytes=0;
     for await(const part of req){
      bytes+=part.length;
@@ -144,6 +146,21 @@ export async function serve(ws,port=4318,providerKey){
     try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
     catch{return json({error:'Invalid JSON'},400)}
     if(path==='/api/brief')return json(await checkedPlan(ws,data));
+    if(path==='/api/local-models'||path==='/api/local-clip'){
+     if(req.headers['x-motion-key']!==undefined)return json({error:'Do not send a provider key to local tools.'},400);
+     if(path==='/api/local-models')return json(await localModels(ws));
+     if(data?.consent!=='RUN_LOCAL_COMFY')return json({error:'Confirm local generation first.'},403);
+     const parsed=localClipSchema.safeParse(data);
+     if(!parsed.success||needsPerformance(parsed.data.prompt))
+      return json({error:'Local Wan needs a silent text-only shot without actors or references, up to 5 s and 1200 characters.'},400);
+     if(busy)return json({error:'An export is running'},409);
+     busy=true;
+     try{
+      // generateLocal rechecks eligibility and already owns the filesystem render lock.
+      const {id,qa}=await generateLocal(ws,parsed.data,progress);
+      return json({id,qa,url:'/exports/'+id+'/movie.mp4'});
+     }finally{busy=false;stage=''}
+    }
     if(path==='/api/convert'){
      if(typeof data.id!=='string'||!take.test(data.id)||!['mp4','mov','webm'].includes(data.format))throw Error('Invalid export ID or format');
      const item=deliveries(ws).find(d=>d.id===data.id);

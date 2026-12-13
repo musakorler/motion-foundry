@@ -1,6 +1,6 @@
 # Motion Foundry’yi sohbetten kullanın
 
-[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.0.0) · [Gizlilik](legal/privacy.tr.md)
+[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.1.0) · [Gizlilik](legal/privacy.tr.md)
 
 Kendi bilgisayarınızda oturum açtığınız **Codex** veya **Claude Code** içinde çalışın. Bu yöntem yerel komut çalıştırma ve kullanıcı düzeyinde araç ekleme izni gerektirir. ChatGPT’nin sıradan web sohbeti yerel Codex ayarlarınızı okumaz. İş hesabınızda araçları yöneticiniz sınırlayabilir.
 
@@ -13,13 +13,13 @@ Kullandığınız aracın altındaki **tek satırı** sohbete yapıştırın. İ
 ### Codex
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.0.0/mf.tgz codex
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.1.0/mf.tgz codex
 ```
 
 ### Claude Code
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.0.0/mf.tgz claude
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.1.0/mf.tgz claude
 ```
 
 Bu sürümün kaynak kodu GitHub paketinden kalıcı klasöre kopyalanır. Temel kurulum Three.js, HyperFrames, FFmpeg ve FFprobe içerir. Yerel testler yapılır ve MCP üzerinden üç saniyelik bir Kepler videosu üretilir. Kurulum, seçtiğiniz asistana bir kişisel beceri ve yerel araç kaydı ekler. Ücretli üretim veya yayın başlatmaz. Başka bir bilgisayarda ayrıca kurmalısınız.
@@ -30,7 +30,9 @@ Git ile indirdiğiniz mevcut bir kopyayı kullanmak için o klasörde `npm run a
 
 [Çekim kontrolü ve yerel model kılavuzunu açın](local-production.md). Kurulu asistan, metni çekimlere ayırır ve eksikleri listeler. Hazır GLB karaktere hareket verebilir, Türkçe sesle ağız şekillerini eşleyebilir ve desteklenen Mac modellerinde görüntüyü inceleyebilirsiniz. Her kareyi insan gözüyle kontrol edin. Yerel video modeli ayrıca kurulur. Bu sekiz yeni araç tek dosyalık tarayıcı sürümünde bulunmaz.
 
-### 0.7.0 veya 0.8.0 sürümünden güncelleme
+[Otomatik motor seçimi ve oyunculu film rehberi](performance.md)
+
+### 0.7.0, 0.8.0 veya 1.0.0 sürümünden güncelleme
 
 Devam eden üretimleri bitirin. Kişisel dosyalarınızı yedekleyin. Resmî GitHub paketinden kurduysanız yukarıdaki kendi kurulum komutunuzun sonuna `--upgrade` ekleyin. Kod ve beceri değiştirilmediyse yükleyici yeni sürümü ayrı bir klasörde hazırlar. Önceki kodu komşu bir yedek klasörüne taşır. Projeler ve çıktılar yerinde kalır. Her iki asistanı kullanıyorsanız her biri için komutu bir kez çalıştırın. Sonra yeni sohbet açın.
 

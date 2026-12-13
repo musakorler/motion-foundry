@@ -9,25 +9,30 @@ import {tools,run} from './runtime.js';
 
 const google='https://generativelanguage.googleapis.com/v1beta';
 const omni='gemini-omni-1.2-flash',wan='wan/v2.6/text-to-video';
+const seedance='bytedance/seedance-2.0/reference-to-video';
+const MiB=1024**2, mediaLimit=32*MiB, jsonLimit=48*MiB;
 export const models=[
  {id:omni,label:'Gemini Omni 1.2 Flash',provider:'Google',env:'MOTION_GEMINI_KEY',
-  seconds:Array.from({length:13},(_,i)=>3+i),resolutions:['720p'],maxRefs:6,maxPrompt:5000,
+  seconds:Array.from({length:13},(_,i)=>3+i),resolutions:['720p'],minRefs:0,maxRefs:6,maxRefBytes:2*MiB,maxTotalRefBytes:12*MiB,maxPrompt:5000,
   terms:'https://aistudio.google.com/docs/terms',pricing:'https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash'},
  {id:wan,label:'Wan 2.6',provider:'fal',env:'MOTION_FAL_KEY',
-  seconds:[5,10,15],resolutions:['720p','1080p'],maxRefs:0,maxPrompt:1500,
-  terms:'https://fal.ai/legal/terms-of-service',pricing:'https://fal.ai/models/wan/v2.6/text-to-video'}
+  seconds:[5,10,15],resolutions:['720p','1080p'],minRefs:0,maxRefs:0,maxRefBytes:0,maxTotalRefBytes:0,maxPrompt:1500,
+  terms:'https://fal.ai/legal/terms-of-service',pricing:'https://fal.ai/models/wan/v2.6/text-to-video'},
+ {id:seedance,label:'Seedance 2.0 · Reference to Video',provider:'fal',env:'MOTION_FAL_KEY',
+  seconds:Array.from({length:12},(_,i)=>4+i),resolutions:['720p','1080p'],
+  minRefs:1,maxRefs:9,maxRefBytes:6*MiB,maxTotalRefBytes:16*MiB,maxPrompt:12000,generateAudio:true,
+  terms:'https://fal.ai/legal/terms-of-service',pricing:'https://fal.ai/models/'+seedance}
 ];
-const MiB=1024**2, referenceLimit=2*MiB, mediaLimit=32*MiB, jsonLimit=48*MiB;
 const prefix='data:image/png;base64,';
-const schema=z.strictObject({
- model:z.enum([omni,wan]),
- prompt:z.string().min(1).max(5000).refine(s=>s.trim().length>0),
+const clipSchema=z.strictObject({
+ model:z.enum([omni,wan,seedance]),
+ prompt:z.string().min(1).max(12000).refine(s=>s.trim().length>0),
  aspect:z.enum(['16:9','9:16']),
  duration:z.int().min(3).max(15),
  resolution:z.enum(['720p','1080p']),
- references:z.array(z.string().startsWith(prefix).max(prefix.length+4*Math.ceil(referenceLimit/3))).max(6),
- consent:z.literal('SEND_AND_PAY')
+ references:z.array(z.string().startsWith(prefix).max(prefix.length+4*Math.ceil(6*MiB/3))).max(9)
 });
+const paidSchema=clipSchema.extend({consent:z.literal('SEND_AND_PAY')});
 function settings(id,providerKey){
  const model=models.find(m=>m.id===id);
  if(!model)throw Error('Choose a supported video model.');
@@ -46,9 +51,9 @@ function decode(data,limit){
  if(bytes.length>limit||bytes.toString('base64')!==data)throw Error('Invalid media encoding.');
  return bytes;
 }
-function image(uri){
- const data=uri.slice(prefix.length),b=decode(data,referenceLimit);
- const invalid=()=>{throw Error('Use a valid still PNG up to 2 MiB and 16 megapixels.')};
+function image(uri,limit){
+ const data=uri.slice(prefix.length),b=decode(data,limit);
+ const invalid=()=>{throw Error('Use a valid still PNG up to '+limit/MiB+' MiB and 16 megapixels.')};
  if(b.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')invalid();
  let pixels=0;
  for(let i=8;i+12<=b.length;){
@@ -62,7 +67,7 @@ function image(uri){
   if(tag==='IDAT')pixels+=len;
   if(tag==='IEND'){
    if(len||!pixels||end+4!==b.length)invalid();
-   return {part:{type:'image',mime_type:'image/png',data},hash:hash(b)};
+   return {part:{type:'image',mime_type:'image/png',data},bytes:b.length,hash:hash(b)};
   }
   i=end+4;
  }
@@ -87,14 +92,14 @@ async function readLimited(response,limit){
 export async function checkAccess(modelId,key,fetchImpl=globalThis.fetch){
  const {model,headers}=settings(modelId,key);
  const url=model.id===omni?google+'/models/'+omni:
-  'https://api.fal.ai/v1/models/pricing?endpoint_id='+encodeURIComponent(wan);
+  'https://api.fal.ai/v1/models/pricing?endpoint_id='+encodeURIComponent(model.id);
  let response;
  try{
   response=await fetchImpl(url,{method:'GET',headers,redirect:'error',signal:AbortSignal.timeout(15000)});
   if(!response.ok){await response.body?.cancel();throw Error()}
   const info=JSON.parse((await readLimited(response,MiB)).toString('utf8'));
   const match=model.id===omni?info?.name==='models/'+omni:
-   Array.isArray(info?.prices)&&info.prices.some(p=>p?.endpoint_id===wan);
+   Array.isArray(info?.prices)&&info.prices.some(p=>p?.endpoint_id===model.id);
   if(!match)throw Error();
  }catch{
   const status=response?.status;
@@ -108,6 +113,8 @@ function payload(request,refs){
  const {model,prompt,aspect,duration,resolution}=request;
  if(model===omni)return {model,store:false,input:[...refs.map(r=>r.part),{type:'text',text:prompt}],
   response_format:{type:'video',duration:duration+'s',aspect_ratio:aspect,resolution}};
+ if(model===seedance)return {prompt,aspect_ratio:aspect,duration:String(duration),resolution,
+  image_urls:request.references,generate_audio:true,codec:'H264'};
  return {prompt,aspect_ratio:aspect,duration:String(duration),resolution,
   enable_prompt_expansion:false,multi_shots:false,enable_safety_checker:true};
 }
@@ -134,12 +141,12 @@ async function falVideo(result,signal,fetchImpl,limit){
 
 async function post(request,refs,headers,fetchImpl){
  const isGoogle=request.model===omni;
- const endpoint=isGoogle?google+'/interactions':'https://fal.run/'+wan;
+ const endpoint=isGoogle?google+'/interactions':'https://fal.run/'+request.model;
  if(!isGoogle){
   headers['X-Fal-Store-IO']='0';
   headers['X-Fal-Object-Lifecycle-Preference']=JSON.stringify({expiration_duration_seconds:3600});
  }
- const signal=AbortSignal.timeout(300000);
+ const signal=AbortSignal.timeout(request.model===seedance?900000:300000);
  let response;
  try{
   response=await fetchImpl(endpoint,{method:'POST',redirect:'error',signal,
@@ -157,7 +164,7 @@ async function post(request,refs,headers,fetchImpl){
  }catch{throw Error('No complete video was received. Check provider activity before retrying.')}
 }
 
-async function inspect(file,ffprobe,request){
+async function inspect(file,ffprobe,request,ffmpeg){
  // Force the MP4 demuxer and forbid external references. Count decoded video
  // frames to reject a stream header without a playable timeline.
  const env={...process.env};
@@ -165,7 +172,7 @@ async function inspect(file,ffprobe,request){
  delete env.MOTION_FAL_KEY;
  const {stdout,stderr}=await run(ffprobe,['-v','error','-protocol_whitelist','file','-f','mov',
   '-enable_drefs','0','-use_absolute_path','0','-count_frames','-show_entries',
-  'stream=codec_type,codec_name,width,height,duration,nb_read_frames,avg_frame_rate:format=duration',
+  'stream=codec_type,codec_name,width,height,duration,nb_read_frames,avg_frame_rate,start_time:format=duration',
   '-of','json','-i',file],{env,timeout:45000,maxBuffer:1*MiB,windowsHide:true});
  if(stderr.trim())throw Error();
  const {streams,format}=JSON.parse(stdout);
@@ -179,22 +186,63 @@ async function inspect(file,ffprobe,request){
     ||!(fps>=1&&fps<=120)||!Number.isSafeInteger(frames)||frames<2
     ||!Number.isFinite(duration)||Math.abs(duration-request.duration)>.25
     ||Math.abs(frames-fps*duration)>2)throw Error();
- return {width:w,height:h,duration,frames,fps,codec:v.codec_name,sound:streams.some(s=>s.codec_type==='audio')};
+ const audio=streams.filter(s=>s.codec_type==='audio');
+ if(request.model===seedance){
+  // A stream label alone cannot establish whether an audible track was returned.
+  if(audio.length!==1||!(+audio[0].nb_read_frames>0&&Math.abs(+audio[0].duration-duration)<.25&&
+     Math.abs(+audio[0].start_time-Number(v.start_time))<.1))throw Error();
+  const measured=await run(ffmpeg,['-nostdin','-hide_banner','-xerror','-protocol_whitelist','file','-f','mov',
+   '-enable_drefs','0','-use_absolute_path','0','-i',file,'-map','0:a:0','-vn','-af','volumedetect','-f','null','-'],
+   {env,timeout:45000,maxBuffer:MiB,windowsHide:true});
+  if(!(Number(measured.stderr.match(/mean_volume: ([-.0-9]+) dB/)?.[1])>-60))throw Error();
+ }
+ return {width:w,height:h,duration,frames,fps,codec:v.codec_name,sound:audio.length>0};
 }
 
-export async function generateClip(ws,input,onStage=()=>{},key,fetchImpl=globalThis.fetch){
- const parsed=schema.safeParse(input);
- if(!parsed.success)throw Error('Review the prompt, PNG references, video settings and explicit paid request consent.');
- const request=parsed.data;
- const {model,headers}=settings(request.model,key);
+function prepare(request){
+ const model=models.find(m=>m.id===request.model);
  if(!model.resolutions.includes(request.resolution))throw Error('Choose a supported source resolution. No request was sent.');
  if(request.prompt.length>model.maxPrompt)throw Error('Shorten this shot to '+model.maxPrompt+' characters. No request was sent.');
  if(!model.seconds.includes(request.duration))throw Error('Choose a supported shot duration. No request was sent.');
- if(request.references.length>model.maxRefs)throw Error('Remove image references or choose Gemini Omni. No request was sent.');
- const refs=request.references.map(image);
- const ffprobe=tools().ffprobe;
- if(!ffprobe)throw Error('FFprobe is required. No paid request was sent.');
- const tag=model.id===omni?'omni':'wan';
+ const count=request.references.length;
+ if(count<model.minRefs||count>model.maxRefs)
+  throw Error('Choose '+model.minRefs+'–'+model.maxRefs+' still PNG references for '+model.label+'. No request was sent.');
+ if(model.id===seedance){
+  for(const match of request.prompt.matchAll(/@Image([0-9]+)/gi)){
+   const index=Number(match[1]);
+   if(index<1||index>count||match[0]!=='@Image'+index)
+    throw Error('Check @Image1 through @Image'+count+' against the selected order. No request was sent.');
+  }
+ }
+ let referenceBytes=0;
+ const refs=request.references.map(uri=>{
+  const ref=image(uri,model.maxRefBytes);
+  referenceBytes+=ref.bytes;
+  if(referenceBytes>model.maxTotalRefBytes)throw Error('Reduce total PNG size to '+model.maxTotalRefBytes/MiB+' MiB. No request was sent.');
+  return ref;
+ });
+ return {model,refs,referenceBytes};
+}
+
+// Offline inspection never accepts paid consent, reads a key or touches the network.
+export function validateClip(input){
+ const parsed=clipSchema.safeParse(input);
+ if(!parsed.success)throw Error('Review the local clip draft, PNG references and video settings.');
+ const {model,refs,referenceBytes}=prepare(parsed.data);
+ const {duration,resolution,aspect,prompt}=parsed.data;
+ return {model:model.id,duration,resolution,aspect,promptHash:hash(prompt),
+  referenceHashes:refs.map(r=>r.hash),referenceBytes,generateAudio:model.generateAudio??null};
+}
+
+export async function generateClip(ws,input,onStage=()=>{},key,fetchImpl=globalThis.fetch){
+ const parsed=paidSchema.safeParse(input);
+ if(!parsed.success)throw Error('Review the prompt, PNG references, video settings and explicit paid request consent.');
+ const request=parsed.data;
+ const {model,refs}=prepare(request);
+ const {headers}=settings(request.model,key);
+ const {ffprobe,ffmpeg}=tools();
+ if(!ffprobe||(model.generateAudio&&!ffmpeg))throw Error('Install the required FFmpeg and FFprobe tools. No paid request was sent.');
+ const tag=model.id===omni?'omni':model.id===seedance?'seedance':'wan';
  let dir;
  try{
   const stat=statfsSync(ws.exports);
@@ -211,8 +259,9 @@ export async function generateClip(ws,input,onStage=()=>{},key,fetchImpl=globalT
   try{
    if(bytes.toString('ascii',4,8)!=='ftyp')throw Error();
    writeFileSync(file,bytes,{mode:0o600,flag:'wx'});
-   qa={...await inspect(file,ffprobe,request),hash:hash(bytes),bytes:bytes.length};
-   const report={id,model:model.id,passed:true,synthetic:true,promptHash:hash(request.prompt),referenceHashes:refs.map(r=>r.hash),qa};
+   qa={...await inspect(file,ffprobe,request,ffmpeg),hash:hash(bytes),bytes:bytes.length};
+   const report={id,model:model.id,passed:true,synthetic:true,promptHash:hash(request.prompt),referenceHashes:refs.map(r=>r.hash),qa,
+    ...(model.generateAudio?{generateAudio:true,creativeApproval:'pending',lipSyncVerified:false,humanReviewRequired:true}:{})};
    writeFileSync(join(dir,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});
    renameSync(dir,join(ws.exports,id));dir=null;
   }catch{throw Error('Local video verification or saving failed. Check provider activity before another paid request.')}

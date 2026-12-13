@@ -71,6 +71,19 @@ test('Edited code, added files, unrecognized releases and custom skills are neve
  assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
  assert.equal(read(file),'my skill');
 });
+test('An authentic 1.0.0 marker cannot authorize a different source tree',t=>{
+ const {root,source,file,dir}=lab(t);
+ writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({
+  commit:'5dc5df103d851e4a58c4da677602ca31941d2f64',
+  digest:'1a17fb23b68a18a4a208ca1877541aba5f90e69d3fe1437ba6f26e6624213bea'
+ }));
+ assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('must verify installed bytes first')),/Unknown or modified/);
+ assert.equal(read(join(root,'projects','data')),'projects');
+ const edited=skillText(root,'1.0.0').replace('preflight_brief','custom_preflight');
+ writeFileSync(file,edited);
+ assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
+ assert.equal(read(file),edited);
+});
 test('Setup failure, source changes during setup and a busy renderer leave live code untouched',t=>{
  const {root,upgrade}=lab(t);
  assert.throws(()=>upgrade(()=>{throw Error('no disk space')}),/no disk space/);
@@ -107,13 +120,14 @@ test('A linked project directory or skill cannot redirect an upgrade', {skip:pro
  assert.equal(read(join(tmp,'personal')),skillText(root,true));
 });
 
-// Pin the normalized templates to the archived 0.8 installer. A changed
+// Pin the normalized templates to their archived installers. A changed
 // phrase in a shared paragraph must never strand an existing managed install.
 test('Generated legacy skills match released text and require an explicit upgrade',t=>{
  const {dir,root,file}=lab(t);
  for(const [version,expected] of [
   [true,'11ad5533fbf3d8c8aa731dfc3110bba8996300540706698f0cbe8247b299899e'],
-  ['0.8.0','ec39f800553965cf64b299d8e2e7f9d7213c92de7221d7040d5b716d6800b5c3']
+  ['0.8.0','ec39f800553965cf64b299d8e2e7f9d7213c92de7221d7040d5b716d6800b5c3'],
+  ['1.0.0','0e88a723c308ac4642642028bd64c7f60fc52ce719a2191a513079fdf9f04879']
  ]){
   const template=skillText('mf-root',version).replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
   assert.equal(createHash('sha256').update(template).digest('hex'),expected);
@@ -124,7 +138,12 @@ test('Generated legacy skills match released text and require an explicit upgrad
   assert.equal(installSkill(dir,root,true),'updated');
   const current=read(file);
   for(const tool of ['preflight_brief','local_models','inspect_rig','dialogue_voices','render_dialogue',
-   'cinema_check','review_vision','generate_local_clip'])assert.ok(current.includes(tool),tool);
+   'cinema_check','review_vision','generate_local_clip','performance_status','voice_cast_status',
+   'render_voice_cast','performance.md','voice-cast','lip-model'])assert.ok(current.includes(tool),tool);
+  assert.match(current,/performance project\.json --render only when the user explicitly requests local rendering/);
+  for(const safeguard of ['--mode local','--interactive','user’s own terminal','--send-and-pay TOKEN',
+   'explicit user approval for that exact paid preview','Never retry a paid request automatically','Never ask for, display, or paste an API key'])
+   assert.ok(current.includes(safeguard),safeguard);
   assert.match(current,/explicitly requested local generation/);
   assert.equal(installSkill(dir,root,true),'existing');
   writeFileSync(file,old+'custom');

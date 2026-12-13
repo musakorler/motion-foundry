@@ -60,7 +60,7 @@ function sync(){
  count();$('ai-options').hidden=$('importBox').hidden=mode!=='ai';
  for(const id of ['resolution','fps'])$(id).options[0].text=t('Otomatik','Auto');
  for(const id of ['story','film','ai'])$(id).setAttribute('aria-pressed',String(id===mode));
- $('local').textContent=mode==='ai'?t('İSTEĞE BAĞLI BULUT ÜRETİMİ','OPTIONAL CLOUD GENERATION'):t('YEREL STÜDYO','LOCAL STUDIO');
+ $('local').textContent=mode==='ai'?t('YEREL VE BULUT ÜRETİMİ','LOCAL AND CLOUD GENERATION'):t('YEREL STÜDYO','LOCAL STUDIO');
  $('cast').hidden=mode==='film';$('fields').classList.toggle('simple',mode==='film');
  $('format').disabled=mode==='ai';if(mode==='ai')$('format').value='mp4';
  $('duration').max=mode==='film'?600:120;
@@ -78,7 +78,7 @@ function sync(){
  if(mode==='story')for(const r of lib.stories)$('world').add(new Option('↳ '+r.title+' · '+r.revision.slice(0,5),'ref-'+r.revision));
  if([...$('world').options].some(o=>o.value===world))$('world').value=world;
  $('details').textContent=mode==='film'?t('Sonraki adımda video dosyanızı seçin. Kesme, hız, renk, başlık ve kaynak sesi ayarlanabilir.','Select your file next. Adjust the cut, speed, color, title and original audio.'):
-  mode==='ai'?t('3–120 sn · Yerel plan ücretsiz. İsteğe bağlı ücretli üretim. 4K teslim için yerelde büyütme.','3–120 s · Free local planning. Optional paid generation. Local upscale for 4K delivery.'):
+  mode==='ai'?t('3–120 sn · Uygun cihazlarda sessiz klipler yerelde üretilir. Ücretli bulut için ayrıca onay gerekir. 4K teslim yerelde büyütülür.','3–120 s · Silent local shots on supported devices. Paid cloud work requires separate approval. Local upscale for 4K delivery.'):
   t('Yerel kurgu. Hazır kaynaklara yön, yakınlaşma, süre ve tırnak içindeki başlığı uygular. Yeni nesne çizmez.','Local editing applies direction, zoom, timing and a quoted title to existing sources. It cannot draw new subjects.');
  $('direct').href=mode==='film'?'/film':'/stories?new=world';
  $('direct').textContent=mode==='film'?t('Doğrudan video seç ↗','Choose a video ↗'):t('Kendi evrenimi oluştur ↗','Create my world ↗');
@@ -132,7 +132,7 @@ function help(){
  t('Örnek görseline bas. Kepler karakter animasyonunu, Yellowstone gerçek doğa çekimlerini açar.','Click a sample to open the Kepler animation or Yellowstone wildlife footage.'),
  t('Yeni bir bölüm için Sahne kur alanına bir yön, süre ve tırnak içinde başlık yaz. Önceki bölümünü seç. Planı göster ile kullanılan kaynakları doğrula.','In Direct a scene, select a saved episode. Type a direction, duration and quoted title. Preview the plan to verify its sources.'),
  t('Zaman çizelgesinde düzenle, oynat ve Üret ile kaydet. Çıktılar bölümünden videonu indir.','Edit and play the timeline. Export, then download in Exports.'),
- t('Kendi videonu kesmek için Video düzenle ile bir dosya seç. Yeni görüntü üretimi isteğe bağlı ve ücretlidir.','To trim your own footage use Edit a video. New AI footage requires a separate paid service.')])list.append(make('li',s));
+ t('Kendi videonu kesmek için Video düzenle ile bir dosya seç. Yapay zekâ bölümünde yerel Wan modelini, ücretli bulutu veya arşivdeki MP4 dosyalarını seçebilirsin.','To trim your own footage use Edit a video. Generate with AI offers local Wan, paid cloud models or MP4s from Exports.')])list.append(make('li',s));
  body.append(list,link(t('Hızlı başlangıç ↗','Getting started ↗'),docs+(tr?'first.tr.md':'first.md')),link(t('Video düzenleme ↗','Edit film ↗'),docs+(tr?'film.tr.md':'film.md')),link(t('Devamlılık ↗','Continuity ↗'),docs+(tr?'stories.tr.md':'stories.md')));
 }
 function download(r){
