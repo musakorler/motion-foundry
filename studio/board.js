@@ -28,12 +28,14 @@ export function board(host,p,t,world=null){
  root.append(rail,list);host.append(root);
  const rows=p.scenes.map(shot=>{
   const card=node('article','','mf-shot'),num=String(shot.index).padStart(2,'0');
-  const jump=node('button',num+' · '+shot.start+'–'+shot.end+'s');
+  const time=s=>String(+s.toFixed(4));
+  const range=time(shot.start)+'–'+time(shot.end);
+  const jump=node('button',num+' · '+range+'s');
   jump.style.flexGrow=String(shot.duration);jump.title=shot.title;
   jump.onclick=()=>{card.scrollIntoView({block:'start'});card.focus({preventScroll:true})};
   rail.append(jump);
   card.tabIndex=-1;
-  card.append(node('div',num+'    /    '+shot.start+'–'+shot.end+' s    ·    '+shot.duration*p.fps+t(' kare',' frames'),'mf-time'),node('h3',shot.title));
+  card.append(node('div',num+'    /    '+range+' s    ·    '+Math.round(shot.duration*p.fps)+t(' kare',' frames'),'mf-time'),node('h3',shot.title));
   if(shot.description!==shot.title)card.append(node('p',shot.description,'mf-description'));
   const notes=node('dl');
   for(const [label,key] of [[t('Kamera','Camera'),'camera'],[t('Işık','Light'),'light'],['VFX','vfx'],[t('Ses','Sound'),'sound'],[t('Devamlılık','Continuity'),'continuity']]){

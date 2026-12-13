@@ -20,7 +20,7 @@ export function compareBrief(ws,input,original){
   const actual=film.shots[i];
   if(actual&&shot.end!==actual.end)issues.push({shot:i+1,field:'end',expected:shot.end,actual:actual.end});
   if(shot.lensMm&&actual&&actual.lens!==shot.lensMm)issues.push({shot:i+1,field:'lens',expected:shot.lensMm,actual:actual.lens});
-  return {index:i+1,first:shot.start*plan.fps,last:shot.end*plan.fps-1,subject:actual?.subject,goal:actual?.goal,
+  return {index:i+1,first:shot.firstFrame,last:shot.endFrameExclusive-1,subject:actual?.subject,goal:actual?.goal,
    camera:shot.camera,sound:shot.sound,vfx:shot.vfx,continuity:shot.continuity};
  });
  return {...facts,settingsMatch:!issues.length,issues,review,productionNotes:plan.productionNotes,warnings:plan.warnings};

@@ -48,7 +48,15 @@ node src/cli.js voice-cast "/proje/ses.json"
 node src/cli.js performance "/proje/film.mfperformance.json" --mode local --dialogue ID --render
 ```
 
+### Çekim sınırları ve siyah kapanış
+
+24 fps örneğinde 1,25–2,75 saniye arasındaki çekim 30. kareden başlar ve 66. kareden hemen önce biter. Kare numaraları sıfırdan başlar. Repliğin ve ses dosyasının süresini bu aralığa göre ayarlayın. Modelin çalıştığı kare hızı ve sağlayıcının ücretlendirdiği süre farklı olabilir.
+
+Son çekime açıkça “Son karede siyaha kes” yazarsanız oyunculu film denetimi tek bir siyah son kare bekler. Denetim kare eklemez. Diğer boş kareler hata sayılır. Konuşmalı bir çekimde dudak senkronu için kesmeden önceki hareketli görüntüyü kullanın. Son karenin sesini ayrıca dinleyin.
+
 ## Performance projects
+
+A 1.25–2.75 second shot at 24 fps spans frames 30 through 65 inclusive. Use the planned frame interval for speech and editing even when generation requires additional time. In the performance workflow, an explicit instruction to cut to black on the final frame requires one verified black frame at the very end. This check does not insert the cut or certify silence.
 
 The chat skill can build this private file from the original AI brief, cleared images and shot list. Supply real SHA-256 values for each PNG using `shasum -a 256 actor.png` or the equivalent. File names refer to regular files next to this manifest. Use at most 9 PNGs of 6 MiB each, 16 MiB total for cloud. A numbered reference is one-based. A line's first frame is zero-based, with an exclusive end. All shots use the frame rate of the brief.
 

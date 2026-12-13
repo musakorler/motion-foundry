@@ -49,22 +49,22 @@ function input(path,suffix,max){
 
 async function material(video,voice,t){
  const {ffmpeg,ffprobe}=t;
- const {v,duration,fps}=await probe(ffprobe,video).catch(()=>{throw Error('Use one SDR MP4 video stream.')});
- const {width,height}=v;
- if(![16,24,25,30,60].includes(fps)||!Number.isInteger(duration)||duration<1||duration>15||
+ const {v,duration:seconds,fps}=await probe(ffprobe,video).catch(()=>{throw Error('Use one SDR MP4 video stream.')});
+ const {width,height}=v,frames=Math.round(seconds*fps),duration=frames/fps;
+ if(![16,24,25,30,60].includes(fps)||Math.abs(seconds-duration)>1e-6||duration<1||duration>15||
    width%2||height%2||Math.min(width,height)<256||Math.max(width,height)>1920||width*height>1920*1080)
-  throw Error('Choose a 1–15 whole second shot with even 256–1920 px edges, up to 1080p, at 16/24/25/30/60 fps.');
+  throw Error('Choose a 1–15 second frame-aligned shot with even 256–1920 px edges, up to 1080p, at 16/24/25/30/60 fps.');
  const [shot]=await reviewShots(video,[duration],t);
  if(shot.flatFrames||shot.meanChange<.15||shot.lowMotionSeconds>=duration-.1)
   throw Error('Use a moving performance without blank frames. A still or held shot cannot be lip synced.');
  const {stdout:raw}=await run(ffmpeg,[...args,...wav,'-i',voice,'-map','0:a:0','-t',String(duration+.25),
   '-ar','48000','-ac','1','-f','s16le','pipe:1'],{...opts,maxBuffer:2*MiB,encoding:'buffer'})
   .catch(()=>{throw Error('Cannot decode dialogue WAV.')});
- if(raw.length!==duration*48000*2)throw Error('Match the dry WAV to the full shot duration, including pauses.');
+ if(raw.length!==frames*(48000/fps)*2)throw Error('Match the dry WAV to the full shot duration, including pauses.');
  let energy=0;
  for(let i=0;i<raw.length;i+=2)energy+=raw.readInt16LE(i)**2;
  if(Math.sqrt(energy/(raw.length/2))<120)throw Error('Dialogue is silent or too quiet.');
- return {width,height,duration,fps,frames:duration*fps,sourceHash:await checksum(video),dialogueHash:await checksum(voice)};
+ return {width,height,duration,fps,frames,sourceHash:await checksum(video),dialogueHash:await checksum(voice)};
 }
 
 // Preflight the exact source pair independently of any Python installation.
@@ -149,22 +149,25 @@ export async function renderLipSync(ws,shot,dry,authorized){
   copyFileSync(video,movie,constants.COPYFILE_EXCL);copyFileSync(voice,audio,constants.COPYFILE_EXCL);
   const info=await material(movie,audio,t),{width,height,duration,fps}=info;
   const encode=['-map_metadata','-1','-map_chapters','-1','-pix_fmt','yuv420p','-c:v','libx264','-crf','15','-threads','2'];
-  // Remove unrelated streams and normalize to the model clock without changing duration.
+  // Cover the full cut at 25 fps. Pad only the fraction of a model frame
+  // beyond the edit, then restore the original frame count and dry track.
+  const modelFrames=Math.ceil(info.frames*25/fps);
+  const modelSamples=modelFrames*(16000/25);
   await run(ffmpeg,[...args,...mp4,'-noautorotate','-i',movie,'-map','0:v:0','-an',
-   '-vf','setpts=PTS-STARTPTS,fps=25',...encode,join(dir,'shot.mp4')],opts);
-  await run(ffmpeg,[...args,...wav,'-i',audio,'-map','0:a:0','-map_metadata','-1','-c:a','pcm_s16le','-ar','16000','-ac','1',join(dir,'speech.wav')],opts);
-  await infer(dir,ffmpeg,25*duration);
+   '-vf','setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=3,fps=25,trim=end_frame='+modelFrames,...encode,join(dir,'shot.mp4')],opts);
+  await run(ffmpeg,[...args,...wav,'-i',audio,'-map','0:a:0','-map_metadata','-1','-af','aresample=16000,apad=pad_len=640,atrim=end_sample='+modelSamples,'-c:a','pcm_s16le','-ar','16000','-ac','1',join(dir,'speech.wav')],opts);
+  await infer(dir,ffmpeg,modelFrames);
   const synced=input(join(dir,'synced.mp4'),'.mp4',512);
   if(await checksum(synced)===await checksum(join(dir,'shot.mp4')))throw Error('Model returned an unchanged copy of the source.');
   const result=await probe(ffprobe,synced,true);
   // The upstream Whisper chunker can emit up to two surplus end frames.
-  const surplus=Number(result.v.nb_read_frames)-25*duration;
+  const surplus=Number(result.v.nb_read_frames)-modelFrames;
   if(result.v.width!==width||result.v.height!==height||result.fps!==25||![0,1,2].includes(surplus))
    throw Error('Model output does not match the shot geometry or clock.');
   const output=join(dir,'export'),file=join(output,'movie.mp4');
   mkdirSync(output);
   await run(ffmpeg,[...args,...mp4,'-i',synced,...wav,'-i',audio,'-map','0:v:0','-map','1:a:0',
-   '-vf','trim=end_frame='+duration*25+',setpts=PTS-STARTPTS,fps='+fps,...encode,
+   '-vf','trim=end_frame='+modelFrames+',setpts=PTS-STARTPTS,fps='+fps+',trim=end_frame='+info.frames,...encode,
    '-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart',file],opts);
   const qa=await inspect(file,{width,height,fps,duration,audio:true,background:'#000000',ink:'#ffffff'},t);
   delete qa.contrast;

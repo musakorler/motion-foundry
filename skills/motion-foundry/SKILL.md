@@ -15,6 +15,8 @@ For a reference film read [the production guide](../../docs/performance.md) and 
 
 ## Before a multi-shot or realistic film
 
+Preserve shot timecodes. In AI plans use firstFrame and endFrameExclusive at the selected fps. Check rounding warnings, the final frame count, and which shots actually have dialogue. For assembly use the planned duration of each shot, even when a model returns a longer clip. If preflight_brief is unavailable in chat, run the installed CLI with preflight brief.json (mode ai, world none). Read its JSON even on exit code 2, which signals a blocked plan.
+
 Use [local production](../../docs/local-production.md) from chat. Run `preflight_brief` with the exact AI-mode brief and world none. Include the authored scene when available. Inspect each shot, required cast, real archive bindings, speech, continuity and available engines before spending render time. Correct missed requirements in the shots array. Report blockers and choices in the user’s language. A technical settings match is insufficient to claim completion. Never present tests, props, stills, guides or a partial render as a finished film.
 
 Use `inspect_rig` on authorized archived GLBs. Keep the approved world lock. For Turkish guide speech use `dialogue_voices`, then `render_dialogue`. Attach the returned ID to scene.dialogue and run `cinema_check`. Review the full mix and mouth shapes. Actor renders attempt local Vision analysis. Inspect `vision.json` or run `review_vision` on a verified export. Confirm real performance, identity, anatomy, contact, sound and continuity manually. Report unsupported checks.

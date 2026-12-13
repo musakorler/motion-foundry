@@ -12,12 +12,13 @@ export const exportId=z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/
 export const assemblySchema=z.strictObject({
  clips:z.array(z.strictObject({
   id:exportId,
-  duration:z.int().min(1).max(15)
+  duration:z.number().min(1).max(15)
  })).min(1).max(40),
  aspect:z.enum(['16:9','9:16']),
  fps:z.union([24,25,30,60].map(v=>z.literal(v))),
  resolution:z.enum(['720p','1080p','2160p'])
-});
+}).refine(({clips,fps})=>clips.every(({duration})=>Math.abs(duration*fps-Math.round(duration*fps))<1e-6),
+ {message:'Choose clip lengths that end on a frame at the selected output rate.',path:['clips']});
 export const mp4=['-protocol_whitelist','file','-f','mov','-enable_drefs','0','-use_absolute_path','0'];
 const encoding=['-nostdin','-v','error','-xerror','-filter_threads','2'];
 const options={windowsHide:true,timeout:600000,maxBuffer:MiB};
@@ -64,10 +65,12 @@ export async function snapshot(dir,src,ffprobe){
 // Bound memory to a single decoder and encoder, even for a 40-shot edit.
 // PCM is joined before AAC encoding so encoder priming never accumulates at cuts.
 async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration){
- const name='shot'+index+'.mp4',pcm=join(dir,'shot'+index+'.pcm'),samples=48000*duration;
+ // All supported rates divide 48 kHz. Derive sound and pictures from one integer clock.
+ const frames=Math.round(duration*fps),samples=frames*(48000/fps);
+ const name='shot'+index+'.mp4',pcm=join(dir,'shot'+index+'.pcm');
  const {filters}=filmLayout(src.width,src.height,{aspect,size:parseInt(resolution,10),look:'natural',fit:'contain'});
  const vf=['setpts=PTS-STARTPTS','fps='+fps,'tpad=stop_mode=clone:stop_duration='+duration,
-  'trim=end_frame='+duration*fps,...filters,'format=yuv420p'];
+  'trim=end_frame='+frames,...filters,'format=yuv420p'];
  const af=['aresample=48000:async=1:first_pts=0','apad=pad_len='+samples,'atrim=end_sample='+samples];
  const audio=src.hasAudio?['-map','0:a:0','-af',af.join(','),'-ar','48000','-ac','2','-f','s16le',pcm]:[];
  await run(ffmpeg,[...encoding,'-threads','2','-t',String(duration),...mp4,'-i',src.file,
@@ -85,7 +88,7 @@ async function verify(ffprobe,file,target,duration,clips){
  const {v,audio,fps,duration:seconds,format}=await probe(ffprobe,file,true);
  const frames=Number(v.nb_read_frames),bytes=Number(format.size);
  if(v.codec_name!=='h264'||v.pix_fmt!=='yuv420p'||v.width!==target.width||v.height!==target.height||
-  fps!==target.fps||frames!==duration*fps||seconds!==duration||Number(v.start_time)!==0||
+  fps!==target.fps||frames!==Math.round(duration*fps)||Math.abs(seconds-duration)>1e-6||Number(v.start_time)!==0||
   audio?.codec_name!=='aac'||Number(audio.sample_rate)!==48000||audio.channels!==2||
   !(Math.abs(Number(audio.start_time))<.03&&Math.abs(Number(audio.duration)-duration)<.03&&
     Math.abs(Number(format.duration)-duration)<.03&&bytes===lstatSync(file).size))throw Error();
@@ -100,9 +103,9 @@ async function verify(ffprobe,file,target,duration,clips){
 
 export async function assemble(ws,input,onStage=()=>{}){
  const parsed=assemblySchema.safeParse(input);
- if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 seconds each, with supported aspect, resolution and frame rate.');
+ if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 frame-aligned seconds each, with supported aspect, resolution and frame rate.');
  const {clips,aspect,fps,resolution}=parsed.data;
- const duration=clips.reduce((sum,c)=>sum+c.duration,0);
+ const duration=clips.reduce((sum,c)=>sum+Math.round(c.duration*fps),0)/fps;
  if(duration>120)throw Error('The edit must be 120 seconds or shorter.');
  const {ffmpeg,ffprobe}=tools();
  if(!ffmpeg||!ffprobe)throw Error('Install FFmpeg and FFprobe before assembling clips.');
@@ -128,10 +131,12 @@ export async function assemble(ws,input,onStage=()=>{}){
    reason=unverified(i);
    onStage('MP4 · clip '+(i+1)+' / '+clips.length);
    const src=await snapshot(dir,sources[i],ffprobe);
-   edits.push({...clip,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
+   const frames=Math.round(clip.duration*fps);
+   const firstFrame=edits.at(-1)?.endFrameExclusive??0;
+   edits.push({...clip,firstFrame,endFrameExclusive:firstFrame+frames,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
     upscaled:src.upscaled||(src.width<width&&src.height<height)});
    reason='Could not prepare clip '+(i+1)+'. Check its video and audio tracks and available disk space.';
-   list+=await normalize(ffmpeg,dir,i,src,target,clip.duration);
+   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps);
    rmSync(src.file);
   }
   reason='Could not join the clips. Check local disk space and FFmpeg.';

@@ -13,7 +13,29 @@ export async function checksum(file){
  for await(const chunk of createReadStream(file))digest.update(chunk);
  return digest.digest('hex');
 }
-export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false}={}){
+// A grayscale thumbnail cannot distinguish a black cut from a dark colour,
+// a tiny logo or a low-contrast frame. Decode the exact last frame at full
+// size in a known range, preserving both chroma planes.
+export async function isFinalBlack(movie,ffmpeg,frames,width,height){
+ const bytes=width*height*3;
+ if(!Number.isSafeInteger(frames)||frames<2||!(bytes>0&&bytes<=4096*4096*3))return false;
+ const {stdout}=await run(ffmpeg,['-v','error','-nostdin','-xerror','-protocol_whitelist','file','-f','mov',
+  '-enable_drefs','0','-use_absolute_path','0','-i',movie,'-map','0:v:0','-an',
+  '-vf',"select='eq(n,"+(frames-1)+")',scale=in_range=auto:out_range=tv,format=yuv444p",'-frames:v','1','-f','rawvideo','pipe:1'],
+  {encoding:'buffer',maxBuffer:Math.max(bytes,1024*1024),timeout:600000});
+ if(stdout.length!==bytes)return false;
+ // Black is Y=16, U=V=128. H.264 can leave sparse ±1 chroma rounding
+ // even in a solid black cut. Never accept a whole frame with a tint.
+ const pixels=width*height;
+ let rounding=0;
+ for(let i=0;i<pixels;i++){
+  if(stdout[i]!==16)return false;
+  const u=Math.abs(stdout[i+pixels]-128),v=Math.abs(stdout[i+2*pixels]-128);
+  if(u>1||v>1||((u||v)&&++rounding>pixels*.01))return false;
+ }
+ return true;
+}
+export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false,expectFinalBlack=false}={}){
  const {stdout}=await run(ffprobe,['-v','error','-show_streams','-show_format','-of','json',movie]);
  const {streams,format}=JSON.parse(stdout),v=streams.find(s=>s.codec_type==='video'),a=streams.find(s=>s.codec_type==='audio');
  const frames=Math.round(p.fps*p.duration);
@@ -28,6 +50,10 @@ export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false}={}){
  let held=0,longest=0,changes=0;
  for(let i=0;i<buffer.length;i+=stride){
   const frame=buffer.subarray(i,i+stride);
+  if(expectFinalBlack&&i===buffer.length-stride){
+   if(!await isFinalBlack(movie,ffmpeg,frames,v.width,v.height))throw Error('Requested cut to black missing on the last frame.');
+   continue; // The requested cut must not count as animation.
+  }
   let lo=255,hi=0;
   for(const n of frame){if(n<lo)lo=n;if(n>hi)hi=n}
   if(hi-lo<6)throw Error('Blank frame at '+i/stride);
@@ -43,6 +69,8 @@ export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false}={}){
   if(!(sound.meanDb > -50 && sound.peakDb < -.1))throw Error('Audio is silent or too hot');
  }
  const warnings=longest/p.fps>1.5?['Review still segment of '+(longest/p.fps).toFixed(2)+'s']:[];
+ if(expectFinalBlack)warnings.push('Review the requested one-frame cut to black.');
  return {hash:await checksum(movie),frames,fps:num/den,width:v.width,height:v.height,duration:+v.duration,codec:v.codec_name,bytes:+format.size,
+  ...(expectFinalBlack?{finalFrameBlack:true,humanReviewRequired:true}:{}),
   contrast:+contrast(p.background,p.ink).toFixed(2),sound,warnings,review:'Technical checks only. Inspect typography, factual accuracy and audio before sharing.'};
 }

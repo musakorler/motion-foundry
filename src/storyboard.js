@@ -12,7 +12,7 @@ function notesStart(source,after){
  for(const line of source.matchAll(/^[^\r\n]+/gm)){
   if(line.index<=after||line[0].length>120)continue;
   const heading=clean(line[0]).trim().replace(/^(?:[#*>-]+\s*)?(?:\d{1,3}[.)]\s+)?/,'');
-  if(/^(?:insan gercekciligi(?:\s*[-–—]\s*en yuksek oncelik)?|human realism|sinematografi|cinematography|visual quality|visual style|physics|sound design|audio design|production notes|output settings|technical (?:delivery|requirements|specs|specifications)|delivery requirements|deliverables|constraints|quality control|negative prompt|notes|gorsel kalite|gorsel stil|fizik|ses tasarimi|yapim notlari|teknik (?:teslim|gereksinimler|ozellikler)|cikti ayarlari|teslim edilecekler|kisitlar|kalite kontrol|notlar|(?:kesinlikle )?istemedigim sonuclar)\b(?:\s+(?:and|ve|&)\s+[^.:]+)?[:*]*$/.test(heading)){
+  if(/^(?:insan gercekciligi(?:\s*[-–—]\s*en yuksek oncelik)?|human realism|sinematografi|cinematography|visual quality|visual style|physics|sound design|audio design|production (?:notes|instructions)|output settings|technical (?:delivery|requirements|specs|specifications)|delivery requirements|deliverables|constraints|quality control|negative prompt|notes|gorsel kalite|gorsel stil|fizik|ses tasarimi|yapim notlari|uretim talimatlari|teknik (?:teslim|gereksinimler|ozellikler)|cikti ayarlari|teslim edilecekler|teslimat|kisitlar|kalite kontrolu?|notlar|(?:kesinlikle )?istemedigim sonuclar)\b(?:\s+(?:and|ve|&)\s+[^.:]+)?[:*]*$/.test(heading)){
    return line.index;
   }
  }
@@ -87,7 +87,7 @@ function divide(text,count){
  return result;
 }
 
-function layout(source,p,t,warnings,manual){
+function layout(source,p,t,warnings,manual,fps){
  if(p.ranges.length>40)fail(t('Bir planda en fazla 40 sahne olabilir.','Plan at most 40 scenes at a time.'));
  const {shots,context,productionNotes}=labels(source,p.ranges);
  const writtenCount=p.s.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)[ -]*(?:sahne(?:lik)?|scenes?|shots?)\b/)?.[1];
@@ -113,15 +113,25 @@ function layout(source,p,t,warnings,manual){
   for(let i=0;i<scenes;i++)shots.push({description:text[i]||source});
   if(scenes>1)warnings.push(t('Sahne sınırları önerildi. Üretimden önce akışı gözden geçir.','Shot boundaries are inferred. Check the sequence before generating.'));
  }
+ // Resolve each boundary on the delivery clock. Rounding the length of
+ // every shot separately would cause drift at the end of a sequence.
+ const frame=at=>{
+  const raw=at*fps,n=Math.round(raw);
+  if(Math.abs(raw-n)>1e-6)warnings.push(t('Kesme zamanları en yakın kareye hizalandı.','Cut times were aligned to the nearest frame.'));
+  return n;
+ };
+ // Preserve the established whole-second split for untimed material.
+ const part=(span,n,i)=>span%fps===0?totalParts(span/fps,n,i)*fps:totalParts(span,n,i);
  const result=[];
  let cursor=0,pending=[];
  function add(description,span){
-  if(span<1||!Number.isInteger(span))fail(t('Her sahne en az 1 tam saniye sürmeli. Zaman kodlarını kontrol et.','Each scene needs at least 1 whole second. Check the time codes.'));
-  const pieces=Math.ceil(span/15);
+  if(span<fps)fail(t('Her sahne en az 1 saniye sürmeli. Zaman kodlarını kontrol et.','Each scene needs at least 1 second. Check the time codes.'));
+  const pieces=Math.ceil(span/(15*fps));
   const content=description.length<36*pieces?[description]:divide(description,pieces);
   for(let i=0;i<pieces;i++){
-   const length=totalParts(span,pieces,i);
-   result.push({index:result.length+1,start:cursor,end:cursor+length,duration:length,description:content[i]||description});
+   const length=part(span,pieces,i);
+   result.push({index:result.length+1,firstFrame:cursor,endFrameExclusive:cursor+length,
+    start:cursor/fps,end:(cursor+length)/fps,duration:length/fps,description:content[i]||description});
    cursor+=length;
   }
   if(pieces>1)warnings.push(t('15 saniyeden uzun sahne birden fazla klibe ayrıldı.','A scene over 15 seconds was divided into clips.'));
@@ -130,21 +140,27 @@ function layout(source,p,t,warnings,manual){
   const span=end-cursor;
   if(span<0)fail(t('Zaman aralıkları çakışıyor veya toplam süreyi aşıyor.','Time ranges overlap or exceed the total duration.'));
   if(!pending.length&&span){
-   warnings.push(t(cursor+'–'+end+' sn için eksik geçiş önerildi.', 'An unmarked section at '+cursor+'–'+end+' s was filled in.'));
+   const gap=cursor/fps+'–'+end/fps;
+   warnings.push(t(gap+' sn için eksik geçiş önerildi.', 'An unmarked section at '+gap+' s was filled in.'));
    pending.push(result.length?t('Önceki planın hareketini sürdür. ','Continue the previous action. ')+result.at(-1).description:
     t('İlk plan öncesinde mekânı tanıt. ','Establish the location before the first shot. ')+shots[0].description);
   }
-  pending.forEach((body,i)=>add(body,totalParts(span,pending.length,i)));
+  pending.forEach((body,i)=>add(body,part(span,pending.length,i)));
   pending=[];
  }
+ let previousEnd=0;
  for(const {range,description} of shots){
   if(!description)warnings.push(t('Boş sahneye genel yönerge uygulandı.','A scene has no description and uses a suggested action.'));
   const body=description||t('Mevcut hareketi aynı eksende sürdür.','Continue the action on the same axis.');
   if(!range){pending.push(body);continue}
-  fill(range.start);
-  add(body,range.end-range.start);
+  if(range.start<previousEnd||range.end>duration)fail(t('Zaman aralıkları çakışıyor veya toplam süreyi aşıyor.','Time ranges overlap or exceed the total duration.'));
+  previousEnd=range.end;
+  const first=frame(range.start);
+  fill(first);
+  add(body,frame(range.end)-first);
  }
- fill(duration);
+ fill(duration*fps);
+ if(result.length>40)fail(t('Bir planda en fazla 40 sahne olabilir.','Plan at most 40 scenes at a time.'));
  return {duration,context,productionNotes,shots:result};
 }
 
@@ -273,6 +289,21 @@ function beat(text,index,last,t){
   t('Yüz dokusunu ve doğal mimikleri koru.','Retain natural facial detail and expression.'),
   t('Konuşmaya öncelik ver ve oda tonunu sürdür.','Prioritize speech over continuous room tone.'),
   t('Cümlenin sonunda bir nefes bekle.','Hold a breath after the last line.')];
+ if(/\b(?:makro|macro)\b/.test(text))return [
+  'macro',t('Makro ayrıntı','Macro detail'),
+  t('Makro çekimde netliği ana ayrıntıya kilitle.','Hold macro focus on the key detail.'),
+  t('Yansımaları ışık kaynağı ve kamera açısıyla birlikte izle.','Track reflections with the light source and viewing angle.'),
+  t('Yüzey dokusunun hareket boyunca nesneye bağlı kaldığını denetle.','Check that the surface texture stays attached through the movement.'),
+  t('Nesnenin sesini yakına al, ortamı arkada tut.','Bring the object sound close, with ambience behind it.'),
+  t('Ayrıntının son konumunu sonraki plana taşı.','Carry the detail’s final position into the next shot.')];
+ if(/\b(?:su(?:ya|yun)?\s+(?:birikinti|sicra)|suda\s+sicra|puddle|splash|water\s+splash)/.test(text)&&
+   /\b(?:carp|sicra|dus|splash|hits?\b|strik)/.test(text))return [
+  'splash',t('Suya temas','Water contact'),
+  t('Temas noktasını ve sıçramanın tepe noktasını kadrajda tut.','Frame both the point of contact and the crest of the splash.'),
+  t('Damlaların kenarlarını mevcut ışıkla belirginleştir.','Pick out droplet edges with the existing light.'),
+  t('Su yüzeyine temastan sonra damlaları yükselt. Dalgaları çarpma noktasından yay.','Lift droplets after surface contact. Spread ripples from the collision point.'),
+  t('Su sesini temas karesine bağla.','Sync the splash to the contact frame.'),
+  t('Dalgaların yayılma yönünü koru.','Maintain the direction of the ripples.')];
  if(/product|urun|packag|ambalaj|watch\b|perfume|parfum/.test(text))return [
   'product',t('Ürün detayı','Product detail'),
   t('Dar açıyla kenardan etikete kay.','Slide from the edge to the label on a long lens.'),
@@ -356,7 +387,7 @@ function specs(b,p,t,warnings){
 function anchor(context,shots,t){
  // Keep the author's words for identity and location. Prefer the cast/setting
  // lines, then descriptive prose, skipping isolated delivery specifications.
- const lines=[context,...shots.map(s=>s.description)].flatMap(text=>text.split(/\n+|(?<=[.!?])\s+/)).map(line=>line.trim()).filter(Boolean);
+ const lines=[context,...shots.map(s=>s.description)].flatMap(text=>text.replace(/([^\r\n.!?])\r?\n[ \t]*(?=\p{Ll})/gu,'$1 ').split(/\n+|(?<=[.!?])\s+/)).map(line=>line.trim()).filter(Boolean);
  const cast=/^(?:character[s]?|cast|subject|protagonist|karakter(?:ler)?|oyuncu|ozne)\s*[:—-]/;
  const setting=/^(?:setting|location|world|environment|mekan|konum|evren|cevre)\s*[:—-]/;
  const explicit=[cast,setting].map(re=>lines.find(line=>re.test(clean(line)))).filter(Boolean);
@@ -382,12 +413,17 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
  const warnings=[],source=b.prompt;
  if(!source.trim())fail(t('Önce bir sahne yaz.','Write a scene first.'));
  const settings=specs(b,p,t,warnings);
- const {duration,context,productionNotes,shots}=layout(source,p,t,warnings,b.duration!=null);
+ const {duration,context,productionNotes,shots}=layout(source,p,t,warnings,b.duration!=null,settings.fps);
+ const frames=duration*settings.fps;
+ const count=p.s.match(/\b(?:toplam|total)\s+(\d+)\s+(?:kare|frames?)\b/)?.[1]??
+  p.s.match(/\b(?:toplam kare(?: sayisi)?|total frames?|frame count)\s*[:=]?\s*(\d+)\b/)?.[1];
+ if(count&&+count!==frames)warnings.push(t('Belirtilen kare sayısı '+count+'. Süre ve kare hızına göre '+frames+' kare planlandı.',
+  'The brief specifies '+count+' frames. The duration and frame rate give '+frames+' frames.'));
  const memory=anchor(context,shots,t);
  const scenes=[];
  for(const shot of shots){
   const {index,start,end,description}=shot;
-  const s=clean(unquoted(description));
+  const s=clean(unquoted(description)).replace(/\s+/g,' ');
   let [kind,title,camera,light,vfx,sound,exit]=beat(s,index,index===shots.length,t);
   const optics=lens(s);
   if(optics?.mm)shot.lensMm=optics.mm;
@@ -399,21 +435,25 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
    camera=t('Kamerayı özne etrafında '+arc+'° döndür.','Orbit '+arc+'° around the subject.')+
     (kind==='flight'?' '+camera:'');
   }
-  else if(/close.up|yakin plan/.test(s))camera=t('Yakın plan. ','Close-up. ')+
-   (['descent','recovery','rescue','exchange','performance'].includes(kind)?camera:t('Odağı ana ayrıntıda tut.','Hold focus on the key detail.'));
+  else if(/close.up|yakin (?:plan|cekim)/.test(s))camera=t('Yakın plan. ','Close-up. ')+
+   (['descent','recovery','rescue','exchange','performance','macro','splash'].includes(kind)?camera:t('Odağı ana ayrıntıda tut.','Hold focus on the key detail.'));
   else if(/shoulder[ -]?(?:level|height)|omuz hizasi/.test(s))
    camera=t('Omuz hizasında takip et.','Track at shoulder height.')+(kind==='impact'?t(' Basınç dalgası gelince kısa sarsıntı ver.',' Time a short jolt to the arriving pressure wave.'):'');
   else if(/aerial dive|descending drone|dive through|havadan dal|alcalan drone/.test(s))
    camera=t('Yüksekten alçalırken hedefi kadrajda tut. Yaklaştıkça hareketi yumuşat.','Descend from altitude with the landmark in frame. Ease out of the dive on approach.');
   else if(/track(?:ing)? (?:along|beside)|yan takip/.test(s))
    camera=t('Özneyle aynı hızda yandan ilerle. Kadrajda hareket payı bırak.','Track alongside at the subject’s speed, leaving space ahead.');
+  if(!locked&&/\b(?:kamera|camera)\b[^.!?]{0,60}\b(?:yuksel|rises?\b|rising\b)/.test(s))
+   camera=t('Kamerayı yükselt. ','Raise the camera. ')+camera;
   if(optics)camera=optics.label+' · '+camera;
   if(/lightning|simsek|yildirim/.test(s))light+=t(' Yansımaları şimşeğe eşleştir.',' Sync reflections to lightning.');
   if(/\brain(?:s|y|ing|fall|drop\w*)?\b|yagmur/.test(s))vfx+=t(' Yağmur çizgilerinde rüzgâr yönünü ve derinliği koru.',' Keep wind direction and depth consistent across rain streaks.');
   if(kind==='pullout'&&/ocean|water|okyanus|\bsu\b|deniz/.test(s))vfx+=t(' Su izlerini geçişin gerisinde bırak.',' Let the wakes trail the pass.');
-  if(/breath|nefes/.test(s))sound=t('Nefesi öne al, ortam sesini geride tut.','Keep breathing close to the listener, with the surroundings behind it.');
+  if(/breath|nefes/.test(s))sound=(kind==='performance'||kind==='interview'?sound+' ':'')+t('Nefesi öne al, ortam sesini geride tut.','Keep breathing close to the listener, with the surroundings behind it.');
   if(/thunder|gok gurultu/.test(s))sound=t('Gök gürültüsünü ışığın ardından uzak yankıyla duyur.','Let thunder roll in after the light, trailing into distant echoes.');
-  if(/slow[ -]?mo(?:tion)?\b|agir cekim/.test(s))vfx+=t(' Ağır çekimde yörüngeyi ve temas anını koru.',' Preserve trajectories and contact points in slow motion.');
+  if(/slow[ -]?mo(?:tion)?\b|agir cekim|zaman yavasl|time slows/.test(s))vfx+=t(' Ağır çekimde yörüngeyi ve temas anını koru.',' Preserve trajectories and contact points in slow motion.');
+  if(index===shots.length&&/son karede (?:ani )?sessizlik|silence (?:on|at) the (?:last|final) frame/.test(clean(s+' '+productionNotes)))
+   sound+=t(' Son karede sesi kes.','Cut audio on the last frame.');
   if(silentAudio(s)||silentAudio(context))sound=t('Ses kullanma.','Keep this shot silent.');
   if(/cut to black|siyaha kes/.test(s))exit=t('Son hareketin ardından siyaha kes.','Cut to black after the last movement.');
   if(/documentary|belgesel/.test(p.s))vfx+=t(' Görüntüyü canlandırma olarak işaretle ve kaynağı doğrula.',' Label this as a reconstruction and verify the source.');
@@ -426,5 +466,5 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
     'Scene '+index+' exceeds 5,000 characters including shared direction. Shorten the introduction or split this scene. No text was truncated.'));
   scenes.push({...shot,kind,title,camera,light,vfx,sound,continuity,cues,prompt});
  }
- return {source,context,...(productionNotes?{productionNotes}:{}),duration,...settings,scenes,warnings:[...new Set(warnings)]};
+ return {source,context,...(productionNotes?{productionNotes}:{}),duration,frames,...settings,scenes,warnings:[...new Set(warnings)]};
 }

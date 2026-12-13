@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '8e181fad2118bd6a6ff8f979b2fcd81f2cf01c13':[
+  '5c22418a7b4055aefcc154f16ecf05a1235acf616cefa5693abc29bd864beed7',
+  '5f393b290224cd9ec642195314159c21a6bd0bd28b55069270b268a410b29123',
+  'fa1f3e0090bc4cbd99f78a955b3569b6863cf235067c0a260eaf9525b9b5d892',
+  '7eb9338be23d383f01e1c4a994831b338974923ebf7d97078d5aa689ccf12341'
+ ],
  '2f0ac0b4cdb4103a86472593c9a4117cb5539bd7':[
   '9aafa7f093d56416128770cc966f6ac7cdd84f3a1cec546cd0b15d8f34e46684',
   '32fde506210b6e729383b53dd38435f6cd8c06061d98cc736ff581a89b4d30d0',
@@ -185,8 +191,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // Keep true for the original 0.7 template. Compare released templates exactly
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
- const promo=!legacy;
- if(legacy==='1.1.0')legacy=false;
+ const current=!legacy,promo=current||legacy==='1.2.0-dev.1';
+ if(legacy==='1.1.0'||legacy==='1.2.0-dev.1')legacy=false;
  // Use plain data for paths, including spaces and backslashes. The assistant
  // decides how to quote them for its own shell.
  return [
@@ -201,6 +207,7 @@ export function skillText(root,legacy=false){
    'Check status and blockers, then review project.promo.scenes and validate_project. For a requested export use render_project on the edited plan. Inspect motion, type, factual accuracy and the actual mix. Keep uploads and charges subject to separate explicit approval.',
    'If an open client still lists only story, film and ai, use the local CLI below with brief, then render on the edited project JSON when an export is requested. The promo example is '+JSON.stringify(join(root,'examples','promo.json'))+'.'
   ]:[]),
+  ...(current?['Preserve shot timecodes. In AI plans use firstFrame and endFrameExclusive at the selected fps. Check rounding warnings, the final frame count, and which shots actually have dialogue. For assembly use the planned duration of each shot, even when a model returns a longer clip. If preflight_brief is unavailable in chat, run the installed CLI with preflight brief.json (mode ai, world none). Read its JSON even on exit code 2, which signals a blocked plan.']:[]),
   ...(legacy===true?['For an explicit local animation request use render_brief with language tr or en, world kepler (Mira & Piko), winter (Yellowstone footage), or an approved world hash. Give duration, aspect, fps and resolution as fields. Quote any requested title in the prompt. Use existing artwork only. For branded motion graphics, use list_profiles, get_profile, validate_project and render_project with the approved design.']:[
    ...(legacy==='0.8.0'?[]:[
     'Before realistic production, run preflight_brief on the complete request. Check local_models for available capabilities. Report missing prerequisites before rendering. Do not silently replace a requested performance with a slideshow, static reference images, a prop test or a different story.',
@@ -235,7 +242,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

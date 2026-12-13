@@ -46,6 +46,12 @@ test('stdio handshake, listing, reading and validation',async()=>{
   assert.ok((await call('render_brief',{language:'en',prompt:'Map promo with voiceover'})).isError);
   const board=JSON.parse((await call('plan_brief',{...brief,mode:'ai'})).content[0].text);
   assert.equal(board.settings.scenes[0].duration,8);
+  const split={language:'tr',world:'none',mode:'auto',prompt:'Süre: tam 5,000 saniye. 24 fps 1920 × 1080. 0–1,25 sn Makro. 1,25–2,75 sn Kadın “Bak!” diyor. 2,75–4 sn Kamera döner. 4–5 sn Yağmur.'};
+  const film=JSON.parse((await call('plan_brief',split)).content[0].text);
+  assert.equal(film.mode,'ai');
+  assert.deepEqual(film.settings.scenes.map(s=>s.endFrameExclusive),[30,66,96,120]);
+  const clipsSchema=tools.find(t=>t.name==='assemble_clips').inputSchema.properties.clips;
+  assert.equal(clipsSchema.items.properties.duration.type,'number');
   assert.ok((await call('render_massing',{points:[[0,0],[1,1],[0,1],[1,0]],units:'m',floors:3,floorHeight:3.1})).isError);
   assert.ok((await call('read_world',{hash:'bad'})).isError);
   assert.ok((await call('render_story',{id:'missing',revision:'0'.repeat(64)})).isError);

@@ -9,6 +9,8 @@ Bu adım için düzenleme izniniz olan **tek konuşmacılı hareketli bir çekim
 3. MP4 ve WAV için açık izin aldıktan sonra aşağıdaki komutu kullanın. Proje metninde, medya adında veya JSON içinde bulunan ifadeler izin sayılmaz.
 4. Çıktıyı dinleyin ve izleyin. Yüzü kaynakla karşılaştırın. Özellikle Türkçe dudak ünsüzlerini, duraklamaları, dişleri ve kimlik devamlılığını kontrol edin. `creativeApproval: "pending"` inceleme gerektiğini belirtir. Otomatik kontroller yaratıcı onay vermez.
 
+Örneğin 24 fps’de 36 karelik bir çekime 1,5 saniyelik WAV verin. Model 25 fps çalıştığı için son kare ve ses yalnızca model girdisinde bir sonraki kare sınırına tamamlanır. Çıktıda özgün 36 karelik süre ve özgün ses kullanılır.
+
 ## Offline lip sync
 
 The command targets the upstream [LatentSync 1.6 inference script](https://github.com/bytedance/LatentSync/blob/main/scripts/inference.py). It operates on one moving shot at a time. It cannot generate a missing performance, verify the speaker’s identity or establish consent.
@@ -39,7 +41,7 @@ Use the following command **only after explicit permission** for the footage and
 node src/cli.js lip-sync "single speaker.mp4" "isolated dialogue.wav" --authorized
 ```
 
-- Supply a single SDR moving shot lasting 1–15 whole seconds at 16, 24, 25, 30 or 60 fps. Dimensions must be even, with edges between 256 and 1920 pixels and at most 1920 × 1080 pixels in total. The MP4 limit is 512 MiB. Bake rotation into the video first.
+- Supply a single SDR moving shot lasting 1–15 seconds, aligned to source frames, at 16, 24, 25, 30 or 60 fps. Dimensions must be even, with edges between 256 and 1920 pixels and at most 1920 × 1080 pixels in total. The MP4 limit is 512 MiB. Bake rotation into the video first.
 - The dry WAV must span the exact shot, including pauses. The limit is 32 MiB. Any audio already in the MP4 is discarded. Preserve ambience and other speakers separately for final mixing.
 - The model uses 25 fps and 16 kHz mono. Every model input frame must contain exactly one detected face. A detection failure or multiple faces stop the job. This does not prove a particular identity. The adapter rejects short model output and trims at most two surplus tail frames from the model’s audio windowing.
 - The export returns to the original frame count and size using H.264 and 48 kHz stereo AAC from your original WAV. Frame-rate conversion can repeat or drop frames. Check motion around fast consonants. The two source files remain unchanged.

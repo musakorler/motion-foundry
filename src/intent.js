@@ -23,7 +23,7 @@ export function timeRanges(text){
  return matches;
 }
 const value='('+time+')\\s*(?:'+dash+'\\s*)?('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b)';
-const total=new RegExp('(?<![0-9:.,])(?:\\b(?:total(?:\\s+(?:film|video))?\\s*(?:duration|length|runtime)?|(?:film|video)\\s+length|duration(?:\\s+of)?|runtime|toplam(?:\\s+(?:film|video))?\\s*(?:sure(?:si)?)?|sure(?:si)?)\\b\\s*[:=]?\\s*('+time+')(?:\\s*('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b))?|'+value+'\\s+(?:in total|total|toplam|film\\b|video\\b|movie\\b|short\\b|sequence\\b|clip\\b|belgesel\\b))','g');
+const total=new RegExp('(?<![0-9:.,])(?:\\b(?:total(?:\\s+(?:film|video))?\\s*(?:duration|length|runtime)?|(?:film|video)\\s+length|duration(?:\\s+of)?|runtime|toplam(?:\\s+(?:film|video))?\\s*(?:sure(?:si)?)?|sure(?:si)?)\\b\\s*[:=]?\\s*(?:(?:tam|exactly)\\s+)?('+time+')(?:\\s*('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b))?|'+value+'\\s+(?:in total|total|toplam|film\\b|video\\b|movie\\b|short\\b|sequence\\b|clip\\b|belgesel\\b))','g');
 const toDuration=m=>seconds(m[1]??m[3])*(/^(?:min|dakika|dk)/.test(m[2]??m[4])?60:1);
 // Frame shape must not follow a character's direction of travel or a count
 // of frames. Prefer numeric display specs over any incidental prose.

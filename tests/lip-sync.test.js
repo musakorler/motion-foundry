@@ -21,8 +21,8 @@ function lab(t){
  return {root,ws,shot:join(root,'shot with spaces.mp4'),wav:join(root,'ses kaydı.wav')};
 }
 
-async function clip(shot,video='testsrc2=s=480x270:r=24'){
- await run(tools().ffmpeg,['-v','error','-f','lavfi','-i',video,'-t','1','-c:v','libx264','-pix_fmt','yuv420p','-threads','1','-y',shot]);
+async function clip(shot,video='testsrc2=s=480x270:r=24',duration=1){
+ await run(tools().ffmpeg,['-v','error','-f','lavfi','-i',video,'-t',String(duration),'-c:v','libx264','-pix_fmt','yuv420p','-threads','1','-y',shot]);
 }
 async function audio(wav,duration=1,input='sine=frequency=480:sample_rate=48000'){
  await run(tools().ffmpeg,['-v','error','-f','lavfi','-i',input,'-t',String(duration),'-ar','48000','-y',wav]);
@@ -94,9 +94,13 @@ class VideoCapture:
     def __init__(self, filename):
         assert filename == 'shot.mp4'
         self.index = 0
+        import wave
+        with wave.open('speech.wav', 'rb') as w:
+            assert w.getframerate() == 16000 and w.getnframes() % 640 == 0
+            self.frames = w.getnframes() // 640
     def read(self):
         self.index += 1
-        return (self.index <= 25, self.index)
+        return (self.index <= self.frames, self.index)
     def release(self): pass
 `);
  function faces(count){
@@ -139,4 +143,10 @@ subprocess.run([os.environ['IMAGEIO_FFMPEG_EXE'], '-v','error','-i','shot.mp4','
  assert.deepEqual(readdirSync(ws.state),[]);
  assert.equal(readFileSync(join(host,'temp/keep.txt'),'utf8'),'untouched');
  assert.deepEqual(readFileSync(shot),original);
+ // A 36-frame line at 24 fps ends halfway through frame 38 at 25 fps.
+ // The model gets 38 frames. The submitted edit must keep exactly 36.
+ await clip(shot,undefined,1.5);await audio(wav,1.5);
+ const fractional=await renderLipSync(ws,shot,wav,true);
+ assert.deepEqual([fractional.qa.frames,fractional.qa.fps,fractional.qa.duration],[36,24,1.5]);
+ assert.equal(fractional.lipSyncVerified,false);
 });

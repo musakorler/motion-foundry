@@ -35,7 +35,7 @@ const fake='test-only-ui-placeholder';
 const seedance='bytedance/seedance-2.0/reference-to-video';
 const previous=process.env.MOTION_COMFY_PORT;
 let online=false,jobs=0,images=[];
-const job='deadbeef'.repeat(4);
+const job='deadbeef'.repeat(4),nativeLengths=[];
 const comfy=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
  const json=data=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
@@ -45,6 +45,7 @@ const comfy=createServer(async(req,res)=>{
  if(url.pathname==='/prompt'){
   let body='';for await(const chunk of req)body+=chunk;
   const {prompt}=JSON.parse(body);jobs++;
+  nativeLengths.push(prompt[7].inputs.length);
   images=Array.from({length:prompt[7].inputs.length},(_,i)=>({filename:prompt[10].inputs.filename_prefix+'_'+i+'.png',type:'output',subfolder:''}));
   return json({prompt_id:job});
  }
@@ -107,7 +108,7 @@ try{
  await p.keyboard.sendCharacter(brief);
  assert.equal(await p.$eval('#prompt',e=>e.value),brief);
  await p.click('#plan');
- await p.waitForSelector('#produce');
+ await p.waitForSelector('#panel[open] #produce',{visible:true});
  assert.equal(await p.$$eval('.mf-shot',a=>a.length),6);
  assert.match(await p.$eval('.mf-summary',e=>e.textContent),/30 s.*16:9.*3840 × 2160.*24 fps.*720/);
  const scripts=await p.$$eval('.mf-shot textarea',a=>a.map(e=>e.value));
@@ -144,10 +145,12 @@ try{
 
  // Start a fresh plan, explicitly override the output, and assemble offline.
  await p.click('#close');
- await p.waitForSelector('#provider-key',{hidden:true});
+ // Native dialog.close() hides the panel before the queued close event
+ // clears the form. Wait for teardown before importing another board.
+ await p.waitForFunction(()=>!document.querySelector('#provider-key'));
  await p.select('#resolution','720p');
  await p.click('#plan');
- await p.waitForSelector('#produce');
+ await p.waitForSelector('#panel[open] #produce',{visible:true});
  assert.equal(await p.$eval('#provider-key',e=>e.value),'');
  assert.match(await p.$eval('.mf-summary',e=>e.textContent),/1280 × 720/);
  const selectors=await p.$$('.mf-shot select');
@@ -170,7 +173,7 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Six local selections → verified MP4 / 720 frames, no automatic retries or further approvals');
  await p.click('#close');
- await p.waitForSelector('#provider-key',{hidden:true});
+ await p.waitForFunction(()=>!document.querySelector('#provider-key'));
  const saved=planShots({prompt:brief,language:'en'});
  saved.scenes[0].prompt='Edited first shot. <img src=x>';
  saved.scenes[0].clip=clips[0].id;
@@ -178,7 +181,7 @@ try{
  const file=join(base,'test.storyboard.json');
  writeFileSync(file,JSON.stringify(saved));
  await (await p.$('#planFile')).uploadFile(file);
- await p.waitForSelector('#produce');
+ await p.waitForSelector('#panel[open] #produce',{visible:true});
  assert.equal(await p.$eval('.mf-shot textarea',e=>e.value),saved.scenes[0].prompt);
  assert.equal(await p.$eval('.mf-shot select',e=>e.value),'');
  assert.equal(await p.$eval('#provider-key',e=>e.value),'');
@@ -200,7 +203,7 @@ try{
   await p.$eval('#prompt',(e,v)=>{e.value=v},prompt);
   await p.$eval('#duration',e=>{e.value=''});
   await p.select('#resolution','720p');
-  await p.click('#plan');await p.waitForSelector('#produce');
+  await p.click('#plan');await p.waitForSelector('#panel[open] #produce',{visible:true});
  };
  await run(tools().ffmpeg,['-v','error','-nostdin','-f','lavfi','-i','testsrc2=size=832x480:rate=16','-frames:v','49','-threads','1',join(base,'%d.png')]);
  await openPlan('A silent 3-second film of a bubble drifting across a pond.');
@@ -244,6 +247,24 @@ try{
  assert.deepEqual(assemblies.at(-1).clips,[{id:clips[2].id,duration:10}]);
  assert.deepEqual(errors,[]);
  console.log('Seedance mock · five selected PNGs + five shots → one approved 10s request and local assembly');
+
+ // The model only accepts whole seconds. Keep those separate from the edit.
+ await p.click('#close');
+ await p.waitForFunction(()=>!document.querySelector('#provider-key'));
+ await openPlan('Silent 5-second film, 24 fps. 0–1.25s Bubbles. 1.25–2.75s Waves. 2.75–4s Mist. 4–5s Raindrops.');
+ await p.select('#generation-mode','local');
+ await p.waitForSelector('#local-approval',{visible:true});
+ await p.click('#local-approval');
+ assert.ok(!await p.$eval('#produce',e=>e.disabled));
+ const assembled=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:90000});
+ await p.click('#produce');
+ const fractional=await (await assembled).json();
+ assert.equal(fractional.qa?.frames,120,fractional.error);
+ assert.deepEqual(assemblies.at(-1).clips.map(x=>x.duration),[1.25,1.5,1.25,1]);
+ assert.deepEqual(nativeLengths,[49,33,33,33,17]);
+ assert.deepEqual([jobs,generations.length,checks.length],[5,3,1]);
+ assert.deepEqual(errors,[]);
+ console.log('Local 2/2/2/1 s model fixtures → 30/36/30/24 frame edit, no provider calls');
 }finally{
  await b?.close();
  server?.close();server?.closeAllConnections();

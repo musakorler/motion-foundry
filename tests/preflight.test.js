@@ -78,3 +78,51 @@ test('a second character requires its own archive binding and cannot borrow anot
  assert.ok(shots[0].blocking.includes('cast-mismatch'));
  assert.ok(shots[0].blocking.includes('timed-dialogue'));
 });
+
+test('a wrapped Turkish line stays on its speaking shot while contact, physics and continuity follow the picture',()=>{
+ const board=planShots(brief('“SON BEŞ SANİYE” isimli fotogerçekçi film. 5 saniye, 24 fps. Oyuncu ve mekân bütün çekimlerde aynı kalmalı.\n'+
+  '0.00–1.25 SANİYE\n85 mm makro. Karakterin elindeki saat. Yağmur damlaları metale çarpıyor.\n'+
+  '1.25–2.75 SANİYE\nKarakter doğal, nefes nefese bir erkek sesiyle\nTürkçe olarak “Çok geç kaldık.” diyor.\n'+
+  'Dudak hareketleri Türkçe konuşmayla senkronize olsun.\n'+
+  '2.75–4.00 SANİYE\nKarakterin elinden saat düşüyor.\n'+
+  '4.00–5.00 SANİYE\nSu sıçraması. Tren geçerken rüzgâr karakterin trençkotunu savuruyor.\n'+
+  'SES TASARIMI\nDoğal Türkçe erkek diyaloğu\nKALİTE KONTROLÜ\nTürkçe dudak senkronu'));
+ const shots=routeShots(board,env);
+ const requiring=key=>shots.filter(s=>s.requires.includes(key)).map(s=>s.index);
+ assert.deepEqual(shots.map(s=>[s.firstFrame,s.endFrameExclusive]),[[0,30],[30,66],[66,96],[96,120]]);
+ assert.deepEqual(requiring('contact'),[1,3]);
+ assert.deepEqual(requiring('physics'),[1,3,4]);
+ assert.deepEqual(requiring('dialogue'),[2]);
+ assert.deepEqual(requiring('lipSync'),[2]);
+ assert.deepEqual(shots[0].checks,['hands','contact']);
+ assert.ok(shots.every(s=>s.blocking.includes('unlocked-continuity')&&s.blocking.includes('photoreal-performance-unverified')));
+ for(const key of ['timed-dialogue','voice-or-recording','mouth-track']){
+  assert.deepEqual(shots.filter(s=>s.blocking.includes(key)).map(s=>s.index),[2]);
+ }
+});
+
+test('a quoted title is not a cue, and speech in another shot does not inherit local lip sync',()=>{
+ const board=planShots(brief('Başlık: “Düşüyor”\n6 saniye\n0–2s İnsansız peron.\n2–4s “Bekle!” der. Dudak hareketleri sesle senkronize olsun.\n4–6s “Yağmur sıçradı.” diyor.'));
+ const shots=routeShots(board,env);
+ assert.deepEqual(shots[0].requires,[]);
+ assert.ok(shots[1].requires.includes('lipSync'));
+ assert.ok(shots[2].requires.includes('dialogue'));
+ assert.ok(!shots[2].requires.includes('lipSync')&&!shots[2].requires.includes('physics'));
+});
+
+test('explicit speech cues and silent inserts constrain a shared voice direction',()=>{
+ const board=planShots(brief('Türkçe diyalog ve dudak senkronu. 6 saniye\n0–2s İnsansız sokak, diyalog yok.\n2–4s Ada gelir.\n4–6s Tren.'));
+ const shots=routeShots(board,env,[{index:2,requires:['dialogue']}]);
+ assert.deepEqual(shots.filter(s=>s.requires.includes('lipSync')).map(s=>s.index),[2]);
+ assert.ok(!routeShots(board,env)[0].requires.includes('dialogue'));
+});
+
+test('a take beginning on a fractional cut cannot bleed into the preceding shot',()=>{
+ // 2.2 * 25 rounds to 55.00000000000001 in floating point.
+ const board=planShots(brief('4 saniye, 25 fps. 0–2.2s Ada “Git.” der. 2.2–4s Ada “Koş!” der.'));
+ const shots=routeShots(board,{...env,takes:[{actor:'ada',startFrame:55,endFrame:85}]});
+ assert.equal(shots[0].endFrameExclusive,55);
+ assert.equal(shots[1].firstFrame,55);
+ assert.ok(shots[0].blocking.includes('timed-dialogue'));
+ assert.ok(!shots[1].blocking.includes('timed-dialogue'));
+});

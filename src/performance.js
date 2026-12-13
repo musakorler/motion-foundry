@@ -6,6 +6,7 @@ import {dirname,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {workspace,read,saveJson,slug} from './projects.js';
 import {briefSchema,planBrief} from './director.js';
+import {clean,unquoted} from './intent.js';
 import {png} from './worlds.js';
 import {lipSyncStatus,renderLipSync} from './lip-sync.js';
 import {voiceCastStatus,openVoiceStem} from './voice-cast.js';
@@ -53,6 +54,17 @@ function localAsset(folder,ref){
  return bytes;
 }
 
+// A general fade, a quoted line or an earlier scene does not authorize a
+// blank frame. Require an affirmative cut tied to the final frame itself.
+function requestsFinalBlack(text){
+ const direction=clean(unquoted(text.replace(/“[^”]*”|"[^"]*"/g,' '))).replace(/\s+/g,' ');
+ return direction.split(/[.!?;]/).some(part=>{
+  if(/\b(?:no|not|never|avoid|don't|don’t|without|instead of|asla|degil|olmasin|istemiyorum)\b/.test(part))return false;
+  return /\bson karede[,]? siyaha kes(?:iliyor|ilir|ilsin)?\b/.test(part)||
+   /\b(?:cut(?:s)? to black (?:on|at|for) (?:the )?(?:last|final) frame|(?:last|final) frame[,:]? cuts? to black)\b/.test(part);
+ });
+}
+
 export function loadPerformance(ws,path){
  const file=resolve(path),base=dirname(file);
  bounded(file,512*1024);
@@ -77,13 +89,14 @@ export function loadPerformance(ws,path){
   const cut=plan.scenes[i],actors=s.actors.map(id=>byId.get(id));
   if(s.index!==i+1||actors.some(a=>!a)||new Set(s.actors).size!==actors.length||s.reference>images.length)
    throw Error('Check shot order, reference and actor IDs.');
-  const first=cut.start*fps,end=cut.end*fps;
+  const first=cut.firstFrame,end=cut.endFrameExclusive;
   const lines=p.lines.filter(l=>l.startFrame<end&&l.endFrame>first);
   const visible=lines.filter(l=>l.visible);
   if(visible.some(l=>!s.actors.includes(l.actor)))throw Error('Visible speaker not in shot '+s.index);
   const refs=[...new Set([s.reference,...actors.map(a=>a.reference)])];
   const prompt=[p.world,...actors.map(a=>a.id+' — '+a.look),s.direction].join('\n');
-  return {...s,refs,first,end,duration:cut.duration,prompt,lines,visible};
+  const closing=i===p.shots.length-1&&[plan.context,cut.description,plan.productionNotes,s.direction].some(text=>text&&requestsFinalBlack(text));
+  return {...s,refs,first,end,duration:cut.duration,prompt,lines,visible,...(closing?{expectFinalBlack:true}:{})};
  });
  return {p,world,base,images,plan,shots};
 }
@@ -130,7 +143,7 @@ async function inspectInputs(ws,job,{mode='auto',dialogue,key}){
    if(s.visible.length&&p.sound==='cast'&&(![16,24,25,30,60].includes(data.fps)||
      Math.min(data.v.width,data.v.height)<256||Math.max(data.v.width,data.v.height)>1920||
      data.v.width*data.v.height>1920*1080))blocks.push('check-lip-source-'+s.index);
-   if(Math.abs(data.duration-s.duration)>.49/data.fps||p.sound==='location'&&!data.audio)blocks.push('check-footage-'+s.index);
+   if(Math.abs(data.duration-s.duration)>1e-6||p.sound==='location'&&!data.audio)blocks.push('check-footage-'+s.index);
   }
  }
  if(p.sound==='cast'){
@@ -171,7 +184,7 @@ async function inspectInputs(ws,job,{mode='auto',dialogue,key}){
   local:{blocking:localBlocks,video,lips,voices},cloud,cloudBlocking:cloudBlocks,
   fps:plan.fps,frames:plan.fps*plan.duration,resolution:plan.resolution,aspect:plan.aspect,
   shots:shots.map(s=>({index:s.index,from:s.first,endExclusive:s.end,refs:s.refs,actors:s.actors,speakers:s.visible.map(l=>l.actor),
-   source:s.clip?'footage':'vace',expect:s.expect})),sent:false,rendered:false,approved:false};
+   source:s.clip?'footage':'vace',expect:s.expect,...(s.expectFinalBlack?{expectFinalBlack:true}:{})})),sent:false,rendered:false,approved:false};
 }
 
 // An approval is bound to the outbound bytes, mode and target edit. It cannot
@@ -211,7 +224,7 @@ export async function auditPerformance(job,movie,dir){
  const short=parseInt(plan.resolution),long=short*16/9;
  const [w,h]=plan.aspect==='16:9'?[long,short]:[short,long];
  if(v.width!==w||v.height!==h||fps!==plan.fps)throw Error('Frame rate or dimensions differ from the production brief.');
- const checks=await reviewShots(movie,ends,t,dir);
+ const checks=await reviewShots(movie,ends,t,dir,{expectFinalBlack:shots.at(-1).expectFinalBlack});
  const refs=p.references.slice(0,5).map(r=>join(base,r.file));
  const vision=await reviewVision(movie,{ends,references:refs,samples:5,expect:['faces','poses','hands']});
  const warnings=[];
@@ -226,7 +239,7 @@ export async function auditPerformance(job,movie,dir){
   if(reasons.length)warnings.push({shot:s.index,reasons});
  }
  if(dir)saveJson(join(dir,'vision.json'),vision);
- return {status:checks.some(c=>c.flatFrames||c.reasons.includes('required-performers-not-detected'))?'blocked':'review',
+ return {status:checks.some(c=>c.flatFrames||c.finalFrameBlack===false||c.reasons.includes('required-performers-not-detected'))?'blocked':'review',
   checks,warnings,coverage:vision.coverage??null,samples:vision.samples?.length??0,
   identityVerified:false,lipSyncVerified:false,humanReviewRequired:true,finalMovie:false};
 }
@@ -258,8 +271,12 @@ async function cacheShot(ws,job,s,dialogue,progress){
     raw=join(dir,'authorized.mp4');
     copyFileSync(join(base,s.clip.file),raw,constants.COPYFILE_EXCL);
     if(await checksum(raw)!==s.clip.sha256)throw Error('Footage changed.');
-   }else raw=await synthesizeShot(dir,{...s,seed:s.seed+i,aspect:plan.aspect,refs:s.refs.map(n=>job.images[n-1])});
-   const [stats]=await reviewShots(raw,[s.duration],t);
+   }else raw=await synthesizeShot(dir,{...s,seed:s.seed+i,aspect:plan.aspect,fps:plan.fps,refs:s.refs.map(n=>job.images[n-1])});
+   const [stats]=await reviewShots(raw,[s.duration],t,undefined,{expectFinalBlack:s.expectFinalBlack});
+   if(stats.finalFrameBlack===false){
+    if(i+1<attempts)continue;
+    throw Error('Shot '+s.index+' missing the requested cut to black on the last frame.');
+   }
    if(stats.flatFrames||stats.meanChange<.15||stats.lowMotionSeconds>=s.duration-.1){
     if(i+1<attempts)continue;
     throw Error('Shot '+s.index+' failed the motion check.');
@@ -280,11 +297,11 @@ async function cacheShot(ws,job,s,dialogue,progress){
    const file=join(output,'movie.mp4');
    await run(t.ffmpeg,[...ff,...mp4,'-i',raw,'-map','0:v:0','-map_metadata','-1','-t',String(s.duration),
     '-vf','fps='+plan.fps,...enc,...(p.sound==='location'?['-map','0:a:0',...sound]:['-an']),file],opts);
-   const qa=await inspect(file,{...v,fps:plan.fps,duration:s.duration,audio:p.sound==='location',background:'#000000',ink:'#ffffff'},t);
+   const qa=await inspect(file,{...v,fps:plan.fps,duration:s.duration,audio:p.sound==='location',background:'#000000',ink:'#ffffff'},t,{expectFinalBlack:s.expectFinalBlack});
    delete qa.contrast;
    const id=new Date().toISOString().replace(/[-:.]/g,'')+'-performance-take-'+randomUUID().slice(0,8);
    saveJson(join(output,'report.json'),{id,engine:'performance',passed:true,fingerprint,world:job.world,
-    shot:s.index,attempt:i+1,nativeFps:fps,seed:s.clip?undefined:s.seed+i,synthetic:!s.clip||p.sound==='cast',
+    shot:s.index,attempt:i+1,nativeFps:s.clip?fps:16,seed:s.clip?undefined:s.seed+i,synthetic:!s.clip||p.sound==='cast',
     status:'review',finalMovie:false,humanReviewRequired:true,qa});
    renameSync(output,join(ws.exports,id));saveJson(state,{id});
    return {id,duration:s.duration};
@@ -327,7 +344,7 @@ async function master(ws,job,stage,edit,info,dialogue){
  const args=audio?['-map',mix.length?'1:a:0':'0:a:0','-af','aresample=48000:first_pts=0',...sound]:['-an'];
  await run(t.ffmpeg,[...ff,...mp4,'-i',edit.raw,...mix,'-t',String(duration),'-map','0:v:0','-map_metadata','-1',
   ...video,...args,'-movflags','+faststart',file],opts);
- const qa=await inspect(file,{width,height,fps,duration,audio,background:'#000000',ink:'#ffffff'},t);
+ const qa=await inspect(file,{width,height,fps,duration,audio,background:'#000000',ink:'#ffffff'},t,{expectFinalBlack:job.shots.at(-1).expectFinalBlack});
  delete qa.contrast;
  qa.upscaled=edit.upscaled;
  if(edit.upscaled)qa.warnings.push('Scaled to target. Native source resolution was lower.');

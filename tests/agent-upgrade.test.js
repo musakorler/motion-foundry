@@ -128,7 +128,8 @@ test('Generated legacy skills match released text and require an explicit upgrad
   [true,'11ad5533fbf3d8c8aa731dfc3110bba8996300540706698f0cbe8247b299899e'],
   ['0.8.0','ec39f800553965cf64b299d8e2e7f9d7213c92de7221d7040d5b716d6800b5c3'],
   ['1.0.0','0e88a723c308ac4642642028bd64c7f60fc52ce719a2191a513079fdf9f04879'],
-  ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9']
+  ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
+  ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3']
  ]){
   const template=skillText('mf-root',version).replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
   assert.equal(createHash('sha256').update(template).digest('hex'),expected);
@@ -141,6 +142,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   assert.ok(current.includes('project.promo.scenes')&&current.includes('HyperFrames'));
   assert.match(current,/tanıtım videosu/);
   assert.match(current,/validate_project/);
+  assert.match(current,/firstFrame and endFrameExclusive/);
   assert.ok(current.includes('promo.json')&&current.includes('promo.md'));
   for(const tool of ['preflight_brief','local_models','inspect_rig','dialogue_voices','render_dialogue',
    'cinema_check','review_vision','generate_local_clip','performance_status','voice_cast_status',

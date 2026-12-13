@@ -57,13 +57,20 @@ export async function vaceStatus(){
  return {engine:'WanVACEPipeline',hardware,blocking,available:!blocking.length,offline:true,
   weightsVerified:false,inferenceVerified:false,nativeFps:16};
 }
-export async function synthesizeShot(dir,{refs,prompt,seed,duration,aspect}){
+export async function synthesizeShot(dir,{refs,prompt,seed,duration,aspect,fps=16}){
  const [width,height]=aspect==='16:9'?[832,480]:[480,832];
  for(const [i,bytes] of refs.entries())writeFileSync(join(dir,'ref-'+i+'.png'),bytes,{flag:'wx',mode:0o600});
- saveJson(join(dir,'request.json'),{refs:refs.length,prompt,seed,width,height,frames:16*duration});
+ // VACE needs 4n+1 source frames. Generate enough native frames to cover
+ // the cut, then conform only non-native lengths to the delivery clock.
+ const frames=Math.ceil(duration*4)*4;
+ const target=Math.round(duration*fps);
+ if(!(duration>=1&&duration<=5&&[16,24,25,30,60].includes(fps)&&Math.abs(target-duration*fps)<1e-6))
+  throw Error('Use a 1–5 second shot aligned to an output frame.');
+ saveJson(join(dir,'request.json'),{refs:refs.length,prompt,seed,width,height,frames});
  await invoke(dir,'--generate');
  const movie=join(dir,'generation.mp4');
+ const conform=frames===16*duration?[]:['-vf','fps='+fps,'-frames:v',String(target)];
  await run(tools().ffmpeg,['-v','error','-nostdin','-xerror','-framerate','16','-i',join(dir,'frame-%d.png'),
-  '-an','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',movie],{timeout:180000});
+  ...conform,'-an','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',movie],{timeout:180000});
  return movie;
 }

@@ -1,12 +1,12 @@
 # Connect an assistant
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.1.0)
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.2.0)
 
-## Install this branch
+## Install from source
 
-The 1.2.0-dev.1 source includes [HyperFrames promos](promo.md). The 1.1.0 downloads below install the previous release.
+The 1.2.0 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
 
-In a trusted checkout, run `npm run pack:agent` to package the current commit. For a first installation run `npx --yes ./mf.tgz codex`. To upgrade a managed 1.1.0 installation, finish active renders, back up projects and use `npx --yes ./mf.tgz codex --upgrade`. For Claude Code use `claude` in place of `codex`. The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
+To build the installer yourself, run `npm run pack:agent` in a trusted checkout. It packages the current commit. Run `npx --yes --package=file:./mf.tgz motion-foundry codex` in that folder. For Claude Code use `claude` in place of `codex`. For an existing installation, [follow the upgrade steps](#upgrade-an-existing-installation). The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
 
 ## One command in your local coding assistant
 
@@ -15,13 +15,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.1.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.1.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
@@ -61,9 +61,9 @@ Official client references include [Codex MCP](https://developers.openai.com/cod
 
 The [local production guide](local-production.md#local-production) covers `preflight_brief`, `local_models`, `inspect_rig`, `cinema_check`, `dialogue_voices`, `render_dialogue`, `review_vision` and `generate_local_clip`. The single HTML editor does not include these tools. Actor clips require a supplied rig. Model downloads are separate and require explicit action. Only use a trusted local service.
 
-## Upgrade from 0.7.0
+## Upgrade an existing installation
 
-The same procedure supports the official **0.8.0** and **1.0.0** packages. See [dynamic routing and reference projects](performance.md#performance-projects).
+The installer recognizes unmodified packages from **0.7.0**, **0.8.0**, **1.0.0**, **1.1.0** and the **1.2.0-dev.1** source package at commit `8e181fa`. See [dynamic routing and reference projects](performance.md#performance-projects).
 
 Finish active renders and back up your work. Append `--upgrade` to the new GitHub installation command for your client. Use the same Node executable and installation path. The installer verifies the previous release and generated skill, prepares the new version in a separate directory and keeps a sibling backup of the previous code. Local projects and exports stay in place. Edited files or unknown releases require manual reconciliation. Repeat for each assistant you use and open a fresh session. If host registration fails after the swap, inspect the reported backup and MCP registration before retrying.
 

@@ -1,14 +1,14 @@
 # Motion Foundry’yi sohbetten kullanın
 
-[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.1.0) · [Gizlilik](legal/privacy.tr.md)
+[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.2.0) · [Gizlilik](legal/privacy.tr.md)
 
 Kendi bilgisayarınızda oturum açtığınız **Codex** veya **Claude Code** içinde çalışın. Bu yöntem yerel komut çalıştırma ve kullanıcı düzeyinde araç ekleme izni gerektirir. ChatGPT’nin sıradan web sohbeti yerel Codex ayarlarınızı okumaz. İş hesabınızda araçları yöneticiniz sınırlayabilir.
 
 ## Kaynak kopyasından kurulum
 
-Bu dalın 1.2.0-dev.1 sürümü [Tanıtım](promo.md) akışını içerir. Aşağıdaki 1.1.0 indirme bağlantıları önceki sürümü kurar.
+1.2.0 önizlemesi [Tanıtım](promo.md) akışını içerir. Yayımlanmış paketi kullanmak için aşağıdaki tek satırlık komutu seçin.
 
-Güvendiğiniz bir Git kopyasında `npm run pack:agent` ile son commit’i paketleyin. İlk kurulumda `npx --yes ./mf.tgz codex` komutunu çalıştırın. Mevcut 1.1.0 kurulumunu güncellemek için etkin üretimlerin bitmesini bekleyin, projelerinizi yedekleyin ve `npx --yes ./mf.tgz codex --upgrade` kullanın. Claude Code için `codex` yerine `claude` yazın. Kurulum, önceki kodun ve becerinin doğruluğunu kontrol eder. Yeni sohbette `plan_brief` aracının `promo` modunu sunduğunu doğrulayın.
+Paketi kendiniz hazırlamak için güvendiğiniz bir Git kopyasında `npm run pack:agent` ile son commit’i paketleyin. Aynı klasörde `npx --yes --package=file:./mf.tgz motion-foundry codex` komutunu çalıştırın. Claude Code için `codex` yerine `claude` yazın. Mevcut kurulum için [güncelleme adımlarını](#mevcut-kurulumu-güncelleme) izleyin. Kurulum, önceki kodun ve becerinin doğruluğunu kontrol eder. Yeni sohbette `plan_brief` aracının `promo` modunu sunduğunu doğrulayın.
 
 ## Bir defa kurun
 
@@ -19,13 +19,13 @@ Kullandığınız aracın altındaki **tek satırı** sohbete yapıştırın. İ
 ### Codex
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.1.0/mf.tgz codex
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz codex
 ```
 
 ### Claude Code
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.1.0/mf.tgz claude
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz claude
 ```
 
 Bu sürümün kaynak kodu GitHub paketinden kalıcı klasöre kopyalanır. Temel kurulum Three.js, HyperFrames, FFmpeg ve FFprobe içerir. Yerel testler yapılır ve MCP üzerinden üç saniyelik bir Kepler videosu üretilir. Kurulum, seçtiğiniz asistana bir kişisel beceri ve yerel araç kaydı ekler. Ücretli üretim veya yayın başlatmaz. Başka bir bilgisayarda ayrıca kurmalısınız.
@@ -38,9 +38,11 @@ Git ile indirdiğiniz mevcut bir kopyayı kullanmak için o klasörde `npm run a
 
 [Otomatik motor seçimi ve oyunculu film rehberi](performance.md)
 
-### 0.7.0, 0.8.0 veya 1.0.0 sürümünden güncelleme
+### Mevcut kurulumu güncelleme
 
-Devam eden üretimleri bitirin. Kişisel dosyalarınızı yedekleyin. Resmî GitHub paketinden kurduysanız yukarıdaki kendi kurulum komutunuzun sonuna `--upgrade` ekleyin. Kod ve beceri değiştirilmediyse yükleyici yeni sürümü ayrı bir klasörde hazırlar. Önceki kodu komşu bir yedek klasörüne taşır. Projeler ve çıktılar yerinde kalır. Her iki asistanı kullanıyorsanız her biri için komutu bir kez çalıştırın. Sonra yeni sohbet açın.
+Yükleyici **0.7.0**, **0.8.0**, **1.0.0**, **1.1.0** paketlerini ve `8e181fa` kaynak kodundan hazırlanan **1.2.0-dev.1** paketini tanır.
+
+Devam eden üretimleri bitirin. Kişisel dosyalarınızı yedekleyin. Aynı Node kurulumunu ve klasörleri kullanarak yukarıdaki kurulum komutunuzun sonuna `--upgrade` ekleyin. Kod ve beceri değiştirilmediyse yükleyici yeni sürümü ayrı bir klasörde hazırlar. Önceki kodu komşu bir yedek klasörüne taşır. Projeler ve çıktılar yerinde kalır. Her iki asistanı kullanıyorsanız her biri için komutu bir kez çalıştırın. Sonra yeni sohbet açın.
 
 [Özgün 3B film, dünya kilidi ve çekim düzeltme](cinematic.md) · [Yerel proje ve GLB arşivi](production-archive.md)
 

@@ -1,4 +1,4 @@
-import {clean} from './intent.js';
+import {clean,unquoted} from './intent.js';
 import {slug} from './projects.js';
 import {tools} from './runtime.js';
 import {planBrief,briefSchema} from './director.js';
@@ -17,21 +17,25 @@ export const preflightSchema=z.strictObject({
  shots:z.array(z.strictObject({index:z.int().min(1).max(40),requires:z.array(need).min(1).max(10),actors:z.array(slug).min(1).max(24).optional()})).max(40).optional()
 });
 
+// A spoken line can wrap after the speaker or precede the speech verb.
+// Ignore the contents of quoted titles and dialogue when inferring action.
 function cues(text){
- const s=clean(text);
- const line=/(?:\b(?:ses|nefes|konus|soyl|bagir|fisilda|replik|dedi|says?\b|asks?\b|calls?\b|shouts?\b|whispers?\b|voice)[^.!?\n“"]{0,80}|^[ \t]*[a-z]{2,30}[ \t]*:)\s*[“"][^"”\r\n]{1,250}["”]/m.test(s);
- const noSpeech=/\b(?:diyalog|replik|konusma)[^.!?\n]{0,70}(?:kullanma|olmasin|istemiyorum|olmayacak|yok)|\b(?:without|no) (?:spoken )?(?:dialogue|speech)/.test(s);
- const dialogue=!noSpeech&&(line||/\b(?:speaks?|dialogue|konusur|diyalog|replik|spoken|narrat(?:es|ion)|seslendir)/.test(s)&&!/\b(?:no dialogue|without dialogue|diyalog(?:suz| yok| olma)|replik yok)/.test(s));
- const lipSync=/dudak senkron|lip[ -]?syn/.test(s);
- const actor=lipSync||/\b(?:oyuncu|insan|kadin|adam|baba|kiz|astronot|astronaut|human|actress|actor|man\b|woman|face\b|eyes?\b|yuzune|yuzunde|gozleri|gulums|dudag|dudak|saril|hugs?\b|elinde)/.test(s);
- const contact=/\b(?:saril|kucakla|dokun|yakal|kavr|sirtin|temas|grip|embrac|hug\b|grasp|contact|hands?\b|touch|catch)/.test(s);
- const physics=/\b(?:patla|agirlik|fizik|ivme|yercekimi|duser|dususe|ucus|sicra|physics|gravity|explosi|collision|falling|flight)/.test(s);
+ const raw=clean(text),s=unquoted(raw);
+ const line=/(?:\b(?:ses|nefes|konus|soyl|bagir|fisilda|replik|dedi|says?\b|asks?\b|calls?\b|shouts?\b|whispers?\b|voice)[^.!?“"]{0,80}|^[ \t]*(?!(?:title|baslik|yazi|text|logo|caption)\b)[a-z]{2,30}[ \t]*:)\s*[“"][^"”\r\n]{1,250}["”]/m.test(raw)
+  ||/[“"][^"”\r\n]{1,250}["”][,\s]*(?:der|diyor|dedi|diye|says?|said|whispers?|asks?)\b/.test(raw);
+ const noSpeech=/\b(?:diyalog|replik|konusma)[^.!?\n]{0,70}(?:kullanma|olmasin|istemiyorum|olmayacak|yok)|\bdiyalogsuz|\b(?:without|no) (?:spoken )?(?:dialogue|speech)/.test(s);
+ const dialogue=!noSpeech&&(line||/\b(?:speaks?\b|dialogue|konusur|diyalog|replik|spoken|narrat(?:es|ion)|seslendir)/.test(s));
+ const noSync=noSpeech||/\b(?:no|without) lip[ -]?syn|dudak senkron\w* (?:yok|olmasin|istemiyorum)/.test(s);
+ const lipSync=!noSync&&/\b(?:dudak[^.!?\n]{0,50}senkron|lip[ -]?syn)/.test(s);
+ const actor=/\b(?:oyuncu|insan(?!siz)|kadin|adam|baba|kiz|astronot|astronaut|human|actress|actor|man\b|woman|face\b|eyes?\b|yuzune|yuzunde|gozleri|gulums|dudag|dudak|saril|hugs?\b|elinde)/.test(s);
+ const contact=/\b(?:saril|kucakla|dokun|yakal|kavr|sirtin|temas|elinde|grip|embrac|hug\b|grasp|contact|hands?\b|touch|catch)/.test(s);
+ const physics=/\b(?:patla|agirlik|fizik|ivme|yercekimi|dus(?:er|use|uyor|meye|tu\b)|carp(?:iyor|ar\b|ti\b|isma)|ucus|sicra|physics|gravity|explosi|collision|fall(?:s\b|ing)|splash|flight)/.test(s);
  const photoreal=/fotogercek|foto gercek|gercek oyuncu|photorealis|photo-realis|live[ -]action/.test(s);
- const continuity=/\b(?:ayni (?:model|karakter|yuz|kisi)|same (?:cast|actor|face|character)|continuity|tutarlilik|kimlig|devamlili)/.test(s);
+ const continuity=/\b(?:ayni (?:model|karakter|yuz|kisi|kal)|same (?:cast|actor|face|character)|continuity|tutarlilik|kimlig|devamlili)/.test(s);
  const type=/\b(?:typography|tipografi|baslik kart|title card|kinetic type|logo anim)/.test(s);
  const motion=/\b(?:motion graphics?|infographic|motion grafik|infografik)/.test(s);
  const synthetic=/\b(?:text.to.video|t2v|yapay zeka ile|ai.generated|generate footage|gercekci goruntu)/.test(s);
- return {actor,contact,physics,dialogue,lipSync,photoreal,continuity,type,motion,synthetic};
+ return {noSpeech,noSync,flags:{actor,contact,physics,dialogue,lipSync,photoreal,continuity,type,motion,synthetic}};
 }
 const fixes={
  'cast-mismatch':['Çekim için gereken oyuncu kimliklerini bağla.','Bind the required actor IDs for this shot.'],
@@ -52,26 +56,27 @@ const fixes={
 const positive=obj=>Object.keys(obj).filter(k=>obj[k]);
 const unique=a=>[...new Set(a)];
 export function routeShots(plan,env,extra=[]){
- const shared=cues(plan.context+'\n'+(plan.productionNotes??''));
- const film=cues(plan.source);
+ const {flags:shared}=cues(plan.context+'\n'+(plan.productionNotes??''));
  if(extra.some(s=>s.index>plan.scenes.length))throw Error('Requirement refers to a missing shot.');
  const geometry=/\b(?:3d (?:model|geometr|anim)|3b (?:model|geometr|anim)|uc boyutlu geometri|three\.js|blender|webgl)/.test(clean(plan.context+'\n'+(plan.productionNotes??'')));
- const lines=plan.scenes.some(s=>cues(s.description).dialogue);
+ const inferred=plan.scenes.map(s=>cues(s.description));
+ const lines=inferred.some(({flags})=>flags.dialogue||flags.lipSync)||
+  extra.some(e=>e.requires.includes('dialogue')||e.requires.includes('lipSync'));
  const actors=env.scene?.actors??[];
- return plan.scenes.map(s=>{
-  const flags=cues(s.description);
+ return plan.scenes.map((s,i)=>{
+  const {flags,noSpeech,noSync}=inferred[i];
   const instructions=extra.filter(e=>e.index===s.index);
   const cast=unique(instructions.flatMap(e=>e.actors??[]));
   const missingActors=cast.filter(id=>!actors.some(a=>a.id===id));
   const required=new Set([...positive(flags),...instructions.flatMap(e=>e.requires)]);
   if(cast.length)required.add('actor');
   for(const key of ['photoreal','continuity','synthetic'])if(shared[key])required.add(key);
-  if(!lines&&shared.dialogue)required.add('dialogue');
+  if(!lines&&!noSpeech&&shared.dialogue)required.add('dialogue');
   if(shared.actor&&!flags.type&&!flags.motion&&!/empty (room|landscape)|insansiz|bos mekan/.test(clean(s.description)))required.add('actor');
-  if((shared.lipSync||film.lipSync)&&(!lines||required.has('dialogue')))required.add('lipSync');
+  if(shared.lipSync&&!noSync&&(!lines||required.has('dialogue')))required.add('lipSync');
   if(required.has('lipSync')){required.add('actor');required.add('dialogue')}
   const actor=required.has('actor'),photo=required.has('photoreal'),speech=required.has('dialogue');
-  const start=s.start*plan.fps,end=s.end*plan.fps;
+  const start=s.firstFrame??Math.round(s.start*plan.fps),end=s.endFrameExclusive??Math.round(s.end*plan.fps);
   const checks=[],blocking=[],next=[];
   let engine='three';
   if(!geometry&&(photo||required.has('synthetic')))engine='wan';
@@ -81,7 +86,9 @@ export function routeShots(plan,env,extra=[]){
   else if(required.has('physics')&&env.engines.blender)engine='blender';
   if(photo&&geometry){blocking.push('photoreal-look-unverified');next.push('review-lighting-materials')}
   if(actor){
-   checks.push('faces','poses');
+   const handInsert=required.has('contact')&&!speech&&/\b(?:makro|macro|insert)\b/.test(clean(s.description))&&
+    !/\b(?:yuz(?:u|de)|dudak|goz|face\b|eyes?\b)/.test(clean(s.description));
+   if(!handInsert)checks.push('faces','poses');
    if(missingActors.length)blocking.push('cast-mismatch');
    if(!actors.length)blocking.push('actor-rig-or-footage');
    else if(!actors.filter(a=>!cast.length||cast.includes(a.id)).some(a=>a.gestures||a.clip||a.expressions||a.gazeKeys||a.visemeKeys))blocking.push('performance-tracks');

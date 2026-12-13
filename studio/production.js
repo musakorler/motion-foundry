@@ -125,7 +125,8 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
    const why=wanBlock(task,plan.preflight?.shots.find(s=>s.index===shot.index),images.length);
    if(mode.value==='exports')blocked.push({...task,why:'exports'});
    else if(mode.value!=='cloud'&&inventory?.selected&&!why){
-    local.push(task);
+    // ComfyUI accepts whole seconds. Assemble with the original shot length.
+    local.push({...task,duration:Math.ceil(shot.duration)});
     row.route.textContent=inventory.selected+t(' · yerel, sessiz',' · local, silent');
     continue;
    }else if(mode.value==='local')blocked.push({...task,why});
@@ -175,7 +176,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
     t('Buluta gönderim yok','No cloud requests');
   const details=paid.map(r=>(r.whole?t('Tüm hikâye','Whole story'):'#'+r.shot.index)+' · '+r.duration+'s').join('   ');
   const resize=local.length||paid.length&&parseInt(resolution)>parseInt(native.value)?t('Kaynak yerelde büyütülür. Yeni ayrıntı üretilmez.','Sources are upscaled locally. No new detail is generated.'):'';
-  summary.textContent=[local.length?inventory.selected+' · 16 fps · '+(aspect==='16:9'?'832 × 480':'480 × 832')+t(' · sessiz yerel planlar ',' · silent local shots ')+local.map(r=>'#'+r.shot.index).join(', '):'',
+  summary.textContent=[local.length?inventory.selected+' · 16 fps · '+(aspect==='16:9'?'832 × 480':'480 × 832')+t(' · sessiz yerel planlar ',' · silent local shots ')+local.map(r=>'#'+r.shot.index+' '+r.duration+' s'+(r.duration===r.shot.duration?'':' → '+Math.round(r.shot.duration*fps)+t(' kare',' frames'))).join(', '):'',
    charge,details,extra?t('Model süreleri yukarı yuvarlandı. Fazlası kesilecek.','Model durations rounded up. Extra seconds will be trimmed.'):'',t('Teslim','Delivery')+' · '+technical,resize,problem].filter(Boolean).join('\n');
   summary.className=problem?'mf-warning':'';
   test.disabled=running||!paid.length||!(key.value.trim()||m.configured);
