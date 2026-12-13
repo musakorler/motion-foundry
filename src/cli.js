@@ -1,4 +1,5 @@
 import {cinemaGuide,planBrief} from './director.js';
+import {assembleClips,renderBrief} from './chat.js';
 import {compareStories,listStories,library,readStory,saveStory,renderStory,importStory,episodeSchema} from './stories.js';
 import {z} from 'zod';
 import {readPlan,renderCad} from './cad.js';
@@ -44,6 +45,12 @@ try{
   case 'save':out(ws.save(read(arg)));break;
   case 'stories':out(listStories(ws));break;
   case 'brief':out(planBrief(ws,read(arg)));break;
+  case 'render-brief':
+  case 'assemble':{
+   if(!arg||rest.length)throw Error('Use node src/cli.js '+cmd+' file.json');
+   const run=cmd==='render-brief'?renderBrief:assembleClips;
+   out(await run(ws,read(arg),progress));break;
+  }
   case 'cinema':out(cinemaGuide({language:arg==='tr'?'tr':'en',id:rest[0]}));break;
   case 'story-schema':out(z.toJSONSchema(episodeSchema));break;
   case 'story-compare':out(compareStories(ws,{base:{id:arg,revision:rest[0]},next:{id:rest[1],revision:rest[2]}}));break;
@@ -91,7 +98,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | brief file.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

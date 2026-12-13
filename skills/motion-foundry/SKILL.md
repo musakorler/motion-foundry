@@ -1,7 +1,13 @@
 ---
 name: motion-foundry
-description: Use the local Motion Foundry renderer to create or revise a branded motion graphic from a saved profile, generate an episode from a queue, or review an export.
+description: Plan a film or render, revise, assemble and review local videos from a conversation in English or Turkish. Use when someone asks for Motion Foundry, an animation, a motion graphic, or video production.
 ---
+
+## In-chat production
+
+Stay in the conversation. Do not open a web panel unless requested. With explicit intent to create a local animation, use `render_brief` with the user's language, world, prompt and requested settings. See [the example](../../examples/chat-brief.json). Use a locked world for a returning cast. Kepler uses Mira and Piko. Winter uses bundled Yellowstone footage. For a new character or location, explain which sources or custom artwork the job requires. Keep provider keys and paid calls out of this workflow.
+
+For planning alone, call `plan_brief` with mode `ai`, language, original prompt and world `none` or the approved hash. For assembly, call `assemble_clips` using confirmed export IDs, shot lengths, aspect, fps and resolution. Distinguish export IDs from story IDs. For subsequent episodes use the returned story world and base revision. Show the verified local file path and checks. If MCP has not loaded yet, follow [the command fallback](../../docs/assistants.md).
 
 ## Brief and profile
 

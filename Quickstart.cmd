@@ -1,9 +1,9 @@
 @echo off
 cd /d "%~dp0"
-if exist ".motion\base-0.6.0" if exist "node_modules\hyperframes\package.json" goto launch
+if exist ".motion\base-0.7.0" if exist "node_modules\hyperframes\package.json" goto launch
 call Install.cmd -Base -NoStart
 if errorlevel 1 exit /b 1
-type nul > ".motion\base-0.6.0"
+type nul > ".motion\base-0.7.0"
 :launch
 if /i "%~1"=="-NoStart" exit /b 0
 call Studio.cmd

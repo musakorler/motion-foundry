@@ -6,15 +6,24 @@ import {root} from '../src/runtime.js';
 import {join} from 'node:path';
 
 test('stdio handshake, listing, reading and validation',async()=>{
- const c=new Client({name:'motion-test',version:'0.6.0'});
+ const c=new Client({name:'motion-test',version:'0.7.0'});
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,20);
+  assert.equal(tools.length,22);
+  for(const name of ['render_brief','assemble_clips']){
+   const t=tools.find(tool=>tool.name===name);
+   assert.equal(t.annotations.readOnlyHint,false);
+   assert.equal(t.annotations.openWorldHint,false);
+   assert.equal(t.inputSchema.additionalProperties,false);
+  }
   const call=(name,args)=>c.callTool({name,arguments:args});
   const guide=JSON.parse((await call('cinema_guide',{language:'tr',id:'documentary'})).content[0].text);
   assert.equal(guide.cards[0].id,'documentary');
   const brief={mode:'film',language:'tr',world:'none',prompt:'Dikey 8 saniye'};
+  assert.ok((await call('render_brief',brief)).isError);
+  assert.ok((await call('render_brief',{...brief,mode:'story',world:'kepler',file:'other.mp4'})).isError);
+  assert.ok((await call('assemble_clips',{clips:[{id:'../file',duration:5}],aspect:'16:9',fps:24,resolution:'720p'})).isError);
   assert.equal(JSON.parse((await call('plan_brief',brief)).content[0].text).settings.aspect,'9:16');
   const board=JSON.parse((await call('plan_brief',{...brief,mode:'ai'})).content[0].text);
   assert.equal(board.settings.scenes[0].duration,8);

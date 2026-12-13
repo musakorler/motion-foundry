@@ -1,0 +1,47 @@
+// Verify the exact stdio server the host will launch. No HTTP listener.
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
+import {join,resolve} from 'node:path';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {checksum} from '../src/quality.js';
+import {root} from '../src/runtime.js';
+
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+async function verified(id){
+ if(!/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/.test(id))throw Error('Unexpected demo identifier.');
+ const dir=join(root,'exports',id),file=join(dir,'movie.mp4');
+ const {qa,passed}=read(join(dir,'report.json'));
+ if(!passed||qa.width!==1280||qa.height!==720||qa.frames!==72||Math.abs(qa.fps-24)>.001||qa.hash!==await checksum(file))
+  throw Error('Demo verification failed.');
+ return {id,file,frames:qa.frames};
+}
+export async function checkAgent(){
+ const client=new Client({name:'motion-foundry-setup',version:read(join(root,'package.json')).version});
+ const transport=new StdioClientTransport({command:process.execPath,args:[join(root,'src','mcp.js')],cwd:root,
+  env:Object.fromEntries(['CHROME_PATH','HYPERFRAMES_BROWSER_PATH','HYPERFRAMES_FFMPEG_PATH','HYPERFRAMES_FFPROBE_PATH'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))});
+ const call=async(name,args={})=>{
+  const result=await client.callTool({name,arguments:args},undefined,{timeout:240000});
+  if(result.isError)throw Error(result.content[0].text);
+  return JSON.parse(result.content[0].text);
+ };
+ try{
+  await client.connect(transport);
+  const {tools}=await client.listTools();
+  for(const name of ['render_brief','assemble_clips','plan_brief','render_project','list_profiles'])
+   if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
+  const {engines}=await call('list_profiles');
+  if(!engines.three||!engines.hyperframes)throw Error('Missing video engines. Run npm run doctor.');
+  const marker=join(root,'.motion','agent-demo.json');
+  let sample;
+  if(existsSync(marker)){
+   try{sample=await verified(read(marker).id)}catch{ /* Missing or edited demo. Preserve it and make a fresh sample. */ }
+  }
+  if(!sample){
+   const result=await call('render_brief',read(join(root,'examples','chat-brief.json')));
+   sample=await verified(result.id);
+   if(resolve(result.file)!==sample.file)throw Error('Unexpected output location.');
+   writeFileSync(marker,JSON.stringify({id:sample.id}),{mode:0o600});
+  }
+  return {...sample,tools:tools.length};
+ }finally{await client.close()}
+}

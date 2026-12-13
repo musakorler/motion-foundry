@@ -1,6 +1,6 @@
 # Using the Motion Foundry public preview
 
-**0.6.0 · 13 December 2026 · English summary**
+**0.7.0 · 13 December 2026 · English summary**
 
 The [public preview license](../../LICENSE.md) sets the permissions for the original software. The Turkish guides cover [usage](terms.tr.md), [data handling and deletion](privacy.tr.md) and [decisions before commercial sales](release.tr.md).
 

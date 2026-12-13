@@ -1,10 +1,10 @@
 # Motion Foundry
 
-**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip)
+**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip)
 
 **İlk videon için** yukarıdaki HTML dosyasını indir ve bilgisayarında güncel Chrome veya Safari ile aç. **Başlık** alanını değiştir, **Videoyu oluştur** düğmesine bas, sekmeyi açık tut ve **Videoyu indir** ile kaydet. ZIP indirdiysen aynı araç **START.html** içinde. Mac’te `.command` dosyası açman veya güvenlik ayarlarını değiştirmen gerekmiyor.
 
-**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
+**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
 
 **Çok sahneli film planla** ile 32.000 karaktere ve 120 saniyeye kadar bir senaryo gir. [Altı sahnelik örneği dene](docs/first.tr.md). **Planı indir** ile kaydet ve tam Studio’da **Yapay zekâ → Kaydedilmiş planı aç** ile istemleri gözden geçir. Klipleri bulutta üretmek veya kendi MP4 çıktılarını birleştirmek için tam Studio’yu kullan. [Model, veri ve ücret bilgileri](docs/providers.md).
 
@@ -12,7 +12,7 @@
 
 | | Start · tek dosya | Studio · yerel kurulum |
 | --- | --- | --- |
-| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip) → **SETUP.html** |
+| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip) → **SETUP.html** |
 | İçerik / Media | Kepler, PNG, JPEG, WebP | Custom casts, timelines, footage, CAD, Three.js, HyperFrames |
 | Plan / Storyboard | 3–120 s · 32,000 characters · JSON | Editable shots, timing, continuity and assembly |
 | Çıktı / Export | 3–15 s · MP4 or WebM depending on browser | MP4, WebM and ProRes MOV |
@@ -106,7 +106,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-## Public preview 0.6.0
+## Public preview 0.7.0
 
 Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
 

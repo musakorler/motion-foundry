@@ -5,6 +5,7 @@ node_modules/
 *.log
 .cache/
 *.storyboard.json
+mf.tgz
 *.key
 *.pem
 exports/

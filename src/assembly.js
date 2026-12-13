@@ -8,7 +8,7 @@ import {checksum} from './quality.js';
 import {run,tools} from './runtime.js';
 
 const MiB=1024**2;
-const schema=z.strictObject({
+export const assemblySchema=z.strictObject({
  clips:z.array(z.strictObject({
   id:z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/),
   duration:z.int().min(3).max(15)
@@ -95,7 +95,7 @@ async function verify(ffprobe,file,target,duration,clips){
 }
 
 export async function assemble(ws,input,onStage=()=>{}){
- const parsed=schema.safeParse(input);
+ const parsed=assemblySchema.safeParse(input);
  if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 3–15 seconds each, with supported aspect, resolution and frame rate.');
  const {clips,aspect,fps,resolution}=parsed.data;
  const duration=clips.reduce((sum,c)=>sum+c.duration,0);

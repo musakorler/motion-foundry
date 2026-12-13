@@ -1,6 +1,6 @@
 # Motion Foundry kullanım koşulları
 
-**Herkese açık önizleme 0.6.0 · 13 Aralık 2026**
+**Herkese açık önizleme 0.7.0 · 13 Aralık 2026**
 
 Bu sayfa önizlemenin kullanım kapsamını açıklar. Motion Foundry için ücretli hizmet sözleşmesi ve ticari lisans koşulları henüz belirlenmedi. Depodaki [kullanım açıklamasını](../../README.md) ve [bileşen bildirimlerini](../notices.md) birlikte okuyun.
 
