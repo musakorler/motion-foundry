@@ -1,0 +1,507 @@
+{
+  "reviewed": "2026-12-13",
+  "sources": [
+    {
+      "label": "NFB · Shot sizes and camera terms",
+      "url": "https://blog.nfb.ca/blog/2010/02/10/demystifying-camera-terms-how-to-tell-a-master-from-a-long-shot/"
+    },
+    {
+      "label": "NFB · Documentary interviews",
+      "url": "https://blog.nfb.ca/blog/2010/02/05/interview-tips-for-documentary-filmmaking/"
+    },
+    {
+      "label": "Sony · Movie recording and flicker",
+      "url": "https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256"
+    },
+    {
+      "label": "ARRI · Lighting Handbook",
+      "url": "https://www.arri.com/resource/blob/83996/409091c612f371b0c68b41d9dcb636db/arri-lighting-handbook-english-data.pdf#page=12"
+    },
+    {
+      "label": "Runway · Gen-4 image references",
+      "url": "https://help.runwayml.com/hc/en-us/articles/40042718905875-Creating-with-Gen-4-Image-References"
+    },
+    {
+      "label": "Runway · Gen-4 video prompts",
+      "url": "https://help.runwayml.com/hc/en-us/articles/39789879462419-Gen-4-Video-Prompting-Guide"
+    },
+    {
+      "label": "W3C · WCAG 2.2, 1.4.3",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    },
+    {
+      "label": "W3C · WCAG 2.2, 1.2.2",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html"
+    },
+    {
+      "label": "Adobe · J and L cuts",
+      "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/trim-clips/perform-j-cuts-and-l-cuts.html"
+    },
+    {
+      "label": "ITU-R · BT.709",
+      "url": "https://www.itu.int/rec/R-REC-BT.709/en"
+    },
+    {
+      "label": "Adobe · Video scopes",
+      "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/working-with-video-scopes.html"
+    },
+    {
+      "label": "EBU · R 128 v5.0",
+      "url": "https://tech.ebu.ch/docs/r/r128.pdf"
+    },
+    {
+      "label": "YouTube · Recommended upload settings",
+      "url": "https://support.google.com/youtube/answer/1722171?hl=en"
+    },
+    {
+      "label": "Archival Producers Alliance · GenAI guidelines",
+      "url": "https://www.archivalproducersalliance.com/apa-genai-initiative"
+    },
+    {
+      "label": "YouTube · Microdramas, 2026-10-27",
+      "url": "https://blog.youtube/culture-and-trends/the-evolution-of-web-series-on-youtube-microdramas/"
+    },
+    {
+      "label": "TikTok · Next 2026 forecast, 2026-01-14",
+      "url": "https://newsroom.tiktok.com/introducing-tiktok-next-2026-our-trend-forecast-for-marketers-for-the-year-ahead?lang=en"
+    },
+    {
+      "label": "YouTube · Creative maximalism, 2025-09-04",
+      "url": "https://blog.youtube/culture-and-trends/next-gen-creativity/"
+    }
+  ],
+  "cards": [
+    {
+      "id": "documentary",
+      "category": "craft",
+      "tr": {
+        "title": "Gözlemci belgesel",
+        "rule": "Sahneyi tek bir gözlenebilir soru etrafında kurun.",
+        "steps": [
+          "Geniş planda yeri ve zamanı gösterin.",
+          "Orta planda eylemi kesintisiz izleyin.",
+          "Bir ayrıntıyla soruya yanıt verin ve ortam sesini koruyun."
+        ],
+        "check": "Her iddianın özgün kayıt veya belgeyle ilişkisini doğrulayın."
+      },
+      "en": {
+        "title": "Observational documentary",
+        "rule": "Build a scene around one observable question.",
+        "steps": [
+          "Establish time and place in a wide shot.",
+          "Follow one action uninterrupted in a medium shot.",
+          "Answer with a detail and retain location sound."
+        ],
+        "check": "Trace each claim to original footage or a document."
+      },
+      "sources": [
+        "https://blog.nfb.ca/blog/2010/02/10/demystifying-camera-terms-how-to-tell-a-master-from-a-long-shot/",
+        "https://www.archivalproducersalliance.com/apa-genai-initiative"
+      ]
+    },
+    {
+      "id": "cinematography",
+      "category": "craft",
+      "tr": {
+        "title": "Kamera ve kompozisyon",
+        "rule": "Kameranın yerini, izleyicinin fark etmesini istediğiniz ayrıntı belirlesin.",
+        "steps": [
+          "Göz hizasını seçin ve bakış yönünde boşluk bırakın.",
+          "24 fps çekimde 1/48 sn veya yakınındaki 1/50 sn ile hareketi deneyin.",
+          "İç mekânda lambaları ve ekranları deneme kaydında inceleyin."
+        ],
+        "check": "Kaydırma sırasında titreme ve ışık bantları var mı?"
+      },
+      "en": {
+        "title": "Camera and framing",
+        "rule": "Place the camera where the audience can discover the key detail.",
+        "steps": [
+          "Choose the eye line and leave space in the direction of the gaze.",
+          "At 24 fps, test a 1/48 s shutter or the nearby 1/50 s setting.",
+          "Shoot a light and monitor test on location."
+        ],
+        "check": "Check pans for judder and lights for banding."
+      },
+      "sources": [
+        "https://blog.nfb.ca/blog/2010/02/10/demystifying-camera-terms-how-to-tell-a-master-from-a-long-shot/",
+        "https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256"
+      ]
+    },
+    {
+      "id": "interview",
+      "category": "craft",
+      "tr": {
+        "title": "Röportaj",
+        "rule": "Konuşanı, işini anlatan sessiz bir ortamda dinleyin.",
+        "steps": [
+          "Ön görüşmede somut bir anı seçin. Mekânı kulaklıkla dinleyin.",
+          "Tek bir açık soru sorun. Yanıttan sonra sessizliği koruyun.",
+          "Bir takip sorusu sorun ve mekânın boş sesini kaydedin."
+        ],
+        "check": "Kısaltılan yanıt hâlâ konuşmacının görüşünü yansıtıyor mu?"
+      },
+      "en": {
+        "title": "Interview",
+        "rule": "Choose a quiet location that tells us something about the speaker.",
+        "steps": [
+          "Find a specific memory in a preliminary conversation. Listen through headphones on location.",
+          "Ask one open question. Leave silence after the answer.",
+          "Follow up on a detail and record room tone."
+        ],
+        "check": "Does the edited answer still convey the speaker’s intent?"
+      },
+      "sources": [
+        "https://blog.nfb.ca/blog/2010/02/05/interview-tips-for-documentary-filmmaking/"
+      ]
+    },
+    {
+      "id": "lighting",
+      "category": "craft",
+      "tr": {
+        "title": "Işık ve atmosfer",
+        "rule": "Işığın geldiği yönü mekândaki bir kaynağa bağlayın.",
+        "steps": [
+          "Pencereyi ana ışık olarak deneyin. Beyaz yüzeyle yüzün gölge tarafına ışık yansıtın.",
+          "Ters açıya geçerken gölgenin yönünü kaydedin.",
+          "Yüzü ve parlak pencereyi birlikte kontrol edin."
+        ],
+        "check": "Aynı dakikada geçen iki planda gölge yönü tutarlı mı?"
+      },
+      "en": {
+        "title": "Light and atmosphere",
+        "rule": "Motivate the light direction with a source in the scene.",
+        "steps": [
+          "Try a window as the key. Bounce light from a white surface into the shadow side of the face.",
+          "Record shadow direction before reversing the camera.",
+          "Check the face and bright window together."
+        ],
+        "check": "Do shadows agree in shots meant to happen in the same minute?"
+      },
+      "sources": [
+        "https://www.arri.com/resource/blob/83996/409091c612f371b0c68b41d9dcb636db/arri-lighting-handbook-english-data.pdf#page=12"
+      ]
+    },
+    {
+      "id": "motion",
+      "category": "craft",
+      "tr": {
+        "title": "Hareket ritmi",
+        "rule": "Bir planda tek bir baskın hareket seçin.",
+        "steps": [
+          "Giriş ve bitiş konumlarını belirleyin. Yumuşak geçişi deneyin.",
+          "Bir nesneyi izlerken arka planı sakin tutun. İkinci denemede yalnızca hızı değiştirin.",
+          "Önizlemeyi son kare hızında izleyin."
+        ],
+        "check": "Kamera hareketi öznenin ne yaptığını anlatıyor mu?"
+      },
+      "en": {
+        "title": "Motion design",
+        "rule": "Give each shot one dominant movement.",
+        "steps": [
+          "Set start and end positions. Try a smooth ease.",
+          "Keep the background quiet when tracking an object. Change only speed in the second take.",
+          "Play the cut at the final frame rate."
+        ],
+        "check": "Does the movement help explain the action?"
+      },
+      "sources": [
+        "https://help.runwayml.com/hc/en-us/articles/39789879462419-Gen-4-Video-Prompting-Guide",
+        "https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256"
+      ]
+    },
+    {
+      "id": "continuity",
+      "category": "craft",
+      "tr": {
+        "title": "Karakter ve mekân devamlılığı",
+        "rule": "Her yeni istemi onaylı evren sürümüne bağlayın.",
+        "steps": [
+          "Önceki bölümü çoğaltın. Yüzü, kostümü, mekânı ve nesne konumlarını kaydedin.",
+          "Yalnızca eylemi veya kadrajı değiştirin. Üretim sonrası başı, ortayı ve sonu karşılaştırın.",
+          "Yeni çizimler için ayrı sürüm açın."
+        ],
+        "check": "Dosya eşleşse bile görünür kimlik ve mekân ayrıntıları korunuyor mu?"
+      },
+      "en": {
+        "title": "Character and location continuity",
+        "rule": "Anchor each new prompt to the approved world revision.",
+        "steps": [
+          "Duplicate the previous episode. Record face, costume, setting and object positions.",
+          "Change only the action or framing. Compare opening, middle and end frames after rendering.",
+          "Start a separate version for new artwork."
+        ],
+        "check": "Do identity and set details still match on screen even when the files match?"
+      },
+      "sources": [
+        "https://help.runwayml.com/hc/en-us/articles/40042718905875-Creating-with-Gen-4-Image-References",
+        "https://help.runwayml.com/hc/en-us/articles/39789879462419-Gen-4-Video-Prompting-Guide"
+      ]
+    },
+    {
+      "id": "titles",
+      "category": "craft",
+      "tr": {
+        "title": "Başlık ve bilgi grafiği",
+        "rule": "Bir seferde tek bir metin düzeyi öne çıksın.",
+        "steps": [
+          "Normal boyuttaki yazı için 4,5:1 kontrastı tasarım hedefi olarak deneyin.",
+          "Görüntü değiştikçe okunurluğu korumak için düz bir zemin ekleyin.",
+          "Dikey kopyayı telefonda, oynatıcı düğmeleri açıkken kontrol edin."
+        ],
+        "check": "Adı, birimi ve sayıyı duraklatmadan doğru okuyabiliyor musunuz?"
+      },
+      "en": {
+        "title": "Titles and information graphics",
+        "rule": "Emphasize one level of text at a time.",
+        "steps": [
+          "Try a contrast target of 4.5:1 for ordinary text.",
+          "Place a solid panel behind text if the background varies.",
+          "Test the vertical version on a phone with controls visible."
+        ],
+        "check": "Can you read the name, unit and value correctly without pausing?"
+      },
+      "sources": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+      ]
+    },
+    {
+      "id": "edit",
+      "category": "craft",
+      "tr": {
+        "title": "Kurgu ve ses köprüsü",
+        "rule": "Her kesmenin yeni bilgi vermesini sağlayın.",
+        "steps": [
+          "Bir eylemin başlangıcını geniş, devamını yakın planda deneyin.",
+          "Çok kanallı bir editörde yeni sahnenin sesini görüntüden önce başlatmayı deneyin.",
+          "Kesmenin iki yanındaki ortam seslerini karşılaştırın."
+        ],
+        "check": "Kesme, gerçekte yaşanmamış bir tepki veya neden ilişkisi yaratıyor mu?"
+      },
+      "en": {
+        "title": "Editing and sound bridges",
+        "rule": "Make each cut reveal new information.",
+        "steps": [
+          "Try starting an action wide and completing it in close-up.",
+          "In a multitrack editor, try bringing the next scene’s audio in ahead of its picture.",
+          "Compare ambience across the cut."
+        ],
+        "check": "Does the edit imply a reaction or causal link that never occurred?"
+      },
+      "sources": [
+        "https://helpx.adobe.com/premiere/desktop/edit-projects/trim-clips/perform-j-cuts-and-l-cuts.html"
+      ]
+    },
+    {
+      "id": "color",
+      "category": "delivery",
+      "tr": {
+        "title": "Renk ve ton",
+        "rule": "Kaynak renk uzayını öğrenin ve teslim hedefini belirleyin.",
+        "steps": [
+          "SDR YouTube teslimi için BT.709 hedefini değerlendirin.",
+          "Pozlama ve beyaz dengesini eşleyin. Görsel tarzı ardından deneyin.",
+          "Dalga biçimi ve vektörskop ile parlaklık ve doygunluğu kontrol edin."
+        ],
+        "check": "Log veya HDR görüntüye yalnızca yeni etiket vermek yerine gerekli dönüşüm uygulandı mı?"
+      },
+      "en": {
+        "title": "Colour and tone",
+        "rule": "Identify the source colour space and the delivery target.",
+        "steps": [
+          "Consider BT.709 for SDR YouTube delivery.",
+          "Match exposure and white balance before applying a creative look.",
+          "Use waveform and vectorscope views to examine levels and saturation."
+        ],
+        "check": "If the source was log or HDR, was the needed conversion performed before tagging?"
+      },
+      "sources": [
+        "https://www.itu.int/rec/R-REC-BT.709/en",
+        "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/working-with-video-scopes.html",
+        "https://support.google.com/youtube/answer/1722171?hl=en"
+      ]
+    },
+    {
+      "id": "sound",
+      "category": "delivery",
+      "tr": {
+        "title": "Konuşma ve ses yüksekliği",
+        "rule": "Hedefi teslim alacak kanalın şartnamesinden seçin.",
+        "steps": [
+          "Diyaloğu düşük seste dinleyin. Müzik cümle sonlarını örtmesin.",
+          "EBU R 128 isteniyorsa program bütününde −23 LUFS hedefini ve doğrusal ses üretiminde −1 dBTP tavanını kontrol edin.",
+          "Kodlanmış dosyayı tekrar ölçün."
+        ],
+        "check": "Ölçüm raporunda tüm programın ses yüksekliği ve gerçek tepe değeri var mı?"
+      },
+      "en": {
+        "title": "Dialogue and loudness",
+        "rule": "Use the receiving outlet’s specification for your target.",
+        "steps": [
+          "Listen at low volume. Keep music clear of sentence endings.",
+          "If EBU R 128 is requested, check the programme target of −23 LUFS and the linear production ceiling of −1 dBTP.",
+          "Measure the encoded file again."
+        ],
+        "check": "Does the measurement report include integrated loudness and true peak?"
+      },
+      "sources": [
+        "https://tech.ebu.ch/docs/r/r128.pdf"
+      ]
+    },
+    {
+      "id": "accessibility",
+      "category": "delivery",
+      "tr": {
+        "title": "Erişilebilir altyazı",
+        "rule": "Sahneyi anlayabilmek için gerekli sesleri yazıya aktarın.",
+        "steps": [
+          "Konuşmacı belli değilse adını ekleyin. Anlam taşıyan ortam seslerini belirtin.",
+          "Metni konuşmayla hizalayın. Kadrajdaki önemli bilgileri açık bırakın.",
+          "Sesi kapatıp tüm bölümü izleyin."
+        ],
+        "check": "Ses olmadan da kimin konuştuğu ve olayın nasıl değiştiği anlaşılıyor mu?"
+      },
+      "en": {
+        "title": "Accessible captions",
+        "rule": "Caption the sounds needed to follow the scene.",
+        "steps": [
+          "Identify offscreen speakers when ambiguous. Describe meaningful sounds.",
+          "Time text to speech without covering key details.",
+          "Watch the whole episode muted."
+        ],
+        "check": "Can a viewer identify the speaker and follow the turn of events without audio?"
+      },
+      "sources": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html"
+      ]
+    },
+    {
+      "id": "social",
+      "category": "delivery",
+      "tr": {
+        "title": "Platforma teslim",
+        "rule": "Ana dosyayı koruyun ve her kanal için bir izleme kopyası hazırlayın.",
+        "steps": [
+          "YouTube için MP4 içinde H.264 görüntü ve 48 kHz AAC-LC ses seçeneğini değerlendirin.",
+          "Destekleniyorsa kaynağın kare hızını koruyun. Dikey sürümü yeniden kadrajlayın.",
+          "Kopyayı telefon ve büyük ekranda deneyin."
+        ],
+        "check": "Kırpma yüzleri, altyazıyı veya kaynak bilgisini kesiyor mu?"
+      },
+      "en": {
+        "title": "Platform delivery",
+        "rule": "Keep the master and prepare a viewing copy per outlet.",
+        "steps": [
+          "Consider MP4 with H.264 video and 48 kHz AAC-LC audio for YouTube.",
+          "Keep the source frame rate when supported. Reframe the vertical edition.",
+          "Test on a phone and a large screen."
+        ],
+        "check": "Does cropping cut off faces, captions or attribution?"
+      },
+      "sources": [
+        "https://support.google.com/youtube/answer/1722171?hl=en"
+      ]
+    },
+    {
+      "id": "ethics",
+      "category": "ethics",
+      "tr": {
+        "title": "Belgeselde güven",
+        "rule": "Kayıt, arşiv ve canlandırmanın kaynağını ayrı tutun.",
+        "steps": [
+          "Her planın üreticisini, tarihini, izin kapsamını ve yapılan müdahaleleri not edin.",
+          "Yanıltabilecek canlandırmaları ilk gösterildikleri anda işaretleyin.",
+          "Özgün dosyayı ve kurgu kararlarını saklayın."
+        ],
+        "check": "İzleyici hangi görüntünün gerçekten kaydedildiğini anlayabilir mi?"
+      },
+      "en": {
+        "title": "Documentary integrity",
+        "rule": "Distinguish original recordings, archival sources and reconstructions.",
+        "steps": [
+          "Log creator, date, permissions and changes for each shot.",
+          "Identify potentially misleading reconstructions when they first appear.",
+          "Retain original media and editorial decisions."
+        ],
+        "check": "Can the viewer tell which images were actually recorded?"
+      },
+      "sources": [
+        "https://www.archivalproducersalliance.com/apa-genai-initiative"
+      ]
+    },
+    {
+      "id": "series",
+      "category": "trend",
+      "tr": {
+        "title": "Dikey kısa diziler · 2026",
+        "rule": "YouTube’un Ekim 2026 incelemesinden yola çıkarak tek olaylık bir dikey bölüm deneyin.",
+        "steps": [
+          "Açılışta karakteri tek bir seçimle karşılaştırın.",
+          "Bölüm içinde bir soruyu yanıtlayın. Sonraki bölümde seçimin sonucunu izleyin."
+        ],
+        "check": "İlk bölümü görmeyen bir kişi hikâyeyi takip edebiliyor mu?"
+      },
+      "en": {
+        "title": "Vertical microdrama · 2026",
+        "rule": "Try one vertical episode built around a single event, inspired by YouTube’s October 2026 review.",
+        "steps": [
+          "Give the lead one decision in the opening.",
+          "Answer a question within the episode. Follow the consequence in the next instalment."
+        ],
+        "check": "Can a newcomer follow the story without watching episode one?"
+      },
+      "sources": [
+        "https://blog.youtube/culture-and-trends/the-evolution-of-web-series-on-youtube-microdramas/"
+      ]
+    },
+    {
+      "id": "process",
+      "category": "trend",
+      "tr": {
+        "title": "Üretimin perde arkası · 2026",
+        "rule": "TikTok’un 2026 öngörüsünü gerçek bir süreç kaydıyla sınayın.",
+        "steps": [
+          "İşe başlamadan önceki durumu kaydedin.",
+          "Bir kararı ve nedenini gösterin. Sonucu aynı açıdan çekin."
+        ],
+        "check": "İzleyici işlemin nasıl yapıldığını açıklayabiliyor mu?"
+      },
+      "en": {
+        "title": "Behind the process · 2026",
+        "rule": "Test TikTok’s 2026 forecast with a real process story.",
+        "steps": [
+          "Record the starting condition.",
+          "Show one decision and its reason. Film the result from the same angle."
+        ],
+        "check": "Can a viewer explain what was done?"
+      },
+      "sources": [
+        "https://newsroom.tiktok.com/introducing-tiktok-next-2026-our-trend-forecast-for-marketers-for-the-year-ahead?lang=en"
+      ]
+    },
+    {
+      "id": "density",
+      "category": "trend",
+      "tr": {
+        "title": "Yoğun kurgu deneyi · 2025",
+        "rule": "YouTube’un 2025 araştırmasındaki yoğun anlatımı tek bölümde deneyin.",
+        "steps": [
+          "Aynı görüntünün biri yalın, biri açıklama katmanlı iki kopyasını hazırlayın.",
+          "Süreyi, sesi ve iddiayı sabit tutun. İzleyenlerden ana fikri aktarmalarını isteyin."
+        ],
+        "check": "Hangi kopya en az yanlış anlamaya yol açtı?"
+      },
+      "en": {
+        "title": "Layered edits · 2025",
+        "rule": "Try the visual density observed in YouTube’s 2025 research on one episode.",
+        "steps": [
+          "Make a clean cut and an annotated version of the same footage.",
+          "Keep duration, audio and claims fixed. Ask viewers to recall the main point."
+        ],
+        "check": "Which version caused fewer misunderstandings?"
+      },
+      "sources": [
+        "https://blog.youtube/culture-and-trends/next-gen-creativity/"
+      ]
+    }
+  ]
+}

@@ -6,12 +6,17 @@ import {root} from '../src/runtime.js';
 import {join} from 'node:path';
 
 test('stdio handshake, listing, reading and validation',async()=>{
- const c=new Client({name:'motion-test',version:'0.3.0'});
+ const c=new Client({name:'motion-test',version:'0.4.0'});
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,18);
+  assert.equal(tools.length,20);
   const call=(name,args)=>c.callTool({name,arguments:args});
+  const guide=JSON.parse((await call('cinema_guide',{language:'tr',id:'documentary'})).content[0].text);
+  assert.equal(guide.cards[0].id,'documentary');
+  const brief={mode:'film',language:'tr',world:'none',prompt:'Dikey 8 saniye'};
+  assert.equal(JSON.parse((await call('plan_brief',brief)).content[0].text).settings.aspect,'9:16');
+  assert.ok((await call('plan_brief',{...brief,mode:'ai'})).isError);
   assert.ok((await call('render_massing',{points:[[0,0],[1,1],[0,1],[1,0]],units:'m',floors:3,floorHeight:3.1})).isError);
   assert.ok((await call('read_world',{hash:'bad'})).isError);
   assert.ok((await call('render_story',{id:'missing',revision:'0'.repeat(64)})).isError);

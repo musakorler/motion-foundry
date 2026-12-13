@@ -79,7 +79,7 @@ function labels(){
  document.documentElement.lang=tr?'tr':'en';
  const names={
   subtitle:t('Sahneler','Stories'),episodes:t('Bölümler','Episodes'),new:t('+ Yeni','+ New'),lang:t('EN','TR'),
-  save:t('Kaydet','Save'),export:t('MP4 oluştur ↗','Export MP4 ↗'),backup:t('Yedekle','Back up'),
+  save:t('Kaydet','Save'),export:t('Üret ↗','Export ↗'),backup:t('Yedekle','Back up'),
   duplicate:t('Çoğalt','Duplicate'),upload:t('Aç','Open'),movie:t('MP4 indir ↓','Get MP4 ↓')
  };
  for(const [id,label] of Object.entries(names))$(id).textContent=label;
@@ -306,8 +306,10 @@ async function render(){
   try{const s=await api('status');if(busy&&s.stage)$('state').textContent=s.stage}catch{}
  },900);
  try{
-  const result=await api('render-story',ref);
-  $('movie').href=result.url;$('movie').download=episode.id+'.mp4';$('movie').hidden=false;
+  let result=await api('render-story',ref);
+  const format=$('format').value;
+  if(format!=='mp4')result=await api('convert',{id:result.id,format});
+  $('movie').href=result.url;$('movie').download=episode.id+'.'+format;$('movie').textContent=format.toUpperCase()+t(' indir ↓',' download ↓');$('movie').hidden=false;
  }finally{clearInterval(timer)}
 }
 function download(name,data){
@@ -347,10 +349,15 @@ $('close').onclick=()=>panel.close();
 $('warning').onclick=()=>$('warning').hidden=true;
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
 labels();
+const desired=new URLSearchParams(location.search).get('format');
+if(['mov','webm'].includes(desired))$('format').value=desired;
 await job(async()=>{
  lib=await api('library');
- const saved=lib.stories[0];
+ const query=new URLSearchParams(location.search);
+ const saved=query.has('revision')?lib.stories.find(r=>r.id===query.get('id')&&r.revision===query.get('revision')):lib.stories[0];
+ if(query.has('revision')&&!saved)throw Error('Unknown or damaged revision. Open Episodes.');
  if(saved)await install(await api('story/'+saved.id+'/'+saved.revision),await api('world/'+saved.world),saved.revision);
  else if(lib.samples.length)await install(lib.samples[0],await api('world/'+lib.demo));
  else await library(true);
+ if(query.get('new')==='world')worldForm(false);
 })();

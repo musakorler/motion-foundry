@@ -23,6 +23,8 @@ For your own characters, footage and locations, see the [Stories guide](stories.
 
 ## 2. Make your first animation
 
+On the new [home screen](first.md), choose **Motion graphics** for the following exercise. For footage, see [Edit a video](film.md).
+
 [View the Studio interface](studio.png). A profile stores the settings for a film. You can produce multiple takes from the same profile.
 
 1. Choose `stack` from the top menu and press **+** to duplicate it. Set **Profile → Profile ID** to `atelier-01`. A new ID keeps the previous design available.

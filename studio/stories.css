@@ -50,3 +50,4 @@ dialog input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange)}
 [hidden]{display:none!important}
 @media(max-width:1000px){#worldID,#subtitle{display:none}#top,#sub{padding:0 10px;gap:6px}#duplicate{flex:none}}
 @media(max-width:780px){body{height:auto;display:block}#top,#sub{padding:10px;flex-wrap:wrap}#top button,#sub button{font-size:12px;padding:7px}#top .brand span,#state:empty{display:none}#sub .flex{display:none}#sub #world{max-width:160px}#state{max-width:100%}#cutHost{min-height:600px}.slot{grid-template-columns:48px 1fr 1fr;gap:7px}.slot img,.slot canvas{width:45px}.slot small{grid-column:auto}dialog{padding:16px}.item{align-items:start;flex-direction:column;gap:3px}.item span{max-width:100%}}
+#format{background:#26272c;padding:8px;border:1px solid #43454c;border-radius:7px;font-size:13px}

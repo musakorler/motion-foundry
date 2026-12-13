@@ -34,3 +34,7 @@ __pycache__/
 # Local story backups and episode data
 *.mfstory.json
 *.mfepisode.json
+
+!/examples/winter/forage.mp4
+!/examples/winter/plain.mp4
+!/examples/winter/snow.mp4

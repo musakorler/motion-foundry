@@ -2,7 +2,7 @@
 
 Bu sürüm bilgisayarınızda çalışır. Türkçe ve İngilizce arayüz sunar. Hazır sahneleri kullanmak için yapay zekâ aboneliği gerekmez.
 
-[Ayrıntılı kılavuz](handbook.tr.md) · [ZWCAD ile 3B model](cad.tr.md) · [Koşullar](legal/terms.tr.md) · [Gizlilik](legal/privacy.tr.md)
+[Kurulum ve ilk iki sahne](first.tr.md) · [Video düzenleme](film.tr.md) · [Sinema rehberi](cinema.tr.md) · [Ayrıntılı kılavuz](handbook.tr.md) · [ZWCAD ile 3B model](cad.tr.md) · [Koşullar](legal/terms.tr.md) · [Gizlilik](legal/privacy.tr.md)
 
 **Herkese açık önizleme.** Kişiler ve kurumlar [yerel kullanım lisansı](../LICENSE.md) kapsamında indirip kendi videolarını oluşturabilir. Yazılımı yeniden satma ve dağıtma için ek izin verilmemiştir.
 
@@ -17,11 +17,11 @@ Bu sürüm bilgisayarınızda çalışır. Türkçe ve İngilizce arayüz sunar.
 
 ## İlk deneme
 
-Sağ üstte **TR** seçin. Üst çubuktaki **+** ile yeni bir profil oluşturun. Tasarım bölümünde sahne, metin ve renkleri değiştirin. Hareket bölümünden kamera açısını, tempoyu ve hareket miktarını belirleyin. Çıktı bölümünde kadrajı, süreyi ve motoru seçin. Önizlemede zaman çizelgesini sürükleyin. Videoyu dışa aktarın ve sesli sonucu izleyin.
+Gerekirse sağ üstte **TR** seçin. **Motion grafik** bölümünü açın. Üst çubuktaki **+** ile yeni bir profil oluşturun. Tasarım bölümünde sahne, metin ve renkleri değiştirin. Hareket bölümünden kamera açısını, tempoyu ve hareket miktarını belirleyin. Çıktı bölümünde kadrajı, süreyi ve motoru seçin. Önizlemede zaman çizelgesini sürükleyin. Videoyu dışa aktarın ve sesli sonucu izleyin.
 
 Hafıza alanına kalıcı yaratıcı tercihlerinizi yazın. Örneğin “İlk karede nesne bütünüyle görünsün. Hızlı yakınlaşma kullanma.” Bu notu yerel asistana iletebilirsiniz. Kamera ve tempo gibi kesin kuralları ilgili ayarlara da girin. Otomatik sıra yazılı notları kendi başına yorumlamaz.
 
-Çıktılar `exports` klasörüne ayrı ayrı kaydolur. Her teslimde MP4, kapak, profil ve teknik kontrol raporu vardır. HyperFrames çıktısı düzenlenebilir proje, Blender çıktısı ayrıca 3B sahne dosyası içerir. Kaydedilmiş projeler ve raporlar kişisel notlarınızı içerebilir. Paylaşmadan önce inceleyin.
+Çıktılar `exports` klasörüne ayrı ayrı kaydolur. Her profil tesliminde MP4, kapak, profil ve teknik kontrol raporu vardır. HyperFrames çıktısı düzenlenebilir proje, Blender çıktısı ayrıca 3B sahne dosyası içerir. Kaydedilmiş projeler ve raporlar kişisel notlarınızı içerebilir. Paylaşmadan önce inceleyin.
 
 ## Kat planından animasyon
 

@@ -10,3 +10,22 @@ Motion Foundry is a public preview under a [local-use license](../LICENSE.md). T
 - [Video Shotcraft](https://github.com/Vincentwei1021/video-shotcraft/tree/904cc60a5948149c203b9368ac9e162433e880f4) is a separate reference library. The full installer verifies a pinned GitHub archive and extracts the upstream notices, guides and reference folder into the private tools directory. It does not enable third-party agent commands, import third-party audio or publish content.
 - [ZWCAD](https://www.zwsoft.com/product/zwcad) is a separate product of ZWSOFT. This project includes its own experimental LISP exporter. No CAD software, third-party SDK, endorsement or certified compatibility is included.
 - [Git](https://git-scm.com/downloads) is used for version control. A ZIP checkout can run without Git. Coding clients and their account subscriptions are separate.
+
+## Optional services in 0.4.0
+
+- [Browser speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) may process microphone audio on a remote server. Use keyboard input to avoid this step.
+- [Google Gemini Omni](https://aistudio.google.com/docs/omni) is an optional paid API requiring a separately configured key and approval for each submission. Review the [terms](https://aistudio.google.com/docs/terms), [pricing](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) and [data flow](legal/overview.md) before sending prompts or images.
+- Türkçe açıklamalar için [kullanım koşullarına](legal/terms.tr.md) ve [dikte, video düzenleme ve ücretli üretimde veri akışına](legal/privacy.tr.md) bakın.
+
+## Yellowstone footage · Yellowstone görüntüleri
+
+**NPS / Neal Herbert · Yellowstone National Park, Swan Lake Flats · 2014**
+
+The US National Park Service marks each of these three sources as public domain. The software license is separate. The demo uses trimmed, silent H.264 excerpts and adds titles and optional synthesized music. These separate shots do not establish the same animal or continuous action. No endorsement is implied.
+
+ABD Ulusal Park Servisi, aşağıdaki üç kaydın her birini kamu malı olarak işaretliyor. Yazılım lisansı ayrı kapsamda. Örnekte kısaltılmış sessiz görüntülere başlıklar ve isteğe bağlı müzik eklenir. Planlar aynı hayvanı veya kesintisiz bir olayı belgelemiyor. Kurumun ürünü desteklediği anlamı çıkarılmamalı.
+
+- [plain.mp4 · NPS](https://www.nps.gov/media/video/view.htm?id=14E3D80F-155D-451F-676BF3AD738C2247)
+- [forage.mp4 · NPS](https://www.nps.gov/media/video/view.htm?id=133BECA7-155D-451F-67202E8948C60B4E)
+- [snow.mp4 · NPS](https://www.nps.gov/media/video/view.htm?id=15B086E7-155D-451F-67B4E1A5887873A4)
+- [Source cuts and edits · Kaynaklar ve kurgu](../examples/winter/README.md)

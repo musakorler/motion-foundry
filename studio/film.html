@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Foundry · Film</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/film.css">
+<script type="module" src="/film.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg><span>Motion Foundry</span></a>
+  <h1 data-t="editor">Film</h1>
+  <a href="/stories" class="stories" data-t="stories">Stories ↗</a>
+  <button type="button" id="lang">TR</button>
+</header>
+<main>
+  <section id="work">
+    <div class="toolbar">
+      <strong id="sourceName"></strong>
+      <button type="button" id="change" hidden data-t="change"></button>
+      <button type="button" id="compare" hidden aria-pressed="false" data-t="compare"></button>
+    </div>
+    <input type="file" hidden id="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime">
+    <div id="drop">
+      <div id="empty">
+        <svg width="66" height="58" viewBox="0 0 66 58" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <rect x="7" y="7" width="52" height="44" rx="5"/>
+          <path d="M17 7v44M49 7v44M7 18h10M7 29h10M7 40h10M49 18h10M49 29h10M49 40h10"/>
+          <path d="m28 20 13 9-13 9z" stroke-linejoin="round" fill="currentColor"/>
+        </svg>
+        <h2 data-t="drop"></h2>
+        <p>MP4 · WebM · MOV &nbsp; / &nbsp; SDR &nbsp; / &nbsp; 512 MiB</p>
+        <button id="pick" type="button" class="primary" data-t="select"></button>
+        <small data-t="privacy"></small>
+      </div>
+      <div id="monitor" hidden>
+        <video id="video" playsinline controls preload="metadata"></video>
+        <span id="caption"></span>
+      </div>
+    </div>
+    <p class="hint" id="previewHint"></p>
+    <fieldset id="timeline" disabled>
+      <div class="transport">
+        <button type="button" id="play" data-t="play"></button>
+        <output id="clock">00:00.000</output>
+        <small id="sourceDuration">/ 00:00.000</small>
+        <button type="button" id="reset" data-t="reset"></button>
+      </div>
+      <div id="strip">
+        <canvas id="frames" width="1200" height="64" aria-hidden="true"></canvas>
+        <div class="mask"></div>
+        <input id="seek" type="range" min="0" max="1" step=".001" value="0">
+        <div id="head"></div>
+        <input id="inPoint" type="range" min="0" max="1" value="0" step=".001">
+        <input id="outPoint" type="range" min="0" max="1" value="1" step=".001">
+      </div>
+      <div class="marks">
+        <div><button type="button" id="markIn" aria-keyshortcuts="I"><span data-t="in"></span> <kbd>I</kbd></button><input id="start" type="number" min="0" step=".001" value="0"></div>
+        <div><button type="button" id="markOut" aria-keyshortcuts="O"><span data-t="out"></span> <kbd>O</kbd></button><input id="end" type="number" min="0" step=".001" value="0"></div>
+        <label><span data-t="speed"></span>
+          <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        </label>
+      </div>
+    </fieldset>
+    <p class="hint" id="trimHint" data-t="trim"></p>
+    <p id="notice" role="alert" hidden></p>
+  </section>
+  <aside>
+    <fieldset id="edits" disabled>
+      <h2 data-t="picture"></h2>
+      <div class="pair">
+        <label><span data-t="ratio"></span><select id="aspect">
+          <option value="source" data-t="original"></option><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>2.39:1</option>
+        </select></label>
+        <label><span data-t="fit"></span><select id="fit">
+          <option value="contain" data-t="contain"></option><option value="cover" data-t="cover"></option>
+        </select></label>
+      </div>
+      <div id="looks" role="group">
+        <button type="button" data-look="natural" aria-pressed="true"><span data-t="natural"></span></button>
+        <button type="button" data-look="documentary" aria-pressed="false"><span data-t="doc"></span></button>
+        <button type="button" data-look="warm" aria-pressed="false"><span data-t="warm"></span></button>
+        <button type="button" data-look="cool" aria-pressed="false"><span data-t="cool"></span></button>
+        <button type="button" data-look="noir" aria-pressed="false"><span data-t="noir"></span></button>
+      </div>
+      <label class="block"><span data-t="title"></span><input id="title" type="text" maxlength="80"></label>
+      <label class="toggle"><input id="fade" type="checkbox"><span data-t="fade"></span></label>
+      <h2 class="section" data-t="sound"></h2>
+      <div class="gain">
+        <button id="mute" type="button" aria-pressed="false" data-t="mute"></button>
+        <input id="volume" type="range" min="0" max="2" step=".01" value="1">
+        <output id="level">100%</output>
+      </div>
+      <label class="toggle"><input id="normalize" type="checkbox"><span data-t="normalize"></span></label>
+      <h2 class="section" data-t="output"></h2>
+      <div class="pair">
+        <label><span data-t="format"></span><select id="format"><option value="mp4">MP4 · H.264</option><option value="webm">WebM · VP9</option><option value="mov">MOV · ProRes</option></select></label>
+        <label><span data-t="size"></span><select id="size"><option value="source" data-t="original"></option><option>720</option><option>1080</option><option>2160</option></select></label>
+      </div>
+      <div class="summary"><span id="outDetail"></span><strong id="outDuration">—</strong></div>
+      <button type="button" class="primary" id="export" data-t="export"></button>
+    </fieldset>
+    <p id="status" role="status"></p>
+    <a id="result" hidden download></a>
+    <a id="watch" hidden target="_blank" rel="noopener"></a>
+  </aside>
+</main>
+</body>
+</html>

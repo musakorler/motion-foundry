@@ -1,10 +1,12 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Herkese açık önizleme · 13 Aralık 2026 · Teknik bilgilendirme**
+**Herkese açık önizleme 0.4.0 · 13 Aralık 2026 · Teknik bilgilendirme**
 
 Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 
-**Müşteriye yalnızca video teslim edecekseniz** önce `movie.mp4` dosyasını izleyin. Gerekiyorsa kontrol ettiğiniz `cover.jpg` dosyasını da ekleyin. Çıktı klasörünün tamamını göndermek, videoda görünmeyen marka notlarını ve kaynakları da paylaşabilir.
+**Yerel çalışmak için** fikrinizi klavyeyle yazın, “Sahne kur” veya “Video düzenle” seçin. Dikte, ücretli yapay zekâ üretimi ve harici asistanlar ayrı veri akışlarıdır. Aşağıdaki açıklamaları önce gözden geçirin.
+
+**Müşteriye yalnızca video teslim edecekseniz** önce seçtiğiniz `movie.mp4`, `movie.webm` veya `movie.mov` dosyasını izleyin. Gerekiyorsa kontrol ettiğiniz `cover.jpg` dosyasını da ekleyin. Çıktı klasörünün tamamını göndermek, videoda görünmeyen marka notlarını ve kaynakları da paylaşabilir.
 
 ## Bilgisayarınızda kalan kayıtlar
 
@@ -14,10 +16,23 @@ Yollar kurulum klasörüne göredir. Proje ve çıktı kayıtları için otomati
 | --- | --- |
 | `projects/<kimlik>.json` | Metinler, marka, görüntü ve hareket ayarları ile serbest metin hafızası (`memory`). Aynı kimlikle kaydetmek bu profili günceller. |
 | `projects/series/queue.json` | Seri üretiminde kullanılan konu, metin ve varsa kaynak bağlantıları. |
-| `exports/<üretim>/` | MP4, kapak, tam profilin kopyalarını içeren `project.json` ve `report.json`, varsa seri bilgisi, motor dosyaları ve `review.json` içindeki puan ve not. |
+| `exports/<üretim>/` | Hareketli grafik üretiminde MP4, kapak, tam profilin kopyalarını içeren `project.json` ve `report.json`, varsa seri bilgisi, motor dosyaları ve `review.json` içindeki puan ve not. |
 | `.motion/` | Etkin profil kimliği, araçlar, varsa tarayıcı yolu ve üretim sırasında geçici dosyalar. Kesintiden sonra kalıntılar olabilir. |
 | Tarayıcı ve indirilenler | Studio dil tercihini `mf.lang` anahtarında saklar. Dışa aktarılan profil JSON'u hafızayı da içerir. |
 | CAD çalışma klasörünüz | Kaynak çizim konum ve müşteri bilgisi taşıyabilir. Kontur işlenirken XY koordinatları merkeze taşınır. Şekil ve ölçülerden proje yine de tanınabilir. Kaynak dosyayı, GLB modelini ve MP4 önizlemeyi depodan ayrı tutun. |
+
+## Fikir, dikte ve video düzenleme
+
+- **Planı göster** seçeneğine tıkladığınızda Studio, yazdığınız veya dikte ettiğiniz metni yerel sunucuya gönderir. Studio planı kurallarla çıkarır. Bu adım Google'a üretim isteği göndermez. Seçilen örnek evren yerelde oluşturulabilir. “Sahneyi aç” bir bölüm kaydeder. Tırnak içine aldığınız başlık veya başlık yoksa istemin ilk 70 karakterine kadarı bölüm adına girebilir. Metin katmanlarını ve yedekleri de kontrol edin.
+- **Konuş** seçeneği onayınızla tarayıcının [konuşma tanıma özelliğini](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) başlatır. Tarayıcı mikrofon sesini tanıma için dış sunucuya gönderebilir. Bu, Gemini kapalıyken de mümkündür. Studio sonucu metin alanına ekler ve kendi ses kaydını oluşturmaz. Sistem diktesinin gizlilik ayarları ayrıdır. Hassas bilgileri klavyeyle girin.
+- **Video düzenle** akışında düzenleme ayarları ve varsa başlık, sayfa geçişinde tarayıcı oturumunda `mf.filmPlan` altında tutulur. Editör okurken bu kaydı kaldırır. Dışa aktarmada, kestiğiniz bölüm kısa olsa bile seçili dosyanın tamamı yerel sunucuda `.motion/clip-*` içine geçici olarak kopyalanır. İşlem `.motion/finish-*` içinde hazırlanır. Kaynak dosyanız yerinde kalır. Video ve `report.json` dosyası `exports/` altında saklanır. Raporda ayarlar, başlık ve teknik kontroller yer alır. Biçim dönüşümü ayrı bir çıktı oluşturur. Normal işlem sonunda geçici kopyalar temizlenir. Beklenmedik kapanma sonrasında Studio duruyorken kalıntıları kontrol edin.
+
+## İsteğe bağlı ücretli üretim
+
+1. **Bağlantı.** Gemini Omni için yerel sunucunun `MOTION_GEMINI_KEY` ortam değişkeni kullanılır. Anahtarı isteme, proje dosyasına veya hata bildirimine yazmayın. Bu erişimi kapatmak için değişkeni kaldırıp Studio'yu yeniden başlatın.
+2. **Gönderim.** Yapay zekâ planında metne çekim önerileri eklenir. Düzenlenebilir metnin tamamını ve işaretli küçük resimleri kontrol edin. Bir evren seçerseniz ilk altı görsel önceden işaretlenebilir. İçeriği aktarmaya yetkili olduğunuzu ve tek ücretli üretimi onaylayıp son soruyu kabul ederseniz yerel sunucu Google'a metni, seçilen en fazla altı PNG referansı (klipler için ilk kare), süre ve kadraj gibi ayarları gönderir. İstek API anahtarıyla doğrulanır. Referanssız çalışmak için “Referanssız” seçin. Bu akış kaynak kliplerin sesini veya tamamını göndermez.
+3. **Saklama ve ücret.** Sunucu [etkileşim kaydını](https://aistudio.google.com/docs/interactions-overview#data-storage-retention) kapatmak için `store: false` kullanır. Google'ın diğer kayıt ve saklama uygulamaları için [hizmet koşullarını](https://aistudio.google.com/docs/terms) inceleyin. [Güncel ücreti](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) kontrol edin. Studio otomatik tekrar denemez. Bağlantı kopsa veya yerel doğrulama başarısız olsa bile işlem ücret doğurmuş olabilir. Yeniden göndermeden önce sağlayıcı hesabınızdaki kullanımı kontrol edin.
+4. **Yerel çıktı.** Geçici alan `.motion/omni-*` içindedir. Başarılı üretimde `exports/<üretim>/` içinde MP4 ve `report.json` kalır. Raporda üretim kimliği, model, yapay üretim işareti, teknik ölçümler ve istem, referans ve video için SHA-256 özetleri bulunur. Rapora açık istem metni, referans görselleri veya anahtar yazılmaz. Aynı veri özetlerden eşleştirilebilir. Sonuç videosu da tanınabilir kişi ve mekânları gösterebilir.
 
 ## Sahneler ve evren kayıtları
 
@@ -41,8 +56,8 @@ Bir evreni silmek ona bağlı bölümlerin tekrar üretilmesini engeller. Silmed
 ## Bir projeyi nasıl temizlersiniz?
 
 1. İlgili zamanlanmış işi durdurun, devam eden üretimin bitmesini bekleyin ve Studio'yu kapatın. Saklamaya yetkili ve yükümlü olduğunuz dosyaları ayırın.
-2. İlgili profili ve kuyruk kaydını kaldırın. Eski üretim klasörleri ayrı kopyalar içerir. İlgili klasörleri, CAD ara dosyalarını ve indirilmiş JSON kopyalarını ayrı ayrı kontrol edin. Geçmişin silinmesi seri üretiminde tekrar kontrolünü etkileyebilir.
+2. İlgili profili ve kuyruk kaydını kaldırın. Eski üretim klasörleri ayrı kopyalar içerir. Kullanılmayan evren ve bölüm sürümlerini, video düzenleme çıktılarını ve geçici dosya kalıntılarını da gözden geçirin. İlgili klasörleri, CAD ara dosyalarını ve indirilmiş JSON kopyalarını ayrı ayrı kontrol edin. Geçmişin silinmesi seri üretiminde tekrar kontrolünü etkileyebilir.
 3. Gerekiyorsa tarayıcıdaki bu adrese ait site verilerini temizleyin. Asistan kullanmayı bırakıyorsanız istemciden Motion Foundry bağlantısını devre dışı bırakın. Paylaşılan ayar dosyalarındaki diğer araçların kayıtlarını koruyun.
-4. Çöp kutusu, eşitlenen cihazlar, yedekler ve dış hizmetlerdeki kopyaları ayrı yönetin. Yerel silme işlemi sohbet geçmişini, Git geçmişini veya başka kişilerdeki kopyaları silmez.
+4. Çöp kutusu, eşitlenen cihazlar, yedekler ve dış hizmetlerdeki kopyaları ayrı yönetin. Yerel silme işlemi sağlayıcı kayıtlarını, sohbet geçmişini, Git geçmişini veya başka kişilerdeki kopyaları silmez.
 
 Kişisel verinizle ilgili bir talebi, veriyi işleyen ilgili kuruluşun doğrulanmış özel kanalına yöneltin. Bu teknik açıklama belirli bir veri sorumlusunun resmî aydınlatma metni yerine geçmez. İşletmeci kimliği, veri işleme rolleri ve başvuru kanalı [ticari hazırlık listesinde](release.tr.md) açık konudur.

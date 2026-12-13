@@ -7,8 +7,44 @@ import {createReadStream,statSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tools,root} from './runtime.js';
 import {bundle} from '../engines/three/index.js';
-import {produce} from './render.js';
+import {guide,planBrief} from './director.js';
+import {editFilm,convertFilm,filmSettings} from './film.js';
+import {createWriteStream,mkdtempSync,rmSync,readdirSync,existsSync} from 'node:fs';
+import {pipeline} from 'node:stream/promises';
+import {produce,acquire} from './render.js';
 
+const take=/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/;
+function deliveries(ws){
+ const out=[];
+ for(const id of readdirSync(ws.exports).filter(k=>take.test(k)).sort().reverse()){
+  try{
+   const r=JSON.parse(readFileSync(join(ws.exports,id,'report.json'),'utf8'));
+   if(!r.passed||r.id!==id||!r.qa)continue;
+   const format=['mp4','mov','webm'].find(ext=>existsSync(join(ws.exports,id,'movie.'+ext)));
+   if(!format)continue;
+   const {width,height,duration,bytes}=r.qa;
+   out.push({id,format,width,height,bytes,duration,source:r.model?'ai':r.story?'story':r.cad?'cad':r.project?'studio':'film',
+    title:r.project?.title||r.settings?.title||id,url:'/exports/'+id+'/movie.'+format});
+   if(out.length>=60)break;
+  }catch{}
+ }
+ return out;
+}
+async function upload(ws,req,progress){
+ const ext=req.headers['x-motion-ext'];
+ const len=Number(req.headers['content-length']);
+ if(!['mp4','mov','webm'].includes(ext)||!Number.isSafeInteger(len)||len<16||len>512*1024*1024)
+  throw Error('Use an MP4, MOV or WebM file up to 512 MiB.');
+ const settings=filmSettings.parse(JSON.parse(decodeURIComponent(req.headers['x-motion-edit']||'')));
+ const tmp=mkdtempSync(join(ws.state,'clip-'));
+ try{
+  const file=join(tmp,'input.'+ext);
+  progress('Import');
+  await pipeline(req,createWriteStream(file,{flags:'wx',mode:0o600}));
+  if(statSync(file).size!==len)throw Error('Incomplete video');
+  return await editFilm(ws,file,settings,progress);
+ }finally{rmSync(tmp,{recursive:true,force:true})}
+}
 function stream(file,req,res,type){
  const {size}=statSync(file);
  res.setHeader('Content-Type',type);
@@ -26,16 +62,16 @@ function stream(file,req,res,type){
  res.on('close',()=>data.destroy());
  data.on('error',e=>res.destroy(e)).pipe(res);
 }
-export async function serve(ws,port=4318){
+export async function serve(ws,port=4318,providerKey){
  const token=randomBytes(32).toString('hex'),js=await bundle();
  let busy=false,stage='';
- const allowed=new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
+ const allowed=new Map([['/',['welcome.html','text/html']],['/studio',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
  allowed.set('/cad',['cad.html','text/html']);
  allowed.set('/cad.js',['cad.js','text/javascript']);
  allowed.set('/cad.css',['cad.css','text/css']);
- for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css']){
+ for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css']){
   const type={html:'text/html',css:'text/css',js:'text/javascript'}[name.split('.')[1]];
-  allowed.set(name==='stories.html'?'/stories':'/'+name,[name,type]);
+  allowed.set(name.endsWith('.html')?'/'+name.slice(0,-5):'/'+name,[name,type]);
  }
  const server=http.createServer(async(req,res)=>{
   const json=(data,code=200)=>{
@@ -51,6 +87,10 @@ export async function serve(ws,port=4318){
   try{
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
+    if(path==='/kepler.jpg'||path==='/winter.jpg')return stream(join(root,'studio',path.slice(1)),req,res,'image/jpeg');
+    if(path==='/api/session')return json({token,cloud:!!providerKey?.trim()});
+    if(path==='/api/cinema')return json(guide);
+    if(path==='/api/deliveries')return json(deliveries(ws));
     if(path==='/api/library')return json({...library(ws),token});
     if(path==='/story-engine.js'){
      const source=await bundle(true);
@@ -69,12 +109,22 @@ export async function serve(ws,port=4318){
      res.setHeader('Content-Type',type+'; charset=utf-8');
      res.end(readFileSync(join(root,'studio',file)));return;
     }
-    const match=/^\/exports\/(\d{8}T\d{9}Z-[a-z][a-z0-9-]+)\/(movie\.mp4|cover\.jpg|report\.json)$/.exec(path);
-    if(match) return stream(join(ws.exports,match[1],match[2]),req,res,{'movie.mp4':'video/mp4','cover.jpg':'image/jpeg','report.json':'application/json'}[match[2]]);
+    const match=/^\/exports\/(\d{8}T\d{9}Z-[a-z][a-z0-9-]+)\/(movie\.(?:mp4|webm|mov)|cover\.jpg|report\.json)$/.exec(path);
+    if(match) return stream(join(ws.exports,match[1],match[2]),req,res,{'movie.mp4':'video/mp4','movie.mov':'video/quicktime','movie.webm':'video/webm','cover.jpg':'image/jpeg','report.json':'application/json'}[match[2]]);
    }
    if(req.method==='POST'){
-    if(req.headers['x-motion-token']!==token||!req.headers['content-type']?.startsWith('application/json'))return json({error:'Refresh this Studio window.'},403);
-    const limit=path==='/api/world'||path==='/api/import-story'?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
+    if(req.headers['x-motion-token']!==token)return json({error:'Refresh this Studio window.'},403);
+    const progress=s=>{stage=s};
+    const locked=async fn=>{
+     if(busy)return json({error:'An export is running'},409);
+     const release=acquire(ws);
+     busy=true;
+     try{return json(await fn())}
+     finally{busy=false;stage='';release()}
+    };
+    if(path==='/api/edit-film'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress));
+    if(!req.headers['content-type']?.startsWith('application/json'))return json({error:'JSON required'},415);
+    const limit=path==='/api/generate'?17*1024*1024:path==='/api/world'||path==='/api/import-story'?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
     const parts=[];let bytes=0;
     for await(const part of req){
      bytes+=part.length;
@@ -82,6 +132,20 @@ export async function serve(ws,port=4318){
      parts.push(part);
     }
     const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
+    if(path==='/api/brief')return json(planBrief(ws,data));
+    if(path==='/api/convert'){
+     if(typeof data.id!=='string'||!take.test(data.id)||!['mp4','mov','webm'].includes(data.format))throw Error('Invalid export ID or format');
+     const item=deliveries(ws).find(d=>d.id===data.id);
+     if(!item)throw Error('Unknown or expired export');
+     return await locked(()=>convertFilm(ws,join(ws.exports,data.id,'movie.'+item.format),data.format,progress));
+    }
+    if(path==='/api/generate'){
+     if(!providerKey?.trim()||data.consent!=='SEND_AND_PAY')return json({error:'External generation disabled or consent missing.'},403);
+     return await locked(async()=>{
+      const {generateOmni}=await import('./omni.js');
+      return generateOmni(ws,data,progress,globalThis.fetch,providerKey);
+     });
+    }
     if(path==='/api/world')return json(createWorld(ws,data));
     if(path==='/api/compare-stories')return json(compareStories(ws,data));
     if(path==='/api/story')return json(saveStory(ws,data));

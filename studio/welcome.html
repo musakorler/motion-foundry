@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Motion Foundry</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/welcome.css">
+<script defer src="/story-engine.js"></script>
+<script type="module" src="/welcome.js"></script>
+</head>
+<body>
+<header><a href="/" class="brand"><svg width="32" height="29" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
+<nav><button id="knowledge"></button><button id="exports"></button><button id="help"></button><button id="lang"></button></nav></header>
+<main>
+<div id="flag"><i></i><span id="local"></span></div>
+<h1 id="heading"></h1>
+<div class="columns">
+<section class="brief">
+<div class="tabs"><button id="story"></button><button id="film"></button><button id="ai"></button></div>
+<div class="writing">
+<label for="prompt" id="question"></label>
+<textarea id="prompt" maxlength="1600" rows="4" spellcheck="true"></textarea>
+<div class="rail"><button id="idea" type="button"></button><button id="speak" type="button"></button></div>
+</div>
+<div id="voice" role="status" hidden></div>
+<div id="fields">
+<label id="cast"><span id="source"></span><select id="world"></select></label>
+<label><span id="ratio"></span><select id="aspect"></select></label>
+<label><span id="length"></span><input type="number" id="duration" min="3" max="120" step="1"></label>
+<label><span id="type"></span><select id="format"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mov">MOV</option></select></label>
+</div>
+<p id="details"></p>
+<div class="line"><a id="direct" href="/stories"></a><button id="plan" class="hot"></button></div>
+</section>
+<section class="demo">
+<div class="line"><h2 id="try"></h2><span id="pages"></span></div>
+<button id="poster"><img src="/kepler.jpg" alt="" id="frame"><span class="play">▶</span></button>
+<div class="line"><div><h3 id="sampleTitle"></h3><span id="desc"></span></div><div class="arrows"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div></div>
+</section>
+</div>
+<section class="tools">
+<a href="/film"><b>01</b><div><strong id="f1"></strong><small id="f2"></small></div><span>↗</span></a>
+<a href="/stories"><b>02</b><div><strong id="s1"></strong><small id="s2"></small></div><span>↗</span></a>
+<a href="/studio"><b>03</b><div><strong id="m1"></strong><small id="m2"></small></div><span>↗</span></a>
+<a href="/cad"><b>04</b><div><strong id="c1"></strong><small id="c2"></small></div><span>↗</span></a>
+</section>
+<section id="checklist"><div class="line"><h2 id="learn"></h2><button id="all"></button></div><div id="picks"></div></section>
+</main>
+<footer><span>Motion Foundry · 0.4.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
+<dialog id="panel"><div class="line"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
+<div id="warning" hidden role="alert"></div>
+</body>
+</html>

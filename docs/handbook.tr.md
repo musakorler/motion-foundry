@@ -23,6 +23,8 @@ Herkese açık önizleme sürümü. Bu örnekte katmanların hareket ettiği alt
 
 ## 2. İlk animasyonunuz
 
+[Ana ekranda](first.tr.md) bu alıştırma için **Motion grafik** seçin. Kendi çekimleriniz için [Video düzenle](film.tr.md) bölümünü kullanın.
+
 [Stüdyo ekranını görüntüleyin](studio.png). Profil, bir videoyu yeniden üretmek için gereken ayarları saklar. Aynı profilden birden fazla video oluşturabilirsiniz.
 
 1. Üst listeden `stack` profilini seçin. Yanındaki **+** ile çoğaltın. **Profil → Profil kodu** alanına `atolye-01` yazın. Yeni bir kod önceki çalışmanızı korur.

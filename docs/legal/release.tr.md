@@ -1,13 +1,14 @@
 # Ticari sürüm için açık kararlar
 
-**İnceleme taslağı · 13 Aralık 2026**
+**İnceleme taslağı 0.4.0 · 13 Aralık 2026**
 
-Bugünkü kapsam, GitHub üzerinden indirilen ve yerelde çalışan bir [önizleme](terms.tr.md). Bu liste bir uygunluk belgesi veya satış sözleşmesi değildir. Türkiye ilk değerlendirme pazarı olarak ele alındı. İşletmecinin ülkesi, tüzel kişiliği, hedef pazarları ve ücret modeli henüz doğrulanmadı.
+Bugünkü kapsam, GitHub üzerinden indirilen ve yerelde çalışan bir [önizleme](terms.tr.md). Tarayıcı diktesi ve ücretli Gemini Omni seçeneği dış hizmetleri kullanabilir. Bu liste bir uygunluk belgesi veya satış sözleşmesi değildir. Türkiye ilk değerlendirme pazarı olarak ele alındı. İşletmecinin ülkesi, tüzel kişiliği, hedef pazarları ve ücret modeli henüz doğrulanmadı.
 
 ## Her sürümde
 
 - [ ] **Hak sahipliği.** Özgün kod, şablon, ses, marka ve görseller için hak zincirini belgeleyin. Katkıların hangi koşullarla kabul edileceğini belirleyin. Kaynak kodunun yeniden dağıtımı, hizmet olarak sunulması ve kullanıcının çıktılarını ticari kullanması hakkında ayrı kararlar alın. [GitHub'ın platform izinleri](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#5-license-grant-to-other-users) ile ürün izinlerini karıştırmayın.
 - [ ] **Bileşenler.** Kilit dosyalarındaki sürümler ve ayrı indirilen araçlar için lisans, kaynak, bildirim ve gerekiyorsa kaynak kodu sağlama gerekliliklerini kayıt altına alın. [Remotion](https://www.remotion.dev/license) için kuruluş ve kullanım türünü, [GSAP](https://gsap.com/community/standard-license/) için görsel animasyon oluşturucularına ilişkin rekabet sınırını inceleyin. [FFmpeg](https://ffmpeg.org/legal.html) derlemesini ve codec haklarını dağıtım biçimine göre kontrol edin. [Bileşen listesi](../notices.md) başlangıç noktasıdır.
+- [ ] **Harici hizmetler ve örnekler.** [Google API koşullarını](https://aistudio.google.com/docs/terms), hedef yaş grubunu, bölgeyi, kullanım amacını, ücretleri ve saklama uygulamalarını sürüm bazında inceleyin. Dikteyi reddetme, son metni ve kareleri denetleme, ücretli isteği iptal etme ve zaman aşımı sonrası tekrar göndermeme akışlarını sınayın. [Yellowstone kaynaklarını](../../examples/winter/README.md) ve ekip katkılarını dağıtım kayıtlarında ayırın.
 - [ ] **CAD.** Örnek ve testlerde sentetik geometri kullanın. ZWCAD ile bağımsız dosya alışverişini, eklenti veya SDK dağıtımını ve dış sistemlere aktarımı ayrı değerlendirin. Üretici onayı veya ortaklığı izlenimi yaratmayın. Desteklenen sürüm ve birimleri sınayın. Gerçek müşteri çizimi, erişim anahtarı veya yerel yol bulunmadığını dağıtım paketinde ve depo geçmişinde denetleyin.
 - [ ] **Destek ve gizlilik.** Güvenlik bildirimi, telif itirazı ve kişisel veri başvurusu için özel iletişim kanalları belirleyip sınayın. İşletmeciye veri ulaşan bir işlem varsa bu adımı ücretli sürümü beklemeden değerlendirin. [Teknik veri açıklamasını](privacy.tr.md) yeni sürümün ağ trafiği ve oluşturduğu dosyalarla karşılaştırın.
 

@@ -7,7 +7,7 @@ import {inspect} from './quality.js';
 import {score} from './music.js';
 import {plan,loadSeries} from './series.js';
 
-function acquire(ws){
+export function acquire(ws){
  const dir=join(ws.state,'render.lock');
  try{mkdirSync(dir)}catch(e){
   if(e.code!=='EEXIST')throw e;

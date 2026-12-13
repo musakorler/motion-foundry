@@ -1,8 +1,8 @@
 # Motion Foundry kullanım koşulları
 
-**Herkese açık önizleme · 13 Aralık 2026**
+**Herkese açık önizleme 0.4.0 · 13 Aralık 2026**
 
-Bu sayfa önizlemenin kullanım kapsamını açıklar. Ücretli hizmet sözleşmesi ve ticari lisans koşulları henüz belirlenmedi. Depodaki [kullanım açıklamasını](../../README.md) ve [bileşen bildirimlerini](../notices.md) birlikte okuyun.
+Bu sayfa önizlemenin kullanım kapsamını açıklar. Motion Foundry için ücretli hizmet sözleşmesi ve ticari lisans koşulları henüz belirlenmedi. Depodaki [kullanım açıklamasını](../../README.md) ve [bileşen bildirimlerini](../notices.md) birlikte okuyun.
 
 ## Neler yapabilirsiniz?
 
@@ -10,6 +10,13 @@ Bu sayfa önizlemenin kullanım kapsamını açıklar. Ücretli hizmet sözleşm
 - Bu izin özgün yazılımı yeniden dağıtma, satma, kendi ürününüz olarak sunma veya barındırılan bir hizmete dönüştürme hakkı vermez. GitHub üzerindeki görüntüleme ve çatallama (*fork*) hakları saklıdır. Depoyu herkese açmak tek başına açık kaynak lisansı sağlamaz. Bkz. [GitHub Hizmet Koşulları, D.5](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#5-license-grant-to-other-users) ve [GitHub lisans rehberi](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
 - Kendi içeriğiniz üzerindeki mevcut haklarınız sizde kalır. Yazılımı kullanmanız, çıktıda yer alan başka kişilere ait tasarımlar, markalar, sesler veya görseller üzerinde size ek hak sağlamaz. Hazır videoyu paylaşma ile düzenlenebilir projeyi, araçları ve kaynak kodunu dağıtma izinlerini ayrı değerlendirin.
 - Kullanacağınız motorun lisansını kullanım amacınıza göre kontrol edin. Özellikle [Remotion](https://www.remotion.dev/license) için kuruluşunuz ve kullanım biçiminiz önemlidir. Kurulum bir üçüncü taraf lisansı satın almaz.
+
+## Dikte ve yapay zekâ seçenekleri
+
+- Tarayıcı diktesi mikrofon sesini bir konuşma tanıma hizmetine iletebilir. Yerel çalışma için metni klavyeyle girin. [Veri akışlarını ve saklanan dosyaları](privacy.tr.md) inceleyin.
+- Gemini Omni ayrı, isteğe bağlı bir Google hizmetidir. [Google koşullarına](https://aistudio.google.com/docs/terms) göre API, desteklenen bölgelerde profesyonel veya ticari amaçla çalışan 18 yaş ve üzeri geliştiricilere yöneliktir. Reşit olmayanlara yönelik veya 18 yaşından küçüklerin erişmesi muhtemel uygulamalarla ilgili kısıtları inceleyin. [Kullanım bedelini](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) ve hesabınızın yetkisini önceden kontrol edin.
+- Ücretli üretimden önce Google'a gidecek son metni ve işaretli referans karelerini inceleyin. Her gönderim için aktarım yetkisini ve ücretli işlemi ayrı ayrı değerlendirin. Zaman aşımı sonrası yeniden gönderim yeni bir ücret doğurabilir.
+- Yerel bölüm aynı evren kaynaklarını tekrar kullanır. Yeni görüntü üreten bir model, referanslarla bile karakterin yüzünü, giysiyi veya mekânı değiştirebilir. Bölümleri karşılaştırın, yapay görüntüleri açıkça belirtin ve belgeselde gerçek bir olayın kanıtı olarak sunmayın.
 
 ## Projeye başlamadan önce
 
