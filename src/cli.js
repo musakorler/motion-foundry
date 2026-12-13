@@ -44,7 +44,8 @@ const progress=s=>console.error(s);
 try{
  switch(cmd){
   case 'studio':{
-   const {url}=await startStudio(port=>serve(ws,port,providerKey),process.env.MOTION_PORT);
+   const {url:base}=await startStudio(port=>serve(ws,port,providerKey),process.env.MOTION_PORT);
+   const url=process.argv.includes('--promo')?base+'?mode=promo':base;
    console.log('Motion Foundry · '+url+'\nCtrl+C to stop');
    if(!process.argv.includes('--no-open')){
     const [bin,args]=process.platform==='darwin'?['open',[url]]:process.platform==='win32'?['explorer.exe',[url]]:['xdg-open',[url]];

@@ -1,5 +1,6 @@
 import {sampleBrief} from './board.js';
 import {production} from './production.js';
+import {promoPreview} from './promo-preview.js';
 const $=id=>document.getElementById(id);
 const make=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 const modal=$('panel'),body=$('body');
@@ -8,6 +9,7 @@ try{tr=(localStorage.getItem('mf.lang')||(tr?'tr':'en'))==='tr'}catch{}
 const t=(a,b)=>tr?a:b;
 const docs='https://github.com/musakorler/motion-foundry/blob/main/docs/';
 let session,lib,guide;
+let defaultWorld=true,previousSettings;
 function fail(err){
  const node=modal.open?$('error'):$('warning');
  node.hidden=false;node.textContent=err.message||String(err);
@@ -43,6 +45,8 @@ async function api(path,data,key){
  return value;
 }
 function example(w){
+ if(mode==='promo')return t('Rüzgârın cepheye etkisini anlatan 20 saniyelik tanıtım. Başlık “Rüzgâr yön değiştirirse?”',
+  'A 20-second promo showing how wind affects a facade. Title “What if the wind changes direction?”');
  if(mode==='film')return t('Videomu 8 saniyeye kes, dikey kadraj, belgesel tonu. Sesi dengele. Başlık “Günün ilk ışığı”.','Trim my video to 8 seconds, portrait, documentary look. Normalize audio. Title “First light”.');
  if(mode==='ai')return sampleBrief(t);
  if(w==='winter')return t('Yellowstone’da 15 saniyelik sinematik belgesel. Geniş plandan ayrıntıya geç, başlık “Kışın izinde”.','A 15 second cinematic Yellowstone documentary. Move from wide shot to detail, title “Tracks in winter”.');
@@ -57,18 +61,28 @@ function showSample(){
 }
 function count(){$('count').textContent=$('prompt').value.length+' / 32000'}
 function sync(){
- count();$('ai-options').hidden=$('importBox').hidden=mode!=='ai';
+ const promo=mode==='promo';
+ count();$('importBox').hidden=mode!=='ai';$('ai-options').hidden=!promo&&mode!=='ai';
+ $('samples').hidden=promo;$('promo-copy').hidden=!promo;$('direct').hidden=promo;
+ $('plan').textContent=promo?t('Tanıtım planını göster →','Preview promo →'):t('Planı göster →','Preview plan →');
+ $('question').textContent=promo?t('Neyi tanıtmak istiyorsun?','What are you promoting?'):t('Fikrini yaz veya söyle','Write or dictate your idea');
  for(const id of ['resolution','fps'])$(id).options[0].text=t('Otomatik','Auto');
- for(const id of ['story','film','ai'])$(id).setAttribute('aria-pressed',String(id===mode));
+ for(const id of ['promo','story','film','ai'])$(id).setAttribute('aria-pressed',String(id===mode));
  $('local').textContent=mode==='ai'?t('YEREL VE BULUT ÜRETİMİ','LOCAL AND CLOUD GENERATION'):t('YEREL STÜDYO','LOCAL STUDIO');
- $('cast').hidden=mode==='film';$('fields').classList.toggle('simple',mode==='film');
- $('format').disabled=mode==='ai';if(mode==='ai')$('format').value='mp4';
+ $('cast').hidden=promo||mode==='film';$('fields').classList.toggle('simple',$('cast').hidden);
+ $('format').disabled=promo||mode==='ai';if($('format').disabled)$('format').value='mp4';
  $('duration').max=mode==='film'?600:120;
  $('duration').placeholder=t('Otomatik','Auto');
- const options=mode==='ai'?['16:9','9:16']:['16:9','9:16','1:1','4:5','2.39:1'];
+ const options=mode==='ai'?['16:9','9:16']:promo?['16:9','9:16','1:1','4:5']:['16:9','9:16','1:1','4:5','2.39:1'];
  const ratio=$('aspect').value;
  $('aspect').replaceChildren(new Option(t('Otomatik','Auto'),'auto'),...options.map(r=>new Option(r,r)));
  if(options.includes(ratio))$('aspect').value=ratio;
+ if(promo){
+  $('details').textContent=t('3–120 sn · HyperFrames ile yerel hareketli grafik. Önce sahneleri düzenle, sonra MP4 üret.',
+   '3–120 s · Local motion graphics with HyperFrames. Edit the scenes first, then export an MP4.');
+  $('prompt').placeholder=example();
+  return;
+ }
  const world=$('world').value;
  $('world').replaceChildren();
  if(mode==='ai')$('world').add(new Option(t('Referanssız','No references'),'none'));
@@ -86,13 +100,27 @@ function sync(){
 }
 function labels(){
  $('format').options[0].text=t('Otomatik','Auto');
+ for(const [i,label] of [t('Otomatik','Auto'),t('Müzikli','Music'),t('Sessiz','Silent'),t('Kaynak videonun sesi','Source audio')].entries())$('promo-audio').options[i].text=label;
+ $('promo-points').placeholder=t('Sahne başlığı | Kısa açıklama','Scene headline | Short detail');
+ $('promo-values').placeholder=t('Etiket | Sayı','Label | Number');
  document.documentElement.lang=tr?'tr':'en';
  const words={
+  promo:t('Tanıtım','Promo'),'promo-heading':t('Metin ve ses','Text and sound'),
+  'promo-load':t('Kayıtlı projeyi aç','Open saved project'),
+  'promo-add':t('MP4 seç ve yerel arşive ekle','Select MP4 and add to local archive'),
+  'promo-tip':t('İsteğe bağlı. Bu alanları doldurursan videoda buradaki metinler kullanılır.',
+   'Optional. These fields override the wording in your brief.'),'promo-audio-label':t('Ses','Audio'),
+  'promo-brand-label':t('Marka','Brand'),'promo-title-label':t('Başlık','Title'),
+  'promo-subtitle-label':t('Alt başlık','Subtitle'),'promo-endcard-label':t('Kapanış metni','Closing line'),
+  'promo-extra-label':t('Sahneler, grafik ve kaynak video','Scenes, chart and source video'),
+  'promo-points-label':t('Her sahne için bir satır yaz. Açıklama isteğe bağlı.','Enter one line per scene. Details are optional.'),
+  'promo-values-label':t('Sütun grafiği için 2–5 satır gir. Binlik ayırıcı kullanma.','For a bar chart enter 2–5 lines. Omit thousands separators.'),
+  'promo-footage-label':t('İzinli yerel videonun arşiv kimliği','Approved local video archive ID'),
   importPlan:t('Kaydedilmiş planı aç','Open saved plan'),cadence:t('Teslim kare hızı','Delivery fps'),delivery:t('Teslim çözünürlüğü','Delivery resolution'),
   heading:t('Ne çekmek istiyorsun?','What do you want to make?'),knowledge:t('Sinema rehberi','Field guide'),exports:t('Çıktılar','Exports'),help:t('İlk adımlar','First steps'),lang:t('EN','TR'),
   story:t('Sahne kur','Direct a scene'),film:t('Video düzenle','Edit a video'),ai:t('Yapay zekâ','Generate with AI'),
-  question:t('Fikrini yaz veya söyle','Write or dictate your idea'),speak:t('● Konuş','● Dictate'),idea:t('Örnek istemi kullan','Use example'),source:t('Evren veya bölüm','World or episode'),ratio:t('Kadraj','Aspect'),length:t('Süre (sn)','Seconds'),type:t('Çıktı','Format'),
-  plan:t('Planı göster →','Preview plan →'),try:t('Bir örnekle başla','Start with a sample'),learn:t('Çekimden önce','Before the shoot'),all:t('Tüm rehber ↗','All topics ↗'),
+  speak:t('● Konuş','● Dictate'),idea:t('Örnek istemi kullan','Use example'),source:t('Evren veya bölüm','World or episode'),ratio:t('Kadraj','Aspect'),length:t('Süre (sn)','Seconds'),type:t('Çıktı','Format'),
+  try:t('Bir örnekle başla','Start with a sample'),learn:t('Çekimden önce','Before the shoot'),all:t('Tüm rehber ↗','All topics ↗'),
   f1:t('Video düzenle','Edit footage'),f2:t('Kes, renklendir, sesi ayarla','Trim, grade and mix'),
   s1:t('Sahneler','Stories'),s2:t('Karakterler ve animasyon','Cast and animation'),
   m1:t('Motion grafik','Motion graphics'),m2:t('Tipografi ve 3B tasarım','Typography and 3D'),
@@ -129,6 +157,8 @@ function help(){
  open(t('İlk videon','Your first film'));
  const list=make('ol');
  for(const s of [
+ t('Tanıtım sekmesine bir fikir yaz. Tanıtım planını göster ile sahne metinlerini düzenle. Yerel MP4 üret ile videoyu kaydet.',
+  'Enter a brief in Promo. Preview the plan, edit scene copy, then choose Export local MP4.'),
  t('Örnek görseline bas. Kepler karakter animasyonunu, Yellowstone gerçek doğa çekimlerini açar.','Click a sample to open the Kepler animation or Yellowstone wildlife footage.'),
  t('Yeni bir bölüm için Sahne kur alanına bir yön, süre ve tırnak içinde başlık yaz. Önceki bölümünü seç. Planı göster ile kullanılan kaynakları doğrula.','In Direct a scene, select a saved episode. Type a direction, duration and quoted title. Preview the plan to verify its sources.'),
  t('Zaman çizelgesinde düzenle, oynat ve Üret ile kaydet. Çıktılar bölümünden videonu indir.','Edit and play the timeline. Export, then download in Exports.'),
@@ -213,21 +243,188 @@ async function loadBoard(file){
  for(const k of ['fps','aspect','resolution','duration'])$(k).value=String(p[k]);
  await plan(p);
 }
+function promoOptions(){
+ const copy={};
+ for(const key of ['title','brand','subtitle','endcard']){
+  const value=$('promo-'+key).value.trim();
+  if(value)copy[key]=value;
+ }
+ const audio=$('promo-audio').value;
+ if(audio!=='auto')copy.audio=audio!=='silent';
+ if(audio==='source')copy.sourceAudio=true;
+ const footage=$('promo-footage');
+ if(!footage.validity.valid){$('promo-extra').open=true;footage.reportValidity();return}
+ if(footage.value)copy.footage=footage.value;
+ const lines=id=>$(id).value.split('\n').map(x=>x.trim().replace(/\t/g,' ')).filter(Boolean);
+ const points=lines('promo-points'),values=lines('promo-values');
+ if(points.length>24)throw Error(t('En fazla 24 sahne girebilirsin.','Enter up to 24 scenes.'));
+ if(points.length)copy.points=points.map((line,i)=>{
+  const [headline,...rest]=line.split('|').map(x=>x.trim()),detail=rest.join(' | ');
+  if(!headline||headline.length>70||detail.length>110)
+   throw Error(t('Sahne '+(i+1)+' için 1–70 karakterlik başlık ve en fazla 110 karakterlik açıklama gir.',
+    'Use 1–70 characters for the headline and up to 110 for the detail in scene '+(i+1)+'.'));
+  return {headline,detail};
+ });
+ if(values.length){
+  if(values.length<2||values.length>5)throw Error(t('Grafik için 2–5 satır gir.','Use 2–5 rows for the chart.'));
+  copy.values=values.map((line,i)=>{
+   const [label,number,...extra]=line.split('|').map(x=>x.trim());
+   if(!label||label.length>30||extra.length||!/^[-+]?\d+(?:[.,]\d+)?$/.test(number))
+    throw Error(t('Grafiğin '+(i+1)+'. satırını kontrol et. En fazla 30 karakterlik etiket ve sayı arasına | koy.',
+     'Check chart row '+(i+1)+'. Separate the label (up to 30 characters) and the number with |.'));
+   return {label,value:Number(number.replace(',','.'))};
+  });
+ }
+ return copy;
+}
+function promoPanel(result){
+ open(t('Tanıtım planı','Promo plan'));
+ modal.classList.add('mf-wide');
+ const {project:p,modules=[],blockers=[],suggestions=[]}=result;
+ const names={hyperframes:'HyperFrames',score:t('Müzik','Music'),'source-audio':t('Kaynak sesi','Source audio'),
+  performance:t('Oyunculuk','Performance'),voice:t('Seslendirme','Voice'),cad:'CAD',cinema:t('3B sahne','3D scene'),
+  type:t('Tipografi','Typography'),wind:t('Rüzgâr','Wind'),daylight:t('Gün ışığı','Daylight'),
+  flow:t('Akış','Flow'),bars:t('Sütun grafiği','Bar chart'),footage:t('Video','Footage'),close:t('Kapanış','Closing')};
+ const labelOf=kind=>Object.hasOwn(names,kind)?names[kind]:kind;
+ const ready=result.status==='ready'&&!blockers.length&&p?.engine==='hyperframes'&&p.promo?.scenes?.length;
+ const seconds=new Intl.NumberFormat(tr?'tr-TR':'en-US',{maximumFractionDigits:3});
+ if(p)body.append(make('div',['HyperFrames',p.width+' × '+p.height,p.duration+' s',p.fps+' fps',
+  p.promo?.sourceAudio?names['source-audio']:p.audio?t('Müzikli','Music'):t('Sessiz','Silent'),'MP4'].join(' · '),'mf-summary'));
+ const monitor=make('div','','promo-viewer');
+ if(ready)body.append(monitor);
+ const concept=make('p',result.concept||'');
+ if(result.concept||modules.length){
+  body.append(make('h3',t('Görsel fikir','Visual concept')));
+  if(result.concept)body.append(concept);
+  if(modules.length)body.append(make('p',modules.filter(m=>!p||!['hyperframes','score','source-audio'].includes(m)).map(labelOf).join(' · '),'mf-time'));
+ }
+ if(!ready){
+  body.append(make('h3',t('Üretim için eksikler','Before you can export')));
+  if(!blockers.length)body.append(make('p',t('Kullanılabilir bir HyperFrames projesi oluşturulamadı.','No usable HyperFrames project was returned.'),'mf-warning'));
+  for(const issue of blockers)body.append(make('p',issue,'mf-warning'));
+ }
+ if(suggestions.length){
+  const list=make('ul');
+  for(const note of suggestions)list.append(make('li',note));
+  body.append(make('h3',t('Öneriler','Suggestions')),list);
+ }
+ const back=button(t('Fikri düzenle','Edit brief'),()=>{modal.close();$('prompt').focus()});
+ if(!ready){body.append(back);return}
+
+ const editor=make('div','','promo-editor');
+ while(monitor.nextSibling)editor.append(monitor.nextSibling);
+ const split=make('div','','promo-workspace');
+ split.append(monitor,editor);body.append(split);
+ const refresh=promoPreview(monitor,p,t);
+ refresh(0);
+ editor.append(make('h3',t('Sahneleri düzenle','Edit scenes')));
+ const grid=make('div','','mf-shots promo-scenes'),inputs=[];
+ const styles=make('div','','promo-style'),pace=make('select'),speed=make('label',t('Hareket','Motion'));
+ const controls=[pace];
+ for(const [value,label] of [['minimal',t('Sakin','Subtle')],['smooth',t('Akıcı','Smooth')],['kinetic',t('Dinamik','Kinetic')]])
+  pace.add(new Option(label,value));
+ const change=index=>{refresh(index);status.textContent='';output.replaceChildren()};
+ pace.value=p.motion;pace.onchange=()=>{p.motion=pace.value;change()};
+ speed.append(pace);styles.append(speed);
+ for(const [key,label] of [['background',t('Zemin','Paper')],['ink',t('Yazı','Ink')],['accent',t('Vurgu','Accent')]]){
+  const wrap=make('label',label),input=make('input');
+  input.type='color';input.value=p[key];input.oninput=()=>{p[key]=input.value;change()};
+  controls.push(input);wrap.append(input);styles.append(wrap);
+ }
+ if(!p.promo.footage)editor.append(styles);
+ for(const [index,scene] of p.promo.scenes.entries()){
+  const card=make('article','','mf-shot'),num=String(index+1).padStart(2,'0');
+  const clock=make('div',num+'  /  '+seconds.format(scene.start)+'–'+seconds.format(scene.end)+' s','mf-time');
+  card.append(clock);
+  if(!p.promo.footage&&!scene.values){
+   const kind=make('select');
+   kind.setAttribute('aria-label',num+' · '+t('Görsel','Visual'));
+   for(const tag of ['wind','daylight','flow','type','close'])kind.add(new Option(labelOf(tag),tag));
+   kind.value=scene.kind;kind.onchange=()=>{scene.kind=kind.value;change(index)};
+   controls.push(kind);card.append(kind);
+  }else clock.textContent+=' · '+labelOf(scene.kind);
+  if(scene.values?.length)card.append(make('p',scene.values.map(v=>v.label+'  '+v.value).join(' · ')));
+  for(const [key,label,max] of [['headline',t('Başlık','Headline'),70],['detail',t('Ayrıntı','Detail'),110]]){
+   const wrap=make('label',label),input=make(key==='headline'?'input':'textarea');
+   input.setAttribute('aria-label',num+' · '+label);
+   input.name=key;input.maxLength=max;input.required=key==='headline';input.value=scene[key]||'';
+   if(key==='detail')input.rows=2;
+   input.oninput=()=>{
+    input.setCustomValidity(input.required&&!input.value.trim()?t('Sahne başlığı gerekli.','Add a headline.'):'');
+    scene[key]=input.value.trim().replace(/[\r\n\t]+/g,' ');
+    if(index===0)p[key==='headline'?'title':'subtitle']=scene[key];
+    if(scene.kind==='close'&&key==='headline')p.endcard=scene[key].length<=48?scene[key]:'';
+    if(key==='headline'&&!p.promo.footage)concept.textContent=p.promo.scenes.map(x=>x.headline).join(' → ');
+    change(index);
+   };
+   input.onfocus=()=>refresh(index);
+   inputs.push(input);wrap.append(input);card.append(wrap);
+  }
+  grid.append(card);
+ }
+ const actions=make('div','','mf-actions'),status=make('p'),output=make('div');
+ status.setAttribute('role','status');
+ const valid=()=>{
+  if(!inputs.every(input=>input.reportValidity()))return false;
+  const tooLong=p.promo.scenes.findIndex(s=>s.headline.length+s.detail.length>26*(s.end-s.start));
+  if(tooLong<0)return true;
+  inputs[2*tooLong].focus();
+  status.textContent=t('Sahne '+(tooLong+1)+' için metni kısalt veya süreyi uzat.','Shorten the copy or extend scene '+(tooLong+1)+'.');
+  return false;
+ };
+ const source=button(t('Projeyi indir ↓','Download project ↓'),()=>{
+  if(!valid())return;
+  const a=make('a'),url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));
+  a.href=url;a.download=p.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ });
+ const render=button(t('Yerel MP4 üret','Export local MP4'),async()=>{
+  if(!valid())return;
+  for(const el of [...inputs,...controls,back,source])el.disabled=true;
+  status.textContent=t('Bu bilgisayarda MP4 üretiliyor. Sonucu Çıktılar bölümünde de bulabilirsin.',
+   'Exporting locally. The finished MP4 will also appear in Exports.');
+  status.scrollIntoView({block:'nearest'});
+  try{
+   const file=await api('render',p);
+   if(!file.ok||!file.url||!file.qa)throw Error(t('MP4 doğrulanamadı.','Could not verify the MP4.'));
+   status.textContent=t('MP4 hazır. Metinleri ve sesleri paylaşmadan önce kontrol et.',
+    'MP4 ready. Review text and audio before sharing.');
+   output.replaceChildren(download({...file,title:p.title}));
+   output.scrollIntoView({block:'nearest'});
+  }catch(error){status.textContent='';throw error}
+  finally{for(const el of [...inputs,...controls,back,source])el.disabled=false}
+ },'hot');
+ render.id='promo-render';
+ actions.append(back,source,render);editor.append(grid);monitor.append(actions,status,output);
+}
 async function plan(saved){
  if(!$('duration').reportValidity())return;
  const text=$('prompt').value.trim();
  if(!text){$('prompt').focus();throw Error(t('Bir fikir yaz veya örnek istemi kullan.','Enter a brief or use the sample.'))}
+ if(mode==='story'&&defaultWorld&&$('world').value==='kepler'&&/\b(?:tan[ıi]t[ıi]m|promo(?:tional)?\b|hyperframes\b)/iu.test(text)){
+  open(t('Tanıtım mı hazırlıyorsun?','Making a promo?'));
+  body.append(make('p',t('Tanıtım seçeneği, metnini hareketli grafiklere dönüştürür. Sahne kur seçeneği, Kepler karakterlerini kullanır.',
+   'Promo turns your brief into motion graphics. Direct a scene uses the Kepler characters.')),
+   button(t('Tanıtım planını göster','Preview promo'),()=>{modal.close();selectMode('promo');return plan()},'hot'),
+   button(t('Kepler ile devam et','Continue with Kepler'),()=>{defaultWorld=false;return plan()},'link'));
+  return;
+ }
  const request={prompt:text,mode,aspect:$('aspect').value,language:tr?'tr':'en',world:mode==='film'?'none':$('world').value};
+ if(mode==='promo'){
+  request.world='none';
+  const copy=promoOptions();if(!copy)return;
+  if(Object.keys(copy).length)request.promo=copy;
+ }
  if(request.world.startsWith('ref-')){
   const r=lib.stories.find(s=>s.revision===request.world.slice(4));request.world=r.world;request.base={id:r.id,revision:r.revision};
  }
  if($('duration').value)request.duration=+$('duration').value;
- if($('format').value!=='auto')request.format=$('format').value;
- if(mode==='ai'){
+ if(mode!=='promo'&&$('format').value!=='auto')request.format=$('format').value;
+ if(mode==='ai'||mode==='promo'){
   if($('resolution').value!=='auto')request.resolution=$('resolution').value;
   if($('fps').value!=='auto')request.fps=+$('fps').value;
  }
  const result=await api('brief',request);
+ if(mode==='promo')return promoPanel(result);
  if(mode==='ai'&&saved?.scenes){
   const p=result.settings;
   if(saved.scenes.length!==p.scenes.length||p.scenes.some((s,i)=>s.start!==saved.scenes[i].start||s.end!==saved.scenes[i].end))
@@ -265,21 +462,64 @@ async function plan(saved){
  body.append(make('h3',t('Bu iş için kontroller','Review for this project')));
  for(const c of result.cards)body.append(card(c));
 }
+function selectMode(id){
+ if(id===mode)return;
+ const returning=mode==='promo';
+ if(id==='promo'){
+  previousSettings={mode,format:$('format').value,aspect:$('aspect').value,duration:$('duration').value,
+   resolution:$('resolution').value,fps:$('fps').value};
+  if(+$('duration').value>120)$('duration').value='';
+ }
+ const from=returning?previousSettings.mode:mode;
+ const prev=$('world').value;
+ const ref=prev.startsWith('ref-')?lib.stories.find(s=>s.revision===prev.slice(4)):null;
+ if(id==='ai'&&prev==='kepler'&&from==='story')$('world').selectedIndex=-1;
+ if(returning)$('format').value=previousSettings.format;
+ if(from==='ai'&&id!=='ai')$('format').value='auto';
+ mode=id;sync();
+ if(returning){
+  for(const key of ['aspect','duration','resolution','fps']){
+   const value=previousSettings[key];
+   if(key==='duration'||[...$(key).options].some(o=>o.value===value))$(key).value=value;
+  }
+ }
+ if(id==='ai'&&ref)$('world').value=ref.world===lib.demo?'kepler':ref.world;
+}
 async function start(){
  [session,guide,lib]=await Promise.all([api('session'),api('cinema'),api('library')]);
  $('format').prepend(new Option('Auto','auto'));$('format').value='auto';
  $('lang').onclick=()=>{tr=!tr;try{localStorage.setItem('mf.lang',tr?'tr':'en')}catch{}labels()};
- for(const id of ['story','film','ai'])$(id).onclick=()=>{
-  if(mode==='ai'&&id!=='ai')$('format').value='auto';
-  mode=id;
-  const prev=$('world').value;
-  const ref=prev.startsWith('ref-')?lib.stories.find(s=>s.revision===prev.slice(4)):null;
-  if(id==='ai'&&prev==='kepler'&&$('story').getAttribute('aria-pressed')==='true')$('world').selectedIndex=-1;
-  sync();
-  if(id==='ai'&&ref)$('world').value=ref.world===lib.demo?'kepler':ref.world;
- };
- $('world').onchange=()=>{$('prompt').placeholder=example($('world').value)};
+ for(const id of ['promo','story','film','ai'])$(id).onclick=()=>{if(!working)selectMode(id)};
+ $('world').onchange=()=>{defaultWorld=false;$('prompt').placeholder=example($('world').value)};
  $('importPlan').onclick=()=>$('planFile').click();
+ $('promo-load').onclick=()=>$('promo-file').click();
+ $('promo-add').onclick=()=>$('promo-source').click();
+ $('promo-footage').oninput=()=>{$('promo-source-state').textContent=''};
+ $('promo-source').onchange=task(async()=>{
+  const input=$('promo-source'),file=input.files[0];input.value='';
+  if(!file)return;
+  if(!/\.mp4$/i.test(file.name)||file.size>512*1024*1024)
+   throw Error(t('512 MB veya daha küçük MP4 seç.','Choose an MP4 up to 512 MB.'));
+  const note=$('promo-source-state');
+  $('promo-footage').value='';
+  note.textContent=t('Yerel video kontrol ediliyor…','Checking the local video…');
+  try{
+   const response=await fetch('/api/promo-source',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Motion-Token':session.token},body:file});
+   const data=await response.json();
+   if(!response.ok)throw Error(data.error||'MP4');
+   $('promo-footage').value=data.id;
+   note.textContent=file.name+' · '+data.width+' × '+data.height+' · '+data.duration.toFixed(2)+' s · '+(data.audio?t('Sesli','Sound'):t('Sessiz','Silent'));
+  }catch(e){note.textContent=t('Video eklenemedi.','Could not add video.');throw e}
+ });
+ $('promo-file').onchange=task(async()=>{
+  const input=$('promo-file'),file=input.files[0];input.value='';
+  if(!file)return;
+  if(file.size>256*1024)throw Error(t('En fazla 256 KB boyutunda bir JSON seç.','Choose a JSON up to 256 KB.'));
+  const data=JSON.parse(await file.text());
+  if(data.promo?.scenes)promoPanel(await api('promo-review',data));
+  else if(data.mode==='promo')promoPanel(await api('brief',data));
+  else throw Error(t('Bir tanıtım projesi seç.','Choose a promo project.'));
+ });
  $('planFile').onchange=task(async()=>{
   const input=$('planFile'),file=input.files[0];input.value='';
   if(file)await loadBoard(file);
@@ -299,5 +539,17 @@ async function start(){
  });
  $('close').onclick=()=>modal.close();$('warning').onclick=()=>$('warning').hidden=true;
  labels();
+ const params=new URLSearchParams(location.search);
+ if(params.get('mode')==='promo'){
+  selectMode('promo');
+  const take=params.get('take'),profile=params.get('profile');
+  if(take&&/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/.test(take)){
+   const {project}=await (await fetch('/exports/'+take+'/report.json')).json();
+   if(project?.promo)promoPanel(await api('promo-review',project));
+  }else if(profile){
+   const p=(await api('state')).profiles.find(x=>x.id===profile);
+   if(p?.promo)promoPanel(await api('promo-review',p));
+  }
+ }
 }
 start().catch(fail);

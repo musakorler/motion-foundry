@@ -145,6 +145,6 @@ export async function preflightBrief(ws,request){
 }
 export async function checkedPlan(ws,brief){
  const result=planBrief(ws,brief);
- if(result.mode==='ai')result.preflight=await assess(ws,brief,result.settings);
+ if(result.mode==='ai')result.preflight=await assess(ws,{...brief,mode:'ai',world:brief.world??'none'},result.settings);
  return result;
 }

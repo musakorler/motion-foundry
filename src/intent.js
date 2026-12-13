@@ -55,12 +55,12 @@ export function interpret(b){
   !/^\s*(?:frames?|shots?|scenes?|fps|kare|sahne|plan)\b/.test(controls.slice(m.index+m[0].length))).map(toDuration);
  const header=ranges.length?clean(masked.slice(0,ranges[0].at)).replace(from,' '):controls;
  const generic=header.match(new RegExp('(?<![0-9:])(?<![0-9][.,])'+value));
- if(b.mode==='ai'&&b.duration==null&&new RegExp('(?:^|[\\s:=])[-−]'+value).test(header))
+ if(['ai','promo'].includes(b.mode)&&b.duration==null&&new RegExp('(?:^|[\\s:=])[-−]'+value).test(header))
   throw Error(b.language==='tr'?'Süre pozitif olmalı.':'Duration must be positive.');
  const timeline=ranges.length?Math.max(...ranges.map(r=>r.end)):undefined;
  const declared=totals[0]??(generic?toDuration(generic):undefined);
  const duration=b.duration??declared??timeline;
- const cap={story:120,film:600,ai:120}[b.mode];
+ const cap={promo:120,story:120,film:600,ai:120}[b.mode];
  if(duration!=null&&(!Number.isFinite(duration)||duration<3||duration>cap))throw Error(b.language==='tr'?'Bu akış 3–'+cap+' saniyeyi destekler.':'This workflow supports 3–'+cap+' s.');
  const aspect=b.aspect&&b.aspect!=='auto'?b.aspect:aspectHint(s);
  const title=b.prompt.match(/["“]([^"”\r\n]{1,80})["”]/)?.[1]?.trim()||'';

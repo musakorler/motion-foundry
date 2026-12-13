@@ -21,6 +21,7 @@ export function plan(ws,data,at=new Date()){
  if(!unused)return {status:'queue-empty',day};
  const {source,...copy}=unused;
  const base=ws.get(profile),last=past[0]||base;
+ if(base.promo)throw Error('Plan each new promo with its own scene copy before rendering.');
  const fixed={...base,...copy,seed:(base.seed+past.length*7919-1)%999999+1};
  const keys=[...new Set(vary)];
  const carried=Object.fromEntries(keys.map(k=>[k,last[k]]));

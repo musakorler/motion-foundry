@@ -1,0 +1,180 @@
+// Rule-based, local direction. This module chooses and sequences techniques.
+// Fields intended for display are kept separate from creative instructions.
+import {createHash} from 'node:crypto';
+import {clean,unquoted} from './intent.js';
+import {validate,contrast} from './projects.js';
+import {tools} from './runtime.js';
+import {verifyProductionMovie} from './production-archive.js';
+import {validateSource} from './promo-schema.js';
+
+const promoTerms=/\b(?:tanitim\w*|reklam\w*|lansman\w*|promosyon\w*|promo(?:tional)?|advert(?:ising|isement)?|commercial|product launch|explainer|motion graphics?|hareketli grafik\w*|hiperframes|hyperframes|infografik\w*)\b/;
+export function routeBrief(b){
+ if(b.mode!=='auto')return b.mode;
+ if(b.base||b.world!=='none')return 'story';
+ const intent=clean(unquoted(b.prompt));
+ if(b.promo||promoTerms.test(intent)||(b.language==='en'&&/\b(?:ad|teaser|infographic)\b/.test(intent)))return 'promo';
+ if(/\b(?:trim|crop|kirp|videomu|montaj|remux|normalize|cut my video)\b/.test(intent))return 'film';
+ return 'ai';
+}
+const subjects=[
+ {kind:'wind',matches:/\b(?:ruzgar\w*|wind|cfd|hava akis\w*)\b/,
+  tr:['Rüzgâr cepheyi nasıl etkiler?','Hava, yapının çevresinde yön değiştirir.','Köşelerde akış değişir.','Ön ve arka yüzlerdeki basınç farklıdır.'],
+  en:['How does wind affect a façade?','Air changes direction around the building.','Flow changes at the corners.','Pressure varies between the front and rear faces.']},
+ {kind:'daylight',matches:/\b(?:gun isig\w*|aydinlatma\w*|gunes\w*|daylight\w*|sunlight|shading|lighting)\b/,
+  tr:['Gün ışığı nereye ulaşır?','Işığın geliş açısı gün boyunca değişir.','Pencere konumu ışığın dağılımını etkiler.','Gölgeleme ile doğrudan ışık kontrol edilir.'],
+  en:['How far does daylight reach?','The angle of sunlight changes throughout the day.','Window position affects light distribution.','Shading controls direct sunlight.']},
+ {kind:'flow',matches:/\b(?:akis\w*|devre\w*|elektrik\w*|surec\w*|dagitim\w*|workflow|flow|process|circuit\w*|distribution)\b/}
+];
+// Keep the order in the brief. "Hava akışı" refers to one topic.
+function topics(text){
+ const input=clean(text).replace(/\bhava akis\w*/g,'ruzgar');
+ return subjects.map(d=>({d,index:input.search(d.matches)}))
+  .filter(x=>x.index>=0).sort((a,b)=>a.index-b.index).map(x=>x.d);
+}
+function shortSubject(prompt){
+ // Accept a short noun phrase. Never print the instructions as copy.
+ const words=prompt.trim().match(/^([\p{L}\d][\p{L}\d&'’ -]{1,45}?)\s+(?:için|tanıtımı|tanıtım videosu|lansmanı)(?=[\s.,!]|$)/iu)?.[1]
+  ??prompt.match(/\b(?:promo|commercial|explainer) for (?:the )?([\p{L}\d][\p{L}\d&'’ -]{1,45}?)(?=[.!?,\n]|$)/iu)?.[1];
+ if(!words||words.trim().split(/\s+/).length>5||/\b(?:saniye\w*|tanitim\w*|promo|video|muzik\w*|dikey|yatay|uret|hazirla|yap|with|please|seconds?|fps|sn|hyperframes)\b/.test(clean(words)))return '';
+ return words.trim();
+}
+// Distribute spare frames according to the copy and graphics in each scene.
+// The final boundary is exact even when seconds are fractional at this fps.
+function boundaries(beats,duration,fps){
+ const minimum=beats.map(b=>Math.ceil(fps*Math.max(1.5,(b.headline.length+b.detail.length)/26,b.values?2:0)));
+ const extra=duration*fps-minimum.reduce((a,b)=>a+b,0);
+ const weights=beats.map(b=>1+(b.headline.length+b.detail.length)/55+(b.values?.length||0)*.25);
+ const sum=weights.reduce((a,b)=>a+b,0),cuts=[0];
+ let frames=0;
+ for(const [i,n] of minimum.entries()){
+  frames+=n+Math.max(0,extra)*weights[i]/sum;
+  cuts.push(Math.round(frames)/fps);
+ }
+ return {cuts,short:extra<0};
+}
+const sizes={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5]};
+const digits=s=>(s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps|kare\s*\/\s*(?:sn|saniye|s)|frames per second)\b/)?.[1]
+ ??s.match(/\b(?:kare hizi|frame rate|fps)[ \t]*[:=]?[ \t]*(\d+(?:[.,]\d+)?)\b/)?.[1])?.replace(',','.');
+const positive=s=>s
+ .replace(/\b(?:no|without)\s+(?:an? )?(?:voice[ -]?over|narration|dialogue|talking head|actors?|3d|footage|lip[ -]?sync|map)\b/g,'')
+ .replace(/\b(?:oyuncu|seslendirme|konusma|diyalog|dis ses|harita|3b|3d|uc boyutlu|dudak senkronu)(?:siz|suz| (?:olmasin|yok|istemiyorum|kullanma|gerekmesin))\b/g,'');
+export function planPromo(ws,b,p){
+ const tr=b.language==='tr',t=(a,c)=>tr?a:c,opt=b.promo??{},s=p.s;
+ const selected=topics([opt.title,p.title,b.prompt].filter(Boolean).join(' ')),subject=selected[0];
+ const notes=subject?.[b.language]??[],requirements=positive(s);
+ const blockers=[],suggestions=[],mods=new Set(['hyperframes']);
+ const block=(a,c)=>blockers.push(t(a,c));
+ const need=(mod,a,c)=>{mods.add(mod);block(a,c)};
+ const pic=opt.footage,sourceAudio=!!opt.sourceAudio;
+ let movie;
+ if(pic){
+  try{movie=verifyProductionMovie(ws,pic)}
+  catch{block('Yerel çekim arşivi bulunamadı veya geçersiz.','The local source archive is missing or invalid.')}
+ }
+ const dim=s.match(/\b(\d{3,5})\s*[x×]\s*(\d{3,5})\b/);
+ const sourceAspect=movie&&Object.keys(sizes).find(k=>movie.width*sizes[k][1]===movie.height*sizes[k][0]);
+ const aspect=dim&&+dim[1]*5===+dim[2]*4&&b.aspect==='auto'&&!/\d\s*:\s*\d/.test(s)?'4:5':p.aspect||sourceAspect||'16:9';
+ const preferred=movie&&Math.min(movie.width,movie.height)<1080?720:1080;
+ const short=parseInt(b.resolution||s.match(/\b(\d{3,5}p)\b/)?.[1]||(dim?Math.min(+dim[1],+dim[2]):/\b4k\b/.test(s)?2160:preferred));
+ const [aw,ah]=sizes[aspect]||[16,9],unit=short/Math.min(aw,ah);
+ const width=2*Math.round(aw*unit/2),height=2*Math.round(ah*unit/2);
+ const fps=b.fps??Number(digits(s)??30);
+ const duration=p.duration??Math.min(120,movie?Math.floor(movie.duration):Infinity,Math.max(8,4*((opt.points?.length??Math.max(1,selected.length-1))+1+(opt.endcard?1:0))));
+ const audio=opt.audio??(!p.muted&&!/\b(?:muzik (?:olmasin|yok|istemiyorum|kullanma)|without music)\b/.test(s));
+ if(![24,25,30,60].includes(fps))block('24, 25, 30 veya 60 fps seçin.','Choose 24, 25, 30 or 60 fps.');
+ const frames=s.match(/\b(\d+)\s*(?:kare(?!\s*\/)|frames(?!\s+per))\b/)?.[1];
+ if(frames!==undefined&&Number(frames)!==duration*fps)
+  block('Toplam kare sayısı, süre ve kare hızı uyuşmuyor.','Total frame count, duration and frame rate do not agree.');
+ if(![720,1080,2160].includes(short)||(dim&&!b.resolution&&b.aspect==='auto'&&(width!==+dim[1]||height!==+dim[2])))
+  block('Desteklenen bir çözünürlük seçin.','Choose a supported resolution.');
+ if(!sizes[aspect]||Math.max(width,height)>3840||p.format!=='mp4'||!Number.isInteger(duration)||duration<3)
+  block('Tam saniye, MP4 ve desteklenen bir ekran oranı seçin.','Choose whole seconds, MP4 and a supported aspect ratio.');
+ if(b.world!=='none'||b.base)block('Kilitli dünyayı korumak için hikâye akışını kullanın.','Keep locked artwork in the story workflow.');
+ if(/\b(?:yazisiz|metinsiz|(?:yazi|metin) (?:olmasin|istemiyorum|kullanma)|(?:without|no) (?:on-screen )?(?:text|titles))\b/.test(s))
+  block('Bu akış başlık kullanır. Yazısız çalışma için özel bir kompozisyon hazırlayın.','This workflow uses titles. Author a custom composition for a text-free film.');
+ if(!tools().engines.hyperframes)block('Yerel HyperFrames, tarayıcı ve kodlayıcıları kontrol edin.','Check local HyperFrames, browser and encoders.');
+ const wantsVoice=/\b(?:voice[ -]?over|narrat(?:ion|or)|seslendirme\w*|sesli anlatim\w*|dis ses\w*|konusma(?:li)?|diyalog\w*|dialogue|konusan|speaking actor|replik\w*|dudak senkron\w*|lip[ -]?sync)\b/.test(requirements);
+ if(/\b(?:dudak senkron\w*|lip[ -]?sync|oyuncu\w*|konusan|talking head|actors?|actress)\b/.test(requirements)&&!pic)
+  need('performance','Oyunculuk için performans ön kontrolü ve onaylı çekim gerekli.','Check performance requirements and provide approved footage.');
+ if(/\b(?:3d|3b|uc boyutlu|glb|cad|dxf|bim)\b/.test(requirements)&&!pic)
+  need(/\b(cad|dxf|bim)\b/.test(s)?'cad':'cinema','3B planı ilgili yerel motorda hazırlayın ve çekimi bağlayın.','Prepare the 3D shot in the appropriate local engine and attach it.');
+ if(/\b(?:parsel\w*|harita\w*|uydu\w*|kadastro\w*|drone|satellite|aerial|map|parcel|fotogercekci\w*|photorealis\w*|live action|gercek (?:cekim|goruntu)\w*|referans video\w*|footage)\b/.test(requirements)&&!pic)
+  need('footage','İzinli, tam kadraj görüntüyü bağlayın. Konum ve sınır çizgileri kaynaktan gelmeli.','Supply authorized full-frame footage, including any required map boundaries.');
+ if(wantsVoice&&!sourceAudio)need('voice','Seslendirmeyi içeren onaylı bir kaynak bağlayın. Müzik tek başına anlatımı karşılamaz.','Attach a source with the requested voice. A score cannot supply narration.');
+ if(sourceAudio&&(!audio||!pic))block('Kaynak sesi için görüntü ve ses açık olmalı.','Source audio needs footage and sound enabled.');
+ if(pic){
+  mods.add('footage');
+  if(movie)try{validateSource(movie,{duration,width,height,promo:{sourceAudio,language:b.language}})}
+  catch(error){blockers.push(error.message)}
+  suggestions.push(t('Kaynak haklarını, varsa parsel sınırlarını, yazı çakışmalarını ve sesi kontrol edin.','Check source rights, any map boundaries, existing titles and sound.'));
+ }
+ if((/\b(?:veri grafig\w*|sutun grafig\w*|bar chart|data chart|chart)\b/.test(s))&&!opt.values&&!opt.points?.some(x=>x.values))need('bars','Grafik için etiketli değerleri ekleyin.','Add labeled values for the chart.');
+ const ranges=p.ranges;
+ if(ranges.length&&ranges.length!==opt.points?.length)
+  block('Zaman kodlu her sahneye bir metin girin.','Supply one copy point per timed scene.');
+ const title=opt.title||p.title||opt.points?.[0].headline||notes[0]||shortSubject(b.prompt)||opt.brand;
+ if(!title)block('Gösterilecek başlığı tırnak içinde yazın veya başlık alanını doldurun.','Quote a display title or supply a title field.');
+ const headline=title||'',subtitle=opt.subtitle||'',brand=opt.brand||'',endcard=opt.endcard||'';
+ const primary=pic?'footage':subject?.kind||'type';
+ const point=(x)=>({...x,kind:x.kind??(x.values?'bars':pic?'footage':topics(x.headline+' '+x.detail)[0]?.kind||primary)});
+ const intro={kind:primary,headline,detail:subtitle};
+ const beats=opt.points?.map(point)??[];
+ if(beats.length&&beats[0].headline===headline&&!beats[0].detail)beats[0].detail=subtitle;
+ if(ranges.length){
+  if(opt.values)block('Değerleri zaman kodlu grafik sahnesine ekleyin.','Attach chart data to a timed scene.');
+  if(endcard&&beats.at(-1)?.headline!==endcard)block('Kapanışı son zaman kodlu sahneye yazın.','Include the closing line in the last timed scene.');
+  if(endcard&&beats.at(-1)?.headline===endcard&&!opt.points.at(-1).kind)beats.at(-1).kind='close';
+  if((opt.title||p.title||opt.subtitle)&&beats[0]?.headline!==headline)
+   block('Başlığı ilk zaman kodlu sahneye ekleyin.','Include the title in the first timed scene.');
+ }else{
+  const chartOnly=opt.values&&!pic&&!beats.length&&!subject;
+  if(!chartOnly&&(!beats.length||beats[0].headline!==headline))beats.unshift(intro);
+  if(opt.values)beats.push({kind:'bars',headline,detail:subtitle,values:opt.values});
+  if(!opt.points&&!pic&&selected.length){
+   for(const topic of selected.slice(1)){
+    const label=topic[b.language]?.[0]??t('Akış nasıl ilerler?','How does the flow progress?');
+    beats.push({kind:topic.kind,headline:label,detail:''});
+   }
+   const target=Math.floor(duration/(p.pace==='fast'?3:p.pace==='slow'?6:4))-(endcard?1:0);
+   for(let i=1;i<4&&beats.length<target;i++)for(const topic of selected){
+    const line=topic[b.language]?.[i];
+    if(!line||beats.length>=target||beats.some(x=>x.headline===line))continue;
+    beats.push({kind:topic.kind,headline:line,detail:t('Temsili çizim','Illustrative drawing')});
+   }
+  }
+  if(endcard)beats.push({kind:'close',headline:endcard,detail:''});
+ }
+ const {cuts,short:tooShort}=boundaries(beats,duration,fps);
+ if(beats.length>24)block('En fazla 24 sahne kullanın.','Use at most 24 scenes.');
+ if(!ranges.length&&tooShort)block('Sahne sayısı için daha fazla okuma süresi gerekiyor.','Allow more reading time for these scenes.');
+ if(!ranges.length&&!pic&&duration/beats.length>8)block('Tekrarı önlemek için daha fazla sahne metni girin veya süreyi kısaltın.','Add more scene copy or shorten the timeline to avoid repeating content.');
+ const scenes=beats.map((x,i)=>{
+  const start=ranges[i]?.start??cuts[i],end=ranges[i]?.end??cuts[i+1];
+  mods.add(x.kind);
+  if(x.kind==='footage'&&!pic)block('Bu sahne için bir çekim gerekli.','This scene needs approved footage.');
+  if((end-start)*26+1e-6<(x.headline.length+x.detail.length))block('Sahne '+(i+1)+' için metni kısaltın veya süreyi uzatın.','Shorten the copy or extend scene '+(i+1)+'.');
+  return {...x,start,end};
+ });
+ if(audio)mods.add(sourceAudio?'source-audio':'score');
+ if(scenes.length&&scenes.every(x=>['type','close'].includes(x.kind)))
+  suggestions.push(t('Bu planda hareketli yazı ve soyut çizgiler var. Ürünün kendisini göstermek için çekim veya özel çizim ekleyin.','This plan uses animated type and abstract lines. Add a shot or custom artwork to show the actual product.'));
+ if(scenes.some(x=>x.kind==='wind'||x.kind==='daylight'))suggestions.push(t('Teknik çizim temsilidir. Sayısal simülasyon sonucu olarak kullanmayın.','The drawing is illustrative. Do not present it as a measured simulation.'));
+ const concept=pic?t('Çekimi tam kadrajda tut, kısa metinleri görüntünün üzerine yerleştir.','Keep the shot full-frame with short on-screen copy.'):
+  scenes.map(x=>x.headline).filter(Boolean).join(' → ');
+ suggestions.push(t('Önce görüntüyü telefon boyutunda inceleyin, varsa sesi dinleyin.','Review at phone size and listen to the mix if present.'));
+ const key=createHash('sha256').update(JSON.stringify([b.prompt,b.language,opt])).digest('hex').slice(0,10);
+ let project=null;
+ if(!blockers.length){
+  try{
+   const draft={id:'promo-'+key,title:headline,subtitle,brand,endcard,width,height,duration,fps,audio,
+    engine:'hyperframes',background:opt.background??'#fbfbf7',ink:opt.ink??'#162320',accent:opt.accent??'#e4eb36',
+    style:'wave',camera:'front',motion:opt.motion??(/\b(?:dinamik|dynamic)\b/.test(s)?'kinetic':{normal:'smooth',slow:'minimal',fast:'kinetic'}[p.pace]),
+    seed:1+parseInt(key,16)%999999,intensity:.65,memory:'',
+    promo:{language:b.language,scenes,...(pic?{footage:pic,sourceAudio}:{})}};
+   if(contrast(draft.background,draft.ink)<4.5)block('Yazı ve zemin kontrastını artırın.','Increase text contrast.');
+   else project=validate(draft);
+  }catch(err){blockers.push(err.message)}
+ }
+ return {mode:'promo',status:blockers.length?'blocked':'ready',blockers:[...new Set(blockers)],modules:[...mods],concept,suggestions,
+  project,format:'mp4',humanReviewRequired:true,rendered:false};
+}

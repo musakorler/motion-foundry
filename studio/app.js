@@ -195,6 +195,7 @@ function markDirty(value) {
   document.title = (dirty ? '• ' : '') + draft.id + ' · Motion Foundry';
 }
 function parseProject(data) {
+  if (data?.promo) throw Error(lang==='tr'?'Tanıtım sekmesinden Kayıtlı projeyi aç seçeneğini kullanın.':'Open this project in the Promo tab.');
   function check(test, name) {
     if (!test) throw Error(t('Invalid profile') + ' · ' + name);
   }
@@ -277,6 +278,7 @@ const discard = () => !dirty || confirm(t('Unsaved changes will be lost. Continu
 projectMenu.onchange = () => {
   const profile = state.profiles.find(p => p.id === projectMenu.value);
   if (!profile || !discard()) { chooseProfile(draft.id); return; }
+  if (profile.promo) { location.href='/?mode=promo&profile='+encodeURIComponent(profile.id);return; }
   installProject(profile);
 };
 $('#copy').onclick = () => {
@@ -509,6 +511,10 @@ $('#close-player').onclick = () => watch.close();
 $('#reuse').onclick = async () => {
   const record = watched;
   try {
+    if (record.style==='promo') {
+      if (discard()) location.href='/?mode=promo&take='+encodeURIComponent(record.id);
+      return;
+    }
     const response = await fetch($('#report').href);
     const project = parseProject((await response.json()).project);
     if (!watch.open || watched !== record || !discard()) return;
@@ -623,7 +629,7 @@ async function start() {
   try {
     if (location.protocol === 'file:') throw Error(t('Open this page through the local studio server.'));
     await refresh();
-    installProject(state.project);
+    installProject(state.project.promo?state.profiles.find(p=>!p.promo):state.project);
     poll();
   } catch (error) {
     $('#notice').hidden = false;

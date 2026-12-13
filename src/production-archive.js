@@ -106,14 +106,16 @@ async function probe(path){
  check(ffprobe,'FFprobe is required to import a movie.');
  try{
   const {stdout,stderr}=await run(ffprobe,['-v','error','-protocol_whitelist','file','-f','mov',
-   '-enable_drefs','0','-use_absolute_path','0','-count_frames','-show_entries',
-   'stream=codec_type,width,height,avg_frame_rate,codec_name,nb_read_frames,duration:format=duration',
+   '-enable_drefs','0','-use_absolute_path','0','-count_frames','-show_streams','-show_format',
    '-of','json','-i',path],{timeout:300000,maxBuffer:MiB,windowsHide:true});
   const {streams,format}=JSON.parse(stdout);
   const videos=streams.filter(x=>x.codec_type==='video'),[v]=videos;
   if(stderr.trim()||videos.length!==1)throw Error();
   const [num,den]=v.avg_frame_rate.split('/').map(Number);
-  return {width:v.width,height:v.height,fps:num/den,frames:+v.nb_read_frames,duration:+(v.duration||format.duration),
+  // Match the dimensions after FFmpeg autorotation, including older rotate tags.
+  const rotation=Number(v.side_data_list?.find(x=>x.rotation!=null)?.rotation??v.tags?.rotate??0);
+  const swap=Math.abs(rotation%180)===90;
+  return {width:swap?v.height:v.width,height:swap?v.width:v.height,fps:num/den,frames:+v.nb_read_frames,duration:+(v.duration||format.duration),
    codec:v.codec_name,audio:streams.some(x=>x.codec_type==='audio')};
  }catch{throw Error('FFprobe could not decode the selected MP4. Check the file and try again.')}
 }
@@ -213,4 +215,17 @@ export async function restoreProduction(ws,id,destination){
   checked(join(dir,'asset-'+i),f,to);
  }
  return {id,destination:dest,fileCount:files.length};
+}
+
+// Copy only the verified MP4 into a new private render directory. Never run files
+// from the archive or pass a user-selected path to the renderer.
+export function verifyProductionMovie(ws,id,destination){
+ const {movie}=inspectProduction(ws,id);
+ check(movie,'This production has no video.');
+ checked(movie.file,movie,destination);
+ return movie;
+}
+export async function stageProductionMovie(ws,id,destination){
+ verifyProductionMovie(ws,id,destination);
+ return probe(destination);
 }

@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {run,tools} from './runtime.js';
 import {validate,saveJson} from './projects.js';
+import {preparePromoTrack} from '../engines/hyperframes/promo.js';
 import {inspect} from './quality.js';
 import {score} from './music.js';
 import {plan,loadSeries} from './series.js';
@@ -43,14 +44,17 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=
   const output=join(dir,'raw.mp4'),sound=join(dir,'score.wav'),movie=join(dir,'movie.mp4');
   const {ffmpeg}=runtime;
   onStage('Preparing · '+p.engine);
-  if(p.audio)score(p,sound);
+  if(p.promo&&(massing||story))throw Error('A promo timeline cannot replace a locked story or CAD scene.');
+  const footage=p.promo?await preparePromoTrack(ws,dir,p,ffmpeg,sound):undefined;
+  if(p.audio&&!p.promo?.sourceAudio)score(p,sound);
   const adapter=await import('../engines/'+p.engine+'/index.js');
-  await adapter.render({...runtime,dir,project:p,output,onStage,massing,story,score:p.audio?sound:null});
+  await adapter.render({...runtime,dir,project:p,output,onStage,massing,story,footage,score:p.audio?sound:null});
   onStage('MP4 · '+(p.audio?'stereo':'silent'));
   const args=['-v','error','-nostdin','-i',output];
   if(p.audio)args.push('-i',sound,'-map','0:v:0','-map','1:a:0','-af','loudnorm=I=-17:TP=-2:LRA=9','-c:a','aac','-ac','2','-ar','48000','-b:a','192k');
   else args.push('-map','0:v:0','-an');
   await run(ffmpeg,[...args,'-map_metadata','-1','-c:v','copy','-movflags','+faststart',movie]);
+  if(footage){rmSync(footage);rmSync(join(dir,'input.mp4'))}
   rmSync(output);rmSync(sound,{force:true});
   onStage('Quality · decode');
   const qa=await inspect(movie,p,runtime,{allowStill:!!story});
@@ -60,6 +64,11 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=
    story.verify();
    delete qa.contrast;
    qa.review='Technical checks only. Inspect text contrast, art, action, continuity and audio before sharing.';
+  }
+  if(p.promo){
+   qa.humanReviewRequired=true;
+   qa.reviewFrames=p.promo.scenes.map(({kind,start,end})=>({kind,frame:Math.floor((start+end)*p.fps/2)}));
+   if(footage)delete qa.contrast;
   }
   const report={version:1,id,date,project:p,daily,story:story?.stamp,cad:massing?{floors:massing.floors,floorHeight:massing.floorHeight}:undefined,passed:true,qa};
   saveJson(join(dir,'report.json'),report);

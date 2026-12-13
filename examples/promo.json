@@ -1,0 +1,21 @@
+{
+  "mode": "promo",
+  "world": "none",
+  "language": "tr",
+  "prompt": "Cephe tasarımında rüzgâr ve gün ışığı için iki soru. Akıcı bir tanıtım.",
+  "aspect": "16:9",
+  "resolution": "1080p",
+  "duration": 8,
+  "fps": 30,
+  "promo": {
+    "accent": "#e4eb36",
+    "background": "#fbfbf7",
+    "ink": "#162320",
+    "motion": "smooth",
+    "audio": true,
+    "points": [
+      { "kind": "wind", "headline": "Rüzgâr köşeyi nasıl döner?" },
+      { "kind": "daylight", "headline": "Gün ışığı ne kadar içeri girer?" }
+    ]
+  }
+}

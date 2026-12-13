@@ -2,6 +2,12 @@
 
 [Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.1.0)
 
+## Install this branch
+
+The 1.2.0-dev.1 source includes [HyperFrames promos](promo.md). The 1.1.0 downloads below install the previous release.
+
+In a trusted checkout, run `npm run pack:agent` to package the current commit. For a first installation run `npx --yes ./mf.tgz codex`. To upgrade a managed 1.1.0 installation, finish active renders, back up projects and use `npx --yes ./mf.tgz codex --upgrade`. For Claude Code use `claude` in place of `codex`. The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
+
 ## One command in your local coding assistant
 
 Open a local Codex or Claude Code session with terminal access. Ask the assistant to run the **one command** for that client and show you the resulting MP4. You can also run the command directly in a terminal. Review permissions and the source first. `--yes` accepts npm's install prompt. The assistant may still ask you to approve a local action.

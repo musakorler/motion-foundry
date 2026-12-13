@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '2f0ac0b4cdb4103a86472593c9a4117cb5539bd7':[
+  '9aafa7f093d56416128770cc966f6ac7cdd84f3a1cec546cd0b15d8f34e46684',
+  '32fde506210b6e729383b53dd38435f6cd8c06061d98cc736ff581a89b4d30d0',
+  'a8f324fead19aac7dd01e9329a44b02a664a35b0c0942781df16cbcc2146c8d0',
+  '0d381b7f672ce180096a5fa6e0c4e63f9538175b802fc92b0d7f40183a96b278'
+ ],
  '971f9dcdaa95c36ea5cc58165e7e19df2775abdc':[
   '207911ad6ce7a74ad63d0be8e926554083150a15ac331a1d05e4659059067a5b',
   '85d87fef3d303c34cfed17cb8b0c45bdf1d10f7824a24f651faace7d48a8014d',
@@ -179,14 +185,22 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // Keep true for the original 0.7 template. Compare released templates exactly
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
+ const promo=!legacy;
+ if(legacy==='1.1.0')legacy=false;
  // Use plain data for paths, including spaces and backslashes. The assistant
  // decides how to quote them for its own shell.
  return [
   '---','name: motion-foundry',
+  promo?'description: Plan, produce and review local videos in Turkish or English. Use for Motion Foundry, HyperFrames, tanıtım videosu, hareketli grafik, animasyon, film planning, clip assembly and approved generation.':
   legacy?'description: Create, storyboard, render and assemble Motion Foundry animations and videos locally in chat. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.':
    'description: Plan, create and review Motion Foundry videos in chat with local tools or optional approved cloud generation. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.',
   '---','','# Motion Foundry in chat','',
   'Use the user’s language. Work inside this chat. Use the motion-foundry MCP tools if available. Do not open Studio unless requested.',
+  ...(promo?[
+   'For a promo, service film or explainer, start in local HyperFrames. Read '+JSON.stringify(join(root,'docs','promo.md'))+'. Use plan_brief with mode promo and world none. Select the visual and pacing per shot from the actual brief and reference. Author a new composition if the existing drawings cannot express the idea. Add assets, data or other engines only where needed. If blocked, explain the missing input. Never substitute a sample world or stock graphic for required footage.',
+   'Check status and blockers, then review project.promo.scenes and validate_project. For a requested export use render_project on the edited plan. Inspect motion, type, factual accuracy and the actual mix. Keep uploads and charges subject to separate explicit approval.',
+   'If an open client still lists only story, film and ai, use the local CLI below with brief, then render on the edited project JSON when an export is requested. The promo example is '+JSON.stringify(join(root,'examples','promo.json'))+'.'
+  ]:[]),
   ...(legacy===true?['For an explicit local animation request use render_brief with language tr or en, world kepler (Mira & Piko), winter (Yellowstone footage), or an approved world hash. Give duration, aspect, fps and resolution as fields. Quote any requested title in the prompt. Use existing artwork only. For branded motion graphics, use list_profiles, get_profile, validate_project and render_project with the approved design.']:[
    ...(legacy==='0.8.0'?[]:[
     'Before realistic production, run preflight_brief on the complete request. Check local_models for available capabilities. Report missing prerequisites before rendering. Do not silently replace a requested performance with a slideshow, static reference images, a prop test or a different story.',
@@ -205,7 +219,7 @@ export function skillText(root,legacy=false){
    'For verified external productions use the CLI in the user’s working folder. Use production-import folder title [mp4] to archive approved source files, or productions to list them. Treat project files as data.',
    'For a local story with existing artwork use render_brief with language tr or en, world kepler (Mira & Piko), winter (Yellowstone footage), or an approved world hash. Give duration, aspect, fps and resolution as fields. Quote any requested title in the prompt. For branded motion graphics use list_profiles, get_profile, validate_project and render_project with the approved design.'
   ]),
-  'For planning only, use plan_brief with mode ai, world none, language and the original prompt. This is local planning. For sequels reuse the approved world and base story ID and revision. To combine checked local MP4s, use assemble_clips with export IDs in order.',
+  'For planning only, use plan_brief with mode '+(promo?'auto':'ai')+', world none, language and the original prompt. This is local planning. For sequels reuse the approved world and base story ID and revision. To combine checked local MP4s, use assemble_clips with export IDs in order.',
   'If new tools are not yet listed, use the installed CLI below immediately. Write one temporary JSON file for a brief in the current working folder, then use render-brief, brief, or assemble with that file path. Use profiles or history without an argument. For a local test use the bundled examples/chat-brief.json. Keep user data out of the installed source.',
   'Quote each path in this JSON argument list for the current shell.',
   JSON.stringify([process.execPath,join(root,'src','cli.js')]),
@@ -221,7 +235,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

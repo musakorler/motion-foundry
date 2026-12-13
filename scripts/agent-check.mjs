@@ -33,6 +33,11 @@ export async function checkAgent(){
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
   const {engines}=await call('list_profiles');
   if(!engines.three||!engines.hyperframes)throw Error('Missing video engines. Run npm run doctor.');
+  const plan=await call('plan_brief',read(join(root,'examples','promo.json')));
+  if(plan.mode!=='promo'||plan.status!=='ready'||plan.rendered!==false||
+     plan.project?.engine!=='hyperframes'||plan.project.promo?.scenes?.length!==2)
+   throw Error('The installed server did not prepare a local HyperFrames promo.');
+  await call('validate_project',{project:plan.project});
   const marker=join(root,'.motion','agent-demo.json');
   let sample;
   if(existsSync(marker)){

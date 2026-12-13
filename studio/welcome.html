@@ -18,7 +18,7 @@
 <h1 id="heading"></h1>
 <div class="columns">
 <section class="brief">
-<div class="tabs"><button id="story"></button><button id="film"></button><button id="ai"></button></div>
+<div class="tabs"><button id="promo"></button><button id="story"></button><button id="film"></button><button id="ai"></button></div>
 <div class="writing">
 <label for="prompt" id="question"></label>
 <textarea id="prompt" maxlength="32000" rows="4" spellcheck="true"></textarea>
@@ -39,7 +39,27 @@
 <p id="details"></p>
 <div class="line"><a id="direct" href="/stories"></a><button id="plan" class="hot"></button></div>
 </section>
-<section class="demo">
+<section class="demo" id="promo-copy" hidden>
+<div class="line"><h2 id="promo-heading"></h2><span>HyperFrames</span></div>
+<p id="promo-tip"></p>
+<button type="button" class="pill" id="promo-load"></button>
+<input type="file" accept=".json,application/json" hidden id="promo-file">
+<label><span id="promo-brand-label"></span><input id="promo-brand" maxlength="32"></label>
+<label><span id="promo-title-label"></span><input id="promo-title" maxlength="70"></label>
+<label><span id="promo-subtitle-label"></span><input id="promo-subtitle" maxlength="110"></label>
+<label><span id="promo-endcard-label"></span><input id="promo-endcard" maxlength="48"></label>
+<label><span id="promo-audio-label"></span><select id="promo-audio"><option value="auto"></option><option value="music"></option><option value="silent"></option><option value="source"></option></select></label>
+<details id="promo-extra">
+<summary id="promo-extra-label"></summary>
+<label><span id="promo-points-label"></span><textarea id="promo-points" rows="4" maxlength="5000"></textarea></label>
+<label><span id="promo-values-label"></span><textarea id="promo-values" rows="2" maxlength="360"></textarea></label>
+<button class="pill" type="button" id="promo-add"></button>
+<input type="file" id="promo-source" hidden accept=".mp4,video/mp4">
+<small id="promo-source-state" role="status"></small>
+<label><span id="promo-footage-label"></span><input id="promo-footage" spellcheck="false" autocomplete="off" pattern="[a-f0-9]{64}" placeholder="SHA-256"></label>
+</details>
+</section>
+<section class="demo" id="samples">
 <div class="line"><h2 id="try"></h2><span id="pages"></span></div>
 <button id="poster"><img src="/kepler.jpg" alt="" id="frame"><span class="play">▶</span></button>
 <div class="line"><div><h3 id="sampleTitle"></h3><span id="desc"></span></div><div class="arrows"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div></div>
@@ -53,7 +73,7 @@
 </section>
 <section id="checklist"><div class="line"><h2 id="learn"></h2><button id="all"></button></div><div id="picks"></div></section>
 </main>
-<footer><span>Motion Foundry · 1.1.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
+<footer><span>Motion Foundry · 1.2.0-dev.1</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
 <dialog id="panel"><div class="line"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
 <div id="warning" hidden role="alert"></div>
 </body>

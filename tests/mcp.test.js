@@ -39,6 +39,11 @@ test('stdio handshake, listing, reading and validation',async()=>{
   assert.ok((await call('render_brief',{...brief,mode:'story',world:'kepler',file:'other.mp4'})).isError);
   assert.ok((await call('assemble_clips',{clips:[{id:'../file',duration:5}],aspect:'16:9',fps:24,resolution:'720p'})).isError);
   assert.equal(JSON.parse((await call('plan_brief',brief)).content[0].text).settings.aspect,'9:16');
+  const promo=JSON.parse((await call('plan_brief',{language:'tr',prompt:'Rüzgâr tanıtımı, 6 saniye'})).content[0].text);
+  assert.equal(promo.mode,'promo');
+  assert.ok(promo.modules.includes('wind')&&promo.humanReviewRequired&&!promo.rendered);
+  if(promo.project)assert.ok(!(await call('validate_project',{project:promo.project})).isError);
+  assert.ok((await call('render_brief',{language:'en',prompt:'Map promo with voiceover'})).isError);
   const board=JSON.parse((await call('plan_brief',{...brief,mode:'ai'})).content[0].text);
   assert.equal(board.settings.scenes[0].duration,8);
   assert.ok((await call('render_massing',{points:[[0,0],[1,1],[0,1],[1,0]],units:'m',floors:3,floorHeight:3.1})).isError);

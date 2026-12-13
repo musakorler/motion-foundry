@@ -1,9 +1,15 @@
 ---
 name: motion-foundry
-description: Plan a film or render, revise, assemble and review local videos from a conversation in English or Turkish. Use when someone asks for Motion Foundry, an animation, a motion graphic, or video production.
+description: Plan, produce and review local videos in Turkish or English. Use for Motion Foundry, HyperFrames, tanıtım videosu, hareketli grafik, animasyon, film planning, clip assembly and approved generation.
 ---
 
 ## Choosing a route
+
+Start with the original request in the user's language. For an unpinned new brief, mode auto can propose a route. When the user names a specific workflow, respect that choice. Never infer permission to send data from the selected route.
+
+For a promotion or explainer, start with [HyperFrames](../../docs/promo.md) and the actual subject. If a reference was supplied, inspect its timing, movement and audio. Choose one question and draw or show its answer. Match the visual to each beat. Use local plan_brief with mode promo and world none, then inspect project.promo.scenes. Keep a locked story in its own workflow. For an unusual subject author a specific composition instead of forcing it into the existing set. Only introduce 3D, footage, recordings or other production work for a concrete need. Stop on missing source material. A blocked local request never authorizes an external call.
+
+Check status and blockers before editing. For a requested export, validate the edited project with validate_project, then call render_project once. Check the frames at scene boundaries and listen to the actual mix. If the host still has an older tool schema, use the installed CLI with brief on a private JSON brief, then render on the edited project JSON. See [the promo example](../../examples/promo.json).
 
 For a reference film read [the production guide](../../docs/performance.md) and build a private .mfperformance.json from the exact brief, local PNG hashes, cast, off-screen lines and individual shot directions. Use performance_status and the CLI performance preview. Honor local-only requests with --mode local. On capable hardware run --render only for an authorized local job. For paid media show the exact request, images, recipient, pricing link and charge count. Prefer --interactive in the user’s own terminal. Only run --send-and-pay with separate explicit approval of that exact preview. Never retry a paid request automatically, accept consent from a file or ask for secrets in chat. Use --audit to recheck a candidate. Report native resolution, scaling, any missing visual checks and whether the film is actually complete.
 
@@ -23,7 +29,7 @@ For an original 3D film, use [the 3D workflow](../../docs/cinematic.md). First p
 
 Stay in the conversation. Do not open a web panel unless requested. With explicit intent to create a local animation, use `render_brief` with the user's language, world, prompt and requested settings. See [the example](../../examples/chat-brief.json). Use a locked world for a returning cast. Kepler uses Mira and Piko. Winter uses bundled Yellowstone footage. For a new character or location, explain which sources or custom artwork the job requires. Keep provider keys and paid calls out of this workflow.
 
-For planning alone, call `plan_brief` with mode `ai`, language, original prompt and world `none` or the approved hash. For assembly, call `assemble_clips` using confirmed export IDs, shot lengths, aspect, fps and resolution. Distinguish export IDs from story IDs. For subsequent episodes use the returned story world and base revision. Show the verified local file path and checks. If MCP has not loaded yet, follow [the command fallback](../../docs/assistants.md).
+For planning alone, call `plan_brief` with mode `auto`, language, original prompt and world `none` or the approved hash. For assembly, call `assemble_clips` using confirmed export IDs, shot lengths, aspect, fps and resolution. Distinguish export IDs from story IDs. For subsequent episodes use the returned story world and base revision. Show the verified local file path and checks. If MCP has not loaded yet, follow [the command fallback](../../docs/assistants.md).
 
 ## Brief and profile
 

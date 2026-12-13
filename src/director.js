@@ -1,5 +1,7 @@
 // Local, bilingual and deterministic. Only the fields reported in the plan
 // are interpreted. This is an editor for locked sources, not an image model.
+import {promoOptions} from './promo-schema.js';
+import {planPromo,routeBrief} from './promo.js';
 import {planShots} from './storyboard.js';
 import {clean,interpret} from './intent.js';
 import {z} from 'zod';
@@ -13,8 +15,8 @@ import {createWorld,demoWorld,getWorld} from './worlds.js';
 import {sample} from './demos.js';
 export const guide=read(join(root,'examples/cinema.json'));
 export const briefSchema=z.strictObject({
- mode:z.enum(['story','film','ai']),prompt:z.string().trim().min(1).max(32000),
- language:z.enum(['tr','en']),world:z.union([digest,z.enum(['winter','kepler','none'])]),
+ mode:z.enum(['auto','promo','story','film','ai']).default('auto'),promo:promoOptions.optional(),prompt:z.string().trim().min(1).max(32000),
+ language:z.enum(['tr','en']),world:z.union([digest,z.enum(['winter','kepler','none'])]).default('none'),
  base:storyRef.optional(),aspect:z.enum(['auto','16:9','9:16','1:1','4:5','2.39:1']).default('auto'),
  resolution:z.enum(['720p','1080p','2160p']).optional(),fps:z.union([z.literal(24),z.literal(25),z.literal(30),z.literal(60)]).optional(),
  duration:z.int().min(3).max(600).optional(),format:z.enum(['mp4','webm','mov']).optional()
@@ -141,7 +143,11 @@ export function cinemaGuide({language,id}){
  return {reviewed:guide.reviewed,cards};
 }
 export function planBrief(ws,input){
- const b=briefSchema.parse(input),p=interpret(b);
+ const b=briefSchema.parse(input);
+ b.mode=routeBrief(b);
+ const p=interpret(b);
+ if(b.mode==='promo')return planPromo(ws,b,p);
+ if(b.promo)throw Error('Select promo mode for promo copy and assets.');
  const w=b.mode==='film'||b.world==='none'?null:b.world==='kepler'?demoWorld(ws):b.world==='winter'?winter(ws):getWorld(ws,b.world);
  const cards=guide.cards.filter(c=>p.cards.includes(c.id)).map(c=>({id:c.id,...c[b.language],sources:c.sources}));
  const result={mode:b.mode,reviewed:guide.reviewed,suggestions:fieldNotes(b,p,w),cards,format:p.format,world:w?.hash??null,title:p.title};

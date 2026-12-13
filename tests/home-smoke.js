@@ -72,6 +72,63 @@ try{
  await p.click('#close');
  assert.deepEqual(errors,[]);
  console.log('Reference preview, EN, mobile, exports and local-only safeguards passed');
+ // Use the real loopback planner. A deep link must never start generation.
+ const promoRequests=[];
+ await p.setRequestInterception(true);
+ p.on('request',r=>{
+  if(!r.url().startsWith(url)&&!r.url().startsWith('data:')){errors.push('Unexpected external request');return r.abort()}
+  if(r.method()==='POST'){
+   if(r.url()!==url+'api/brief'){errors.push('Unexpected production request');return r.abort()}
+   promoRequests.push(JSON.parse(r.postData()));
+  }
+  return r.continue();
+ });
+ const preview=async()=>{
+  const [response]=await Promise.all([p.waitForResponse(r=>r.url()===url+'api/brief'),p.click('#plan')]);
+  assert.equal(response.status(),200);
+  return response.json();
+ };
+ await p.goto(url+'?mode=promo',{waitUntil:'networkidle0'});
+ await p.waitForSelector('#promo[aria-pressed="true"]');
+ assert.equal(promoRequests.length,0);
+ for(const lang of ['tr','en']){
+  if(await p.evaluate(()=>document.documentElement.lang)!==lang)await p.click('#lang');
+  assert.equal(await p.$eval('#promo',e=>e.textContent),lang==='tr'?'Tanıtım':'Promo');
+  await p.click('#idea');
+  const plan=await preview();
+  assert.equal(plan.status,'ready');
+  assert.equal(plan.project.engine,'hyperframes');
+  assert.equal(plan.project.promo.language,lang);
+  assert.equal(plan.rendered,false);
+  await p.waitForSelector('#panel[open] #promo-render');
+  assert.equal(await p.$$eval('.promo-scenes [name=headline]',els=>els.length),plan.project.promo.scenes.length);
+  assert.equal(await p.$eval('.promo-scenes [name=detail]',e=>e.disabled),false);
+  const seek='.promo-monitor-timeline input';
+  assert.equal(await p.$eval('.promo-monitor canvas',e=>e.width),plan.project.width);
+  await p.$eval(seek,el=>{el.value=0;el.dispatchEvent(new Event('input'))});
+  await p.click('.promo-monitor-play');
+  await p.waitForFunction(s=>document.querySelector(s).valueAsNumber>2,{},seek);
+  await p.click('.promo-monitor-play');
+  await p.select('.promo-scenes select','daylight');
+  await p.$eval('.promo-scenes [name=headline]',el=>{el.value='New copy';el.dispatchEvent(new Event('input'))});
+  assert.equal(await p.$eval('.promo-monitor canvas',el=>el.getAttribute('aria-label')),'New copy');
+  await p.setViewport({width:360,height:750});
+  assert.ok(await p.$eval('#panel',e=>e.scrollWidth<=e.clientWidth+1));
+  await p.setViewport(desktop);
+  await p.click('#close');
+  await p.$eval('#prompt',(el,text)=>{el.value=text},lang==='tr'?'Harita ile “Parsel” tanıtımı':'A promo with a map titled “Parcel”');
+  const blocked=await preview();
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.project,null);
+  assert.ok(blocked.modules.includes('footage'));
+  await p.waitForSelector('#panel[open] .mf-warning');
+  assert.equal(await p.$('#promo-render'),null);
+  await p.click('#close');
+ }
+ assert.equal(promoRequests.length,4);
+ assert.ok(promoRequests.every(r=>r.mode==='promo'&&r.world==='none'));
+ assert.deepEqual(errors,[]);
+ console.log('Promo deep link, TR/EN local plans and blocked map without footage passed');
 }catch(e){
  console.error(await p?.evaluate(()=>document.body.innerText.slice(-350)).catch(()=>null));
  throw e;

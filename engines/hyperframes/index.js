@@ -1,7 +1,6 @@
 import {join} from 'node:path';
 import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs';
 import {build} from 'esbuild';
-import {render as plate} from '../three/index.js';
 import {run,hf,hyperEnv} from '../../src/runtime.js';
 
 export async function compose(folder,p,score,options){
@@ -9,9 +8,17 @@ export async function compose(folder,p,score,options){
  const {width,height,duration,fps}=p;
  mkdirSync(join(folder,'assets'),{recursive:true});
  mkdirSync(join(folder,'compositions'),{recursive:true});
- await plate({...options,project:p,backgroundOnly:true,output:join(folder,'assets/plate.mp4')});
+ if(!p.promo){
+  const {render:plate}=await import('../three/index.js');
+  await plate({...options,project:p,backgroundOnly:true,output:join(folder,'assets/plate.mp4')});
+ }else if(p.promo.footage){
+  if(!options.footage)throw Error('Verified footage required');
+  copyFileSync(options.footage,join(folder,'assets/plate.mp4'));
+ }
+ const video=!p.promo||p.promo.footage;
+ const draw=p.promo?'drawPromo':'drawType';
  copyFileSync(join(hf,'../../dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js'),join(folder,'assets/gsap.min.js'));
- await build({entryPoints:[join(import.meta.dirname,'../visual/type.js')],bundle:true,format:'iife',globalName:'TypeLayer',outfile:join(folder,'assets/scene.js')});
+ await build({entryPoints:[join(import.meta.dirname,p.promo?'../visual/promo.js':'../visual/type.js')],bundle:true,format:'iife',globalName:'TypeLayer',outfile:join(folder,'assets/scene.js')});
  writeFileSync(join(folder,'assets/config.js'),'window.styleProfile = '+JSON.stringify(visual,null,2)+';\n');
  if(score)copyFileSync(score,join(folder,'assets/score.wav'));
  const dim='data-width="'+width+'" data-height="'+height+'" data-duration="'+duration+'"';
@@ -21,14 +28,14 @@ export async function compose(folder,p,score,options){
  '<style>html,body,main{position:absolute;margin:0;inset:0;overflow:hidden;width:'+width+'px;height:'+height+'px;background:'+p.background+'}.plate,video{position:absolute;inset:0;width:100%;height:100%}.plate{z-index:2}</style>',
  '<script src="assets/gsap.min.js"></script><script src="assets/scene.js"></script><script src="assets/config.js"></script></head><body>',
  '<main id="root" data-composition-id="main" data-start="0" data-fps="'+fps+'" '+dim+'>',
- '<video class="clip" id="sculpture" src="assets/plate.mp4" muted playsinline data-start="0" data-duration="'+duration+'" data-track-index="0"></video>',
+ video?'<video class="clip" id="backdrop" src="assets/plate.mp4" muted playsinline data-start="0" data-duration="'+duration+'" data-track-index="0"></video>':'',
  '<div class="clip plate" id="plate" data-start="0" data-composition-id="scene" data-composition-src="compositions/scene.html" data-track-kind="graphics" data-track-index="1" '+dim+'></div>',
  sound,'</main><script>window.__timelines=window.__timelines||{};const master=gsap.timeline({paused:true});master.to({t:0},{t:'+duration+',duration:'+duration+',ease:"none"},0);window.__timelines.main=master;</script></body></html>'].join('\n'));
  writeFileSync(join(folder,'compositions/scene.html'),[
  '<template><style>#root{position:absolute;inset:0;overflow:hidden}</style>',
  '<div id="root" data-composition-id="scene" '+dim+'>',
  '<canvas id="art" width="'+width+'" height="'+height+'"></canvas></div>',
- '<script>const ctx=document.getElementById("art").getContext("2d"), clock={t:0};function draw(t){ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);window.TypeLayer.drawType(ctx,window.styleProfile,t)}',
+ '<script>const ctx=document.getElementById("art").getContext("2d"), clock={t:0};function draw(t){ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);window.TypeLayer.'+draw+'(ctx,window.styleProfile,t)}',
  'const timeline=gsap.timeline({paused:true});timeline.to(clock,{t:'+duration+',duration:'+duration+',ease:"none",onUpdate:()=>draw(clock.t)},0);window.__timelines=window.__timelines||{};window.__timelines.scene=timeline;window.addEventListener("hf-seek",event=>draw(event.detail.time));draw(0);</script>',
  '</template>'].join('\n'));
 }

@@ -1,5 +1,13 @@
 # Motion Foundry
 
+## HyperFrames ile tanıtım · 1.2.0-dev.1
+
+Bu daldaki [Tanıtım](docs/promo.md) sekmesi konuyu, sahne metinlerini, ekran oranını ve süreyi kullanarak bir kurgu önerir. Önizlemede çizimleri, hareket hızını ve renkleri düzenleyebilirsiniz. Bir grafik için değerleri belirtin. Gerçek bir konum veya ürün görüntüsü gerekiyorsa izinli yerel MP4'ü seçin.
+
+Kurulu kaynak kopyasında `npm start -- --promo` komutuyla Studio’yu açın. Sohbetten kullanmak için [kaynak kopyasından kurulum](docs/sohbet.md#kaynak-kopyasından-kurulum) adımlarına bakın. Aşağıdaki 1.1.0 bağlantıları önceki yayımlanmış sürüme aittir.
+
+[English · HyperFrames promos](docs/promo.md#extending-the-local-workflow) · [Install this branch](docs/assistants.md#install-this-branch)
+
 ## Codex ve Claude Code ile sohbetten video üret
 
 Kendi bilgisayarında **Codex** veya **Claude Code** aç. Aşağıdaki satırlardan yalnızca kullandığın asistana ait olanı **sohbete** yapıştır. Asistanın komut çalıştırabilmesi ve [Node.js 24 LTS ile npm](https://nodejs.org/en/download) gerekir. İzin istenirse yükleyeceğin paketi ve kapsamı incele.

@@ -4,6 +4,12 @@
 
 Kendi bilgisayarınızda oturum açtığınız **Codex** veya **Claude Code** içinde çalışın. Bu yöntem yerel komut çalıştırma ve kullanıcı düzeyinde araç ekleme izni gerektirir. ChatGPT’nin sıradan web sohbeti yerel Codex ayarlarınızı okumaz. İş hesabınızda araçları yöneticiniz sınırlayabilir.
 
+## Kaynak kopyasından kurulum
+
+Bu dalın 1.2.0-dev.1 sürümü [Tanıtım](promo.md) akışını içerir. Aşağıdaki 1.1.0 indirme bağlantıları önceki sürümü kurar.
+
+Güvendiğiniz bir Git kopyasında `npm run pack:agent` ile son commit’i paketleyin. İlk kurulumda `npx --yes ./mf.tgz codex` komutunu çalıştırın. Mevcut 1.1.0 kurulumunu güncellemek için etkin üretimlerin bitmesini bekleyin, projelerinizi yedekleyin ve `npx --yes ./mf.tgz codex --upgrade` kullanın. Claude Code için `codex` yerine `claude` yazın. Kurulum, önceki kodun ve becerinin doğruluğunu kontrol eder. Yeni sohbette `plan_brief` aracının `promo` modunu sunduğunu doğrulayın.
+
 ## Bir defa kurun
 
 [Node.js 24 LTS ve npm](https://nodejs.org/en/download) yüklü olmalı. Desteklenen en eski Node sürümü 22.19. Asistanınızın komut satırı aracı erişilebilir olmalı. İnternet bağlantısı ve gerektiğinde Chrome veya Chromium gerekir. Kurulum mevcut tarayıcıyı arar, bulamazsa uygun bir tarayıcı indirmeyi dener. Git veya Motion Foundry hesabı gerekmez.

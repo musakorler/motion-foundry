@@ -1,3 +1,4 @@
+import {promoTrack,promoIssue} from './promo-schema.js';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, renameSync } from 'node:fs';
@@ -13,9 +14,10 @@ export const fields={
  background:color,ink:color,accent:color,style:z.enum(['orbit','stack','wave']),
  camera:z.enum(['isometric','front','overhead','dolly']),motion:z.enum(['smooth','kinetic','minimal']),
  intensity:z.number().min(0).max(1),seed:z.int().min(1).max(999999),audio:z.boolean(),memory:text(800),
- engine:z.enum(['three','hyperframes','remotion','blender'])
+ engine:z.enum(['three','hyperframes','remotion','blender']),promo:promoTrack.optional()
 };
-export const projectSchema=z.strictObject(fields).refine(p=>p.width*p.height<=8294400,'Maximum area is 3840 × 2160');
+export const projectSchema=z.strictObject(fields).refine(p=>p.width*p.height<=8294400,'Maximum area is 3840 × 2160')
+ .superRefine((p,ctx)=>{const message=promoIssue(p);if(message)ctx.addIssue({code:'custom',path:['promo'],message})});
 export const schema=()=>z.toJSONSchema(projectSchema);
 export function parse(data){
  const result=projectSchema.safeParse(data);
@@ -90,7 +92,7 @@ export function workspace(base=root){
       review=existsSync(join(folder,'review.json'))?read(join(folder,'review.json')):null;
      }catch{return []}
      const p=r.project;
-     return [{id,title:p.title,profile:p.id,date:r.date,engine:p.engine,story:r.story,cad:!!r.cad,style:r.story?'story':r.cad?"massing":p.style,camera:p.camera,motion:p.motion,seed:p.seed,
+     return [{id,title:p.title,profile:p.id,date:r.date,engine:p.engine,story:r.story,cad:!!r.cad,style:r.story?'story':r.cad?'massing':p.promo?'promo':p.style,camera:p.camera,motion:p.motion,seed:p.seed,
        url:'/exports/'+id+'/movie.mp4',cover:'/exports/'+id+'/cover.jpg',duration:p.duration,passed:r.passed,
        daily:r.daily,file:join(folder,'movie.mp4'),review}];
     });

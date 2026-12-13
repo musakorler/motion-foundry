@@ -6,6 +6,7 @@ import { finishes, assembly, TAU } from './visual/studio.js'
 import { sculptures } from './visual/sculptures.js'
 
 export { drawType, layout, backdrop }
+export { drawPromo } from './visual/promo.js'
 
 function clock(c, t) {
   const a = c.intensity

@@ -1,3 +1,4 @@
+import {promoMusic} from './promo-music.js';
 import {writeFileSync} from 'node:fs';
 // Synthesized on a sample clock so that exports never fetch stock audio.
 export function score(p,dest){
@@ -5,6 +6,15 @@ export function score(p,dest){
  const put=(at,v)=>pcm.writeUInt32LE(v,at);
  pcm.write('RIFF',0);put(4,pcm.length-8);pcm.write('WAVEfmt ',8);put(16,16);put(20,131073);
  put(24,rate);put(28,rate*4);put(32,1048580);pcm.write('data',36);put(40,n*4);
+ const mix=p.promo?promoMusic(p,rate):profileMusic(p,rate,n);
+ for(let i=0;i<n;i++){
+  const gain=29500*Math.max(0,Math.min(1,i/(rate*.05),(n-1-i)/(rate*.47)));
+  for(let c=0;c<2;c++)pcm.writeInt16LE(Math.round(gain*Math.tanh(mix[i*2+c])),44+i*4+2*c);
+ }
+ writeFileSync(dest,pcm);
+}
+
+function profileMusic(p,rate,n){
  const beat=60/({smooth:84,kinetic:120,minimal:68}[p.motion]);
  const root=110*2**((p.seed%8)/12);
  const notes=[[0,7,12,16,19,14,12,7],[0,12,19,15,7,10,12,14],[0,7,14,16,12,19,21,16]][p.seed%3];
@@ -21,9 +31,5 @@ export function score(p,dest){
    mix[idx]+=pad+tone*(1+pan);mix[idx+1]+=pad+tone*(1-pan);
   }
  }
- for(let i=0;i<n;i++){
-  const gain=29500*Math.max(0,Math.min(1,i/(rate*.05),(n-1-i)/(rate*.47)));
-  for(let c=0;c<2;c++)pcm.writeInt16LE(Math.round(gain*Math.tanh(mix[i*2+c])),44+i*4+2*c);
- }
- writeFileSync(dest,pcm);
+ return mix;
 }
