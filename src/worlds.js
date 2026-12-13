@@ -40,7 +40,7 @@ function dimensions(w,h){
 
 // Inspect container dimensions before the browser decodes pixels. Animated
 // containers would advance on a separate clock. Only explicit sheets are timed.
-function png(b){
+export function png(b){
   check(b.length>=45&&b.subarray(0,8).toString('hex')==='89504e470d0a1a0a');
   let size,pixels=0;
   for(let i=8;i+12<=b.length;){
@@ -64,7 +64,7 @@ function png(b){
   }
   throw Error('Incomplete PNG image.');
 }
-function jpeg(b){
+export function jpeg(b){
   check(b.length>=12&&b.readUInt16BE(0)===0xffd8&&b.readUInt16BE(b.length-2)===0xffd9);
   let size,scans=0;
   for(let i=2;i<b.length;){

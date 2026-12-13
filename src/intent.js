@@ -9,12 +9,14 @@ const dash='[-‐‑‒–—−]';
 const range=new RegExp('(?<![0-9:])(?<![0-9][.,])('+time+')\\s*(?:'+unit+')?\\s*(?:'+dash+'|to\\b|ile\\b)\\s*('+time+')(?:\\s*('+unit+'))?(?![\\d:.,]\\d|[\\da-zA-Z]|\\s*'+dash+'\\s*\\d)','gi');
 export function timeRanges(text){
  const matches=[];
- for(const m of unquoted(text).matchAll(range)){
+ // Locale-independent /i misses the dotted I in SANİYE. Avoid NFD here:
+ // indices must still refer to the original UTF-16 string, even after emoji.
+ for(const m of unquoted(text).replace(/[İı]/g,'i').matchAll(range)){
   // Bare numbers only count as shot labels, never as e.g. "a 24–70 mm lens".
   if(!m[3]&&!m[1].includes(':')&&!m[2].includes(':')){
    const line=clean(text.slice(Math.max(m.index-60,text.lastIndexOf('\n',m.index)+1),m.index));
-   if(!/^(?:\s*[-*#>\[(]*\s*(?:(?:shot|scene|sahne|plan)\s*#?\d+|\d+\.?)?\s*[,:.\[(]*)\s*$/.test(line)||
-     /^\s*(?:mm|cm|kg|fps|%|°|px)\b/i.test(text.slice(m.index+m[0].length))||Number(m[1])>600)continue;
+   if(!/^(?:\s*[-*#>\[(]*\s*(?:(?:shot|scene|sahne|plan)\s*#?\d+|\d+\.?)?\s*[,|:.\[(]*)\s*$/.test(line)||
+     /^\s*(?:mm\b|cm\b|kg\b|fps\b|%|°|px\b|m\b|km\b|frames?\b|kare\b)/i.test(text.slice(m.index+m[0].length))||Number(m[1])>600)continue;
   }
   matches.push({at:m.index,until:m.index+m[0].length,start:seconds(m[1]),end:seconds(m[2])});
  }
@@ -23,6 +25,22 @@ export function timeRanges(text){
 const value='('+time+')\\s*(?:'+dash+'\\s*)?('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b)';
 const total=new RegExp('(?<![0-9:.,])(?:\\b(?:total(?:\\s+(?:film|video))?\\s*(?:duration|length|runtime)?|(?:film|video)\\s+length|duration(?:\\s+of)?|runtime|toplam(?:\\s+(?:film|video))?\\s*(?:sure(?:si)?)?|sure(?:si)?)\\b\\s*[:=]?\\s*('+time+')(?:\\s*('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b))?|'+value+'\\s+(?:in total|total|toplam|film\\b|video\\b|movie\\b|short\\b|sequence\\b|clip\\b|belgesel\\b))','g');
 const toDuration=m=>seconds(m[1]??m[3])*(/^(?:min|dakika|dk)/.test(m[2]??m[4])?60:1);
+// Frame shape must not follow a character's direction of travel or a count
+// of frames. Prefer numeric display specs over any incidental prose.
+function aspectHint(s){
+ const ratio=s.match(/\b(16\s*:\s*9|9\s*:\s*16|4\s*:\s*5|1\s*:\s*1|2[.,]39(?:\s*:\s*1)?)\b/);
+ if(ratio)return ratio[1].startsWith('2')?'2.39:1':ratio[1].replace(/\s/g,'');
+ const size=s.match(/\b(\d{3,5})\s*[x×]\s*(\d{3,5})\b/);
+ if(size)return Number(size[1])>Number(size[2])?'16:9':Number(size[1])===Number(size[2])?'1:1':'9:16';
+ if(/\b(?:reels?|shorts|portrait(?!\s+of\b)|vertical|dikey)\b(?!\s+(?:dive|drop|pan|flight|fall|move|motion|dalis|dus|hareket|ucus|gecis|kalkis|inis))/.test(s))return '9:16';
+ if(/\b(?:landscape|horizontal|yatay)\b(?!\s+(?:dalis|hareket|ucus|gecis|pan|flight|motion))/.test(s))return '16:9';
+ if(/\bsquare\b|(?:^|[,;·]\s*|\b(?:oran|format)\s*[:=]?\s*)kare\b(?=\s*(?:$|[,;·]|\b(?:video|film|animasyon|format|cikti|kadraj|goruntu)))/m.test(s))return '1:1';
+ return null;
+}
+// A brief silence or a quiet gesture is a cue, not a request to mute the film.
+export function silentAudio(text){
+ return /\b(?:no (?:audio|sound)\b|without (?:audio|sound)\b|mute(?:d)?\b|sessize al|ses kullanma\b|sessiz\b|silent\b)(?!\s+(?:for|bir an|bir sure|moment|pause|beat|briefly|\d))/.test(clean(text));
+}
 export function interpret(b){
  const ranges=timeRanges(b.prompt);
  const masked=unquoted(b.prompt);
@@ -33,7 +51,8 @@ export function interpret(b){
  const from=/(?:\bfrom\b|\bbaslangic(?:ta)?\b)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:seconds?|secs?|saniye|sn\b|s\b)?|(\d+(?:[.,]\d+)?)\.?\s*(?:saniyeden|sn['’]?den|saniyede\b)/;
  const offset=s.match(from);
  const controls=s.replace(from,' ');
- const totals=[...controls.matchAll(total)].map(toDuration);
+ const totals=[...controls.matchAll(total)].filter(m=>m[2]||m[4]||
+  !/^\s*(?:frames?|shots?|scenes?|fps|kare|sahne|plan)\b/.test(controls.slice(m.index+m[0].length))).map(toDuration);
  const header=ranges.length?clean(masked.slice(0,ranges[0].at)).replace(from,' '):controls;
  const generic=header.match(new RegExp('(?<![0-9:])(?<![0-9][.,])'+value));
  if(b.mode==='ai'&&b.duration==null&&new RegExp('(?:^|[\\s:=])[-−]'+value).test(header))
@@ -43,7 +62,7 @@ export function interpret(b){
  const duration=b.duration??declared??timeline;
  const cap={story:120,film:600,ai:120}[b.mode];
  if(duration!=null&&(!Number.isFinite(duration)||duration<3||duration>cap))throw Error(b.language==='tr'?'Bu akış 3–'+cap+' saniyeyi destekler.':'This workflow supports 3–'+cap+' s.');
- const aspect=b.aspect&&b.aspect!=='auto'?b.aspect:/\b9:16\b|portrait|dikey|reel|shorts/.test(s)?'9:16':/\b1:1\b|\bkare\b(?!\s*(?:\/|saniye))|square/.test(s)?'1:1':/\b4:5\b/.test(s)?'4:5':/2[.,]39/.test(s)?'2.39:1':/\b16:9\b|yatay|landscape/.test(s)?'16:9':null;
+ const aspect=b.aspect&&b.aspect!=='auto'?b.aspect:aspectHint(s);
  const title=b.prompt.match(/["“]([^"”\r\n]{1,80})["”]/)?.[1]?.trim()||'';
  const format=b.format??(/webm|vp9/.test(s)?'webm':/prores|\bmov\b/.test(s)?'mov':'mp4');
  const look=/monochrome|noir|siyah beyaz/.test(s)?'noir':/warm|sicak|golden hour/.test(s)?'warm':
@@ -51,7 +70,7 @@ export function interpret(b){
  const direction=/sola|to the left|move left|westward/.test(s)?-1:/saga|to the right|move right|eastward/.test(s)?1:0;
  const zoom=/uzaklas|zoom out|pull back|geri cek/.test(s)?-1:/yakin|yaklas|close.up|push in|zoom in/.test(s)?1:0;
  const pace=/hizli|fast|kinetik|energetic/.test(s)?'fast':/slow|yavas|sakin|calm|belgesel|docum/.test(s)?'slow':'normal';
- const muted=/sessiz|muziksiz|silent|no music|mute/.test(s);
+ const muted=silentAudio(s)||(b.mode!=='ai'&&/\b(?:muziksiz|no music)\b/.test(s));
  const sound=muted?false:/muzik|music|score/.test(s)?true:undefined;
  const speed=/0[.,]5x|yarim hiz|half speed|slow motion|agir cekim/.test(s)?.5:/2x|double speed|iki kat hiz/.test(s)?2:/1[.,]5x/.test(s)?1.5:1;
  const start=Number((offset?.[1]??offset?.[2]??'0').replace(',','.'));

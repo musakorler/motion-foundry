@@ -1,15 +1,29 @@
 // Pure local planning. No credentials, network calls, provider settings or UI state.
-import {clean,interpret,unquoted} from './intent.js';
+import {clean,interpret,silentAudio,unquoted} from './intent.js';
 
 const totalParts=(n,parts,i)=>Math.floor(n/parts)+(i<n%parts?1:0);
 const fail=message=>{throw Error(message)};
 const trimLabel=text=>text.replace(/^[\s:|–—\-\])#*·,;.]+/,'').replace(/[\s[(#*]+$/,'').trim();
 
+// Delivery instructions are part of the saved document, not another scene
+// or a request to render every checklist item in the closing shot.
+function notesStart(source,after){
+ if(after===undefined)return source.length;
+ for(const line of source.matchAll(/^[^\r\n]+/gm)){
+  if(line.index<=after||line[0].length>120)continue;
+  const heading=clean(line[0]).trim().replace(/^(?:[#*>-]+\s*)?(?:\d{1,3}[.)]\s+)?/,'');
+  if(/^(?:visual quality|visual style|physics|sound design|audio design|production notes|output settings|technical (?:delivery|requirements|specs|specifications)|delivery requirements|deliverables|constraints|quality control|negative prompt|notes|gorsel kalite|gorsel stil|fizik|ses tasarimi|yapim notlari|teknik (?:teslim|gereksinimler|ozellikler)|cikti ayarlari|teslim edilecekler|kisitlar|kalite kontrol|notlar|(?:kesinlikle )?istemedigim sonuclar)\b(?:\s+(?:and|ve|&)\s+[^.:]+)?[:*]*$/.test(heading)){
+   return line.index;
+  }
+ }
+ return source.length;
+}
+
 // Make room for heading-only shots between the timed shots. Keep source offsets
 // through parsing so numbers in dialogue and the text of the shots survive.
 function labels(source,ranges){
- const markers=[];
- const headings=/(?:\b(?:scene|shot|sahne|plan)\s*#?\s*(\d{1,3})\b|(?:^|(?<=[;:])[ \t]+)[ \t]*(?:[-#*>]+\s*)?(\d{1,3})[.)]\s*(?:sahne\b|plan\b|scene\b|shot\b)?)/gim;
+ const candidates=[];
+ const headings=/(?:\b(?:scene|shot|sahne|plan)[ \t]*#?[ \t]*(\d{1,3})\b|(?:^|(?<=[;:])[ \t]+)[ \t]*(?:[-#*>]+[ \t]*)?(\d{1,3})[.)][ \t]*(sahne\b|plan\b|scene\b|shot\b)?)/gim;
  for(const m of unquoted(source).matchAll(headings)){
   const before=source.slice(Math.max(0,m.index-50),m.index);
   // A reference to "the coat from shot 1" is not a new scene.
@@ -17,13 +31,26 @@ function labels(source,ranges){
   if(m[1]&&/^['’](?:de|da|den|dan|in|nin|te|ta)/i.test(source.slice(m.index+m[0].length)))continue;
   if(m[2]&&/\d/.test(source[m.index+m[0].length]??'')&&!/\s$/.test(m[0]))continue;
   if(ranges.some(r=>m.index<r.until&&m.index+m[0].length>r.at))continue;
-  markers.push({at:m.index,until:m.index+m[0].length});
+  candidates.push({at:m.index,until:m.index+m[0].length,named:!!(m[1]||m[3])});
  }
+ // Explicit shot labels take precedence over numbered sections, asset lists
+ // and checklists. Bare numbering still works for a simple numbered script.
+ const named=candidates.filter(m=>m.named);
+ const start=named[0]?.at??ranges[0]?.at??candidates[0]?.at;
+ const end=notesStart(source,named.at(-1)?.at??start);
+ const productionNotes=source.slice(end).trim();
+ source=source.slice(0,end).replace(/(?:\r?\n[ \t]*[━─=_*-]{3,}[ \t]*)+\s*$/,'');
+ ranges=ranges.filter(r=>r.at<end);
+ const explicit=candidates.filter(m=>m.at<end&&(m.named||
+  ranges.some(r=>r.at>=m.until&&!/[\r\n]/.test(source.slice(m.until,r.at)))));
+ // E.g. "1. Arrival (0–5s) / 2. Ride / 3. Exit (10–15s)".
+ const markers=candidates.filter(m=>m.at<end&&((!named.length&&!ranges.length)||
+  (m.at>=explicit[0]?.at&&m.at<=explicit.at(-1)?.at)));
  // One heading and its time code constitute one scene, in either order.
  for(const r of ranges){
   const before=markers.findLast(m=>m.until<=r.at);
   const after=markers.find(m=>m.at>=r.until);
-  if(before&&!before.range&&(!source.slice(before.until,r.at).trim().match(/\n/)||/^[\s*:[(–—-]*$/.test(source.slice(before.until,r.at)))){
+  if(before&&!before.range&&!/[\r\n]/.test(source.slice(before.until,r.at).trim())){
    before.range=r;
   }else if(after&&!after.range&&/^[\t *:\])–—-]*$/.test(source.slice(r.until,after.at))){
    after.at=r.at;after.range=r;
@@ -32,10 +59,12 @@ function labels(source,ranges){
  markers.sort((a,b)=>a.at-b.at);
  const shots=markers.map(({until,range},i)=>{
   const end=markers[i+1]?.at??source.length;
-  const body=range&&range.at>=until?source.slice(until,range.at).replace(/[[(]\s*$/,'')+' '+source.slice(range.until,end):source.slice(until,end);
+  const body=range&&range.at>=until?
+   [source.slice(until,range.at).replace(/[\s[(|]+$/,''),source.slice(range.until,end).replace(/^[\])]+/,'').trim()].filter(Boolean).join(' '):
+   source.slice(until,end);
   return {description:trimLabel(body),range};
  });
- return {context:markers.length?source.slice(0,markers[0].at).replace(/[\s[(#*]+$/,''):'',shots};
+ return {context:markers.length?source.slice(0,markers[0].at).replace(/[\s[(#*]+$/,''):'',shots,productionNotes};
 }
 
 function divide(text,count){
@@ -60,7 +89,7 @@ function divide(text,count){
 
 function layout(source,p,t,warnings,manual){
  if(p.ranges.length>40)fail(t('Bir planda en fazla 40 sahne olabilir.','Plan at most 40 scenes at a time.'));
- const {shots,context}=labels(source,p.ranges);
+ const {shots,context,productionNotes}=labels(source,p.ranges);
  const writtenCount=p.s.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)[ -]*(?:sahne(?:lik)?|scenes?|shots?)\b/)?.[1];
  const count=Number(({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
   bir:1,iki:2,uc:3,dort:4,bes:5,alti:6,yedi:7,sekiz:8,dokuz:9,on:10})[writtenCount]??writtenCount);
@@ -116,12 +145,70 @@ function layout(source,p,t,warnings,manual){
   add(body,range.end-range.start);
  }
  fill(duration);
- return {duration,context,shots:result};
+ return {duration,context,productionNotes,shots:result};
 }
 
 // Each beat provides a camera move, lighting cue, compositing/physics cue,
 // sound cue and a cut point. More specific moves in the brief take precedence.
 function beat(text,index,last,t){
+ // Prefer the outcome of a compound action over incidental background events.
+ // A rescue can contain a collapse, a dive a jump, and a reunion a flight.
+ const impact=/\b(?:explosi|explod|blast\b|patla)/.test(text);
+ const airborne=/\b(?:free[ -]?fall|skydiv|plummet|flies\b|flying\b|flight\b|airborne|mid[ -]?air|dives?\b|diving\b|glid(?:e|ing)|soars?\b|wings?\b|serbest dus|dususe|bas asagi|ucus|ucarak|ucuy|ucar\b|havada|dalis|kanat|suzul)/.test(text);
+ const touch=/\b(?:taps?\b|tapping|dokun|tiklat)/.test(text);
+ const reply=/\b(?:beeps?|chimes?|tones?\b|chirps?|electronic|elektronik|bip\b|yanit|karsilik)/.test(text);
+ const wake=/\b(?:restarts?|reactivat|reawak|wakes?\b|reignit|reli(?:ght|t)|comes? back|back on|again\b|yeniden|tekrar|canlan|uyan)/.test(text);
+ if(wake&&/\b(?:eye\b|optic|indicator|led\b|goz|optik|gosterge)/.test(text))return [
+  'recovery',t('Yaşam belirtisi','Sign of life'),
+  t('Gözü kadrajda tut. Tepkiyi gördükten sonra çevreye açıl.','Hold the eye in frame. Widen only after the response registers.'),
+  t('Işık geri gelirken yalnızca yakın yüzeylerin yansımasını artır.','As light returns, lift reflections only on nearby surfaces.'),
+  t('Gözdeki ilk hareketi ve çevresindeki yansımayı eşleştir. Önceki hasarı koru.','Match the first movement in the eye to its reflection. Retain earlier damage.'),
+  reply?t('Kısa bir duraklamadan sonra ilk sinyalin ritmini ve perdesini tekrarla.','Pause briefly, then repeat the rhythm and pitch of the first signal.'):
+   t('Ortamı kıs. Tepki okununca eski düzeyine getir.','Dip the ambience, then restore it once the response reads.'),
+  t('Tepkinin ardından uzaklaşan silueti izle.','Hold the receding silhouette after the response.')];
+ if(touch&&reply&&!impact)return [
+  'exchange',t('İlk işaret','First signal'),
+  t('Yaklaşırken eli ve temas noktasını aynı kadraja al. Yanıtı görmeye zaman bırak.','Approach with hand and contact point in one frame. Hold for the reply.'),
+  t('Parmakların siluetini temas yüzeyinden ayır.','Separate the fingertips from the contact surface with a rim light.'),
+  t('Dokunuşta eli yüzeyde durdur. Karşı hareketi temasın ardından başlat.','Stop the hand at the surface and start the response after contact.'),
+  t('Dokunuş ve yanıtı aynı ritimde eşleştir. Tekrar için aralığı kaydet.','Echo the tap rhythm in the reply and retain the spacing for a reprise.'),
+  t('Yanıt bitince bakış yönünü koru.','Keep the eyeline after the reply.')];
+ const missed=/\b(?:miss(?:es|ed|ing)?\b|fails? to catch|kacir|yakalayama)/.test(text);
+ if(!missed&&/\b(?:rescu|catch(?:es|ing)?\b|caught\b|grab(?:s|bed|bing)?\b|kurtar|yakala|kavra)/.test(text)
+   &&/\b(?:reach|hand|arm[s]?\b|wrist|match\w* (?:their )?(?:speed|velocit)|uzat|kolu|elini|bileg|esitle)/.test(text))return [
+  'rescue',t('Kavrama','Catch'),
+  t('İki özneyi aynı eksende izle. Eller birleşirken aradaki boşluğu kadrajın merkezine al.','Track both subjects on one axis. Center the gap as their hands meet.'),
+  impact?t('Parlamayı arkada tut, öndeki ellerin konturunu koru.','Keep the flash behind the hands and preserve their outlines.'):
+   t('Temas noktasını arka plandan ayır.','Separate the point of contact from the background.'),
+  t('Yaklaşırken hız farkını azalt. Kavramada iki eli aynı noktaya bağla, yükü kollara kademeli aktar.','Reduce relative speed on approach. Lock the hands together at contact and transfer load through the arms gradually.'),
+  impact?t('Uzaktaki darbeyi ışığın ardından duyur. Kavrama sesine yer aç.','Delay the distant impact after the light. Make room for the sound of contact.'):
+   t('Kavrama sesini ilk temas karesine bağla.','Sync the grip to the first frame of contact.'),
+  t('Kesmede tutuşu ve ortak hareket yönünü koru.','Match the grip and shared motion across the cut.')];
+ if(airborne&&/\b(?:pull[ -]?out|levels? (?:out|off)|level flight|skim\w*|horizontal flight|yatay ucus|dalis[t]?an cik|su seviyes|su yuzey|su ustu)/.test(text))return [
+  'pullout',t('Yataya geçiş','Level out'),
+  t('Dönüşten önce ufku göster. Yüzeye yaklaşırken kamera yüksekliğini kademeli azalt.','Reveal the horizon before the turn. Lower the camera gradually on approach.'),
+  t('Sisin çıkışında pozlamayı yumuşat, yüzeydeki ışık yönünü koru.','Ease exposure out of haze and maintain light direction on the surface.'),
+  t('Dalışı yatay uçuşa teğet bir yayla bağla. Dönüş yarıçapını hız ve ivmeye göre kontrol et.','Join the dive to level flight on a tangent arc. Check turn radius against speed and acceleration.'),
+  t('Yaklaşmada motor perdesini yükselt, geçişten sonra düşür.','Raise engine pitch on approach and lower it after the pass.'),
+  t('Yatay hız ve ufuk çizgisini kesmede eşleştir.','Match level speed and horizon across the cut.')];
+ if(airborne&&/\b(?:wings?|kanat|thruster|motor|jet|propulsi)/.test(text)&&!impact)return [
+  'flight',t('Uçuş','Flight'),
+  t('İzlerken dönüş öncesi ve sonrasında hedefi kadraja al. Hareket yönünde boşluk bırak.','Keep the target in view before and after the turn. Leave lead room.'),
+  t('Yatışta ışık yönünü dünyaya sabitle, yansımayı gövdeyle döndür.','Keep light fixed in world space and rotate highlights through the bank.'),
+  t('Kanat köklerini gövdeye bağla. İtkiyi kademeli artır, dönüşe yatışla gir.','Anchor wing roots to the body. Ramp up thrust and bank into the turn.'),
+  t('Kilit sesini açılmanın sonuna bağla. Motor perdesini ivmeyle değiştir.','Time the latch to full extension. Vary engine pitch with acceleration.'),
+  t('Hedefe kalan mesafeyi ve hareket eksenini koru.','Preserve distance to the target and the line of travel.')];
+ if(airborne&&!impact)return [
+  'descent',t('Havada hareket','Airborne motion'),
+  /visor|vizor|reflect|yansi/.test(text)?
+   t('Yansımadaki hareket yönünü bir sonraki takip hareketine bağla.','Match the direction in the reflection to the following tracking move.'):
+   t('Özneyi hareket ekseninde izle, uzaktaki sabit bir noktayı kadrajda tut.','Follow the line of travel with a distant landmark in frame.'),
+  t('Gövde dönerken ana ışığı aynı dünya yönünde tut.','Keep the key light in the same world direction as the body turns.'),
+  t('İlk hızdan devam et. Yerçekimi ve hava direnciyle hızı değiştir, dönüşte açısal sürekliliği koru.','Carry initial velocity forward. Integrate gravity and drag while preserving angular motion through turns.'),
+  /kalp atis|heartbeat|heart beat/.test(text)?
+   t('Rüzgârı kısa süre süz, kalp atışını öne al. Dalışta rüzgârı geri getir.','Filter the wind briefly to reveal the heartbeat. Restore airflow in the dive.'):
+   t('Rüzgârın düzeyini göreli hıza bağla.','Match wind intensity to relative speed.'),
+  t('Hız ve yönü kesme boyunca koru.','Match velocity and direction through the cut.')];
  if(/leap|jump|atlay|atlar|sicra/.test(text))return [
   'leap',t('Atlayış','Leap'),
   t('Kalkıştan inişe tüm bedeni yandan izle.','Track the full body side-on from takeoff to landing.'),
@@ -129,21 +216,22 @@ function beat(text,index,last,t){
   t('Ağırlık merkezini tek bir kavis boyunca taşı. Ayakları zemine sabitle.','Keep the center of mass on one arc. Plant feet at contact.'),
   t('Nefesi yükselt, inişte kısa temas sesi ver.','Bring up breath and land on a short contact sound.'),
   t('İnişten sonra ağırlığın oturmasını bekle.','Hold for the weight to settle after landing.')];
- if(/collaps|cok(?!\b)|yikil|crumbles?|gives way/.test(text))return [
+ if(/collaps|\bcok(?:us|er|en|tu|me|uy)|yikil|crumbles?|gives way/.test(text)&&!impact)return [
   'collapse',t('Çöküş','Collapse'),
   t('Geniş planda iki sabit uç ile düşen kısmı birlikte tut.','Frame the falling span between two fixed landmarks in a wide shot.'),
   t('Tozu yandan aydınlat, silueti koru.','Side-light drifting dust without obscuring the silhouette.'),
   t('Temas kaybından sonra parçaları düşür. Toz görüntüsü geriden gelsin.','Animate loss of contact, falling fragments and a trailing dust layer in sequence.'),
   t('Gerilme sesinden gecikmeli yankıya geç.','Let structural creaks give way to a delayed echo.'),
   t('Boşluğu ve kalan kenarı göster.','End on the gap and remaining edge.')];
- if(/explosi|explod|blast\b|patla/.test(text))return [
+ if(impact)return [
   'impact',t('Darbe ve yankı','Impact and aftershock'),
   t('Geniş kadrajı koru. Görsel darbeyi kısa bir kamera sarsıntısı izlesin.','Hold a wide frame. Follow the visual impact with a short camera jolt.'),
   t('Işık darbesini yüzey yansımalarına taşı, parlak alanlarda detayı koru.','Match reflected flash to the surrounding surfaces while retaining highlight detail.'),
   t('Parlama, parçacık ve duman katmanlarına farklı sönüm hızları ver.','Composite flash, particles and smoke with separate decay rates.'),
   t('Işıktan sonra bas vurgusu ekle ve yankıyı kıs.','Delay the bass accent until after the flash, then taper the echo.'),
-  t('Dumanın sürüklenme yönünü sabitle.','Establish the drift direction of the smoke.')];
- if(/escape|flee|sprint|\brun(?:s|ning)?\b|kaci|kac[am]|kosu|kosar|takip/.test(text))return [
+  missed?t('El ile hedef arasındaki boşluğu göster. Düşüş yönünü koru.','Show the gap between the hand and the target. Match the direction of the fall.'):
+   t('Dumanın sürüklenme yönünü sabitle.','Establish the drift direction of the smoke.')];
+ if(/escape|flee|sprint|\brun(?:s|ning)?\b|\bkacis|\bkac[am]|kosu|kosar/.test(text))return [
   'chase',t('Kaçış','Escape'),
   t('Omuz hizasında paralel takip et, hareket yönünde boşluk bırak.','Track parallel at shoulder height, leaving lead room.'),
   t('Geçilen ışık kaynaklarını kıyafet üzerinde sırayla yansıt.','Sweep passing practical lights across the costume in sequence.'),
@@ -208,11 +296,26 @@ function beat(text,index,last,t){
   t('Hareketin devamında kes.','Cut through the action.')];
 }
 
+// A single focal length is safe for a downstream camera. Keep zoom ranges
+// as text, and don't infer optics from unrelated dimensions in the brief.
+function lens(text){
+ const matches=text.matchAll(/\b(\d{1,4}(?:[.,]\d+)?)(?:\s*[–—-]\s*(\d{1,4}))?\s*mm\b/g);
+ for(const m of matches){
+  const before=text.slice(0,m.index).trimEnd(),after=text.slice(m.index+m[0].length);
+  if(!/(?:lens|focal length|odak uzakligi|camera|kamera|optik)\s*[:=]?$/i.test(before)&&
+    !/^\s*(?:lens|wide|close|macro|tracking|dynam|genis|yakin|dinamik|sinematik|takip|makro|tele|anamorph|anamorf|uzak|orta|prime|cinematic|shot|plan|camera|kamera)\b/.test(after)&&
+    !(/^\s*(?:[.,;]|$)/.test(after)&&(!before||/[.:]$/.test(before))))continue;
+  const n=Number(m[1].replace(',','.'));
+  if(n>0)return {label:n+(m[2]?'–'+m[2]:'')+' mm',mm:m[2]?null:n};
+ }
+}
+
 function specs(b,p,t,warnings){
  const {s}=p;
  if(new Set(p.totals).size>1&&b.duration==null)fail(t('Birden fazla toplam süre var. Tek bir süre seç.','Conflicting total durations. Choose one total length.'));
  if(b.duration!=null&&p.declared!=null&&b.duration!==p.declared)warnings.push(t('Seçilen süre metindeki sürenin yerini aldı.','The duration control overrides the written length.'));
- const rate=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps\b|frames per second|kare\s*\/\s*(?:sn|saniye|s)\b)/)?.[1];
+ const rate=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps\b|frames per second|kare\s*\/\s*(?:sn|saniye|s)\b)/)?.[1]??
+  s.match(/\b(?:kare hizi|frame rate|fps)[ \t]*[:=]?[ \t]*(\d+(?:[.,]\d+)?)\b(?!\s*:)/)?.[1];
  const hint=Number(rate?.replace(',','.'));
  const fps=b.fps??(rate?hint:24);
  const size=s.match(/\b(\d{3,5})\s*[x×]\s*(\d{3,5})\b/);
@@ -258,28 +361,40 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
  const warnings=[],source=b.prompt;
  if(!source.trim())fail(t('Önce bir sahne yaz.','Write a scene first.'));
  const settings=specs(b,p,t,warnings);
- const {duration,context,shots}=layout(source,p,t,warnings,b.duration!=null);
+ const {duration,context,productionNotes,shots}=layout(source,p,t,warnings,b.duration!=null);
  const memory=anchor(context,shots,t);
  const scenes=[];
  for(const shot of shots){
   const {index,start,end,description}=shot;
-  const s=clean(description);
+  const s=clean(unquoted(description));
   let [kind,title,camera,light,vfx,sound,exit]=beat(s,index,index===shots.length,t);
-  const arc=s.match(/(\d{1,3})\s*(?:°|degrees?\b|derece\w*)(?![CF])/i);
-  if(arc)camera=t('Kamerayı özne etrafında '+arc[1]+'° döndür. Yarıçapı sabit tut ve özneyi merkezde izle.',
-    'Orbit '+arc[1]+'° around the subject at constant radius. Track its center throughout.');
-  else if(/locked.off|static camera|sabit kamera/.test(s))camera=t('Kamerayı sabitle. Hareketi kadraj içinde tut.','Lock off the camera. Keep the action within the frame.');
-  else if(/close.up|yakin plan/.test(s))camera=t('Yakın planda odağı ana ayrıntıda tut.','Hold a close-up with focus on the key detail.');
+  const optics=lens(s);
+  if(optics?.mm)shot.lensMm=optics.mm;
+  const arc=s.match(/(\d{1,3})\s*(?:°|degrees?\b|derece\w*)(?!\s*[cf]\b)/)?.[1]??
+   (/yarim daire|half[ -]?(?:circle|orbit)|semicircle/.test(s)?180:null);
+  const locked=/locked.off|static camera|sabit kamera|kamera sabit/.test(s);
+  if(locked)camera=t('Kamerayı sabitle. Hareketi kadraj içinde tut.','Lock off the camera. Keep the action within the frame.');
+  else if(arc&&/kamera|camera|orbit|arc\b/.test(s)){
+   camera=t('Kamerayı özne etrafında '+arc+'° döndür.','Orbit '+arc+'° around the subject.')+
+    (kind==='flight'?' '+camera:'');
+  }
+  else if(/close.up|yakin plan/.test(s))camera=t('Yakın plan. ','Close-up. ')+
+   (['descent','recovery','rescue','exchange'].includes(kind)?camera:t('Odağı ana ayrıntıda tut.','Hold focus on the key detail.'));
+  else if(/shoulder[ -]?(?:level|height)|omuz hizasi/.test(s))
+   camera=t('Omuz hizasında takip et.','Track at shoulder height.')+(kind==='impact'?t(' Basınç dalgası gelince kısa sarsıntı ver.',' Time a short jolt to the arriving pressure wave.'):'');
   else if(/aerial dive|descending drone|dive through|havadan dal|alcalan drone/.test(s))
    camera=t('Yüksekten alçalırken hedefi kadrajda tut. Yaklaştıkça hareketi yumuşat.','Descend from altitude with the landmark in frame. Ease out of the dive on approach.');
   else if(/track(?:ing)? (?:along|beside)|yan takip/.test(s))
    camera=t('Özneyle aynı hızda yandan ilerle. Kadrajda hareket payı bırak.','Track alongside at the subject’s speed, leaving space ahead.');
-  if(/lightning|simsek|yildirim/.test(s))light=t('Her çakmada ıslak yüzeylerdeki yansımayı ışıkla eşleştir.','Sync brief reflections on wet surfaces to each flash of lightning.');
-  if(/rain|yagmur/.test(s))vfx+=t(' Yağmur çizgilerinde rüzgâr yönünü ve derinliği koru.',' Keep wind direction and depth consistent across rain streaks.');
+  if(optics)camera=optics.label+' · '+camera;
+  if(/lightning|simsek|yildirim/.test(s))light+=t(' Yansımaları şimşeğe eşleştir.',' Sync reflections to lightning.');
+  if(/\brain(?:s|y|ing|fall|drop\w*)?\b|yagmur/.test(s))vfx+=t(' Yağmur çizgilerinde rüzgâr yönünü ve derinliği koru.',' Keep wind direction and depth consistent across rain streaks.');
+  if(kind==='pullout'&&/ocean|water|okyanus|\bsu\b|deniz/.test(s))vfx+=t(' Su izlerini geçişin gerisinde bırak.',' Let the wakes trail the pass.');
   if(/breath|nefes/.test(s))sound=t('Nefesi öne al, ortam sesini geride tut.','Keep breathing close to the listener, with the surroundings behind it.');
   if(/thunder|gok gurultu/.test(s))sound=t('Gök gürültüsünü ışığın ardından uzak yankıyla duyur.','Let thunder roll in after the light, trailing into distant echoes.');
   if(/slow[ -]?mo(?:tion)?\b|agir cekim/.test(s))vfx+=t(' Ağır çekimde yörüngeyi ve temas anını koru.',' Preserve trajectories and contact points in slow motion.');
-  if(/silent|sessiz|mute\b/.test(s+' '+clean(context)))sound=t('Ses kullanma.','Keep this shot silent.');
+  if(silentAudio(s)||silentAudio(context))sound=t('Ses kullanma.','Keep this shot silent.');
+  if(/cut to black|siyaha kes/.test(s))exit=t('Son hareketin ardından siyaha kes.','Cut to black after the last movement.');
   if(/documentary|belgesel/.test(p.s))vfx+=t(' Görüntüyü canlandırma olarak işaretle ve kaynağı doğrula.',' Label this as a reconstruction and verify the source.');
   const previous=scenes.at(-1);
   const continuity=memory+' · '+(previous?t('Önceki kesme — ','Prior cut — ')+previous.cues.at(-1).note:t('İlk karede ölçeği belirle.','Set scale in the opening frame.'));
@@ -290,5 +405,5 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
     'Scene '+index+' exceeds 5,000 characters including shared direction. Shorten the introduction or split this scene. No text was truncated.'));
   scenes.push({...shot,kind,title,camera,light,vfx,sound,continuity,cues,prompt});
  }
- return {source,context,duration,...settings,scenes,warnings:[...new Set(warnings)]};
+ return {source,context,...(productionNotes?{productionNotes}:{}),duration,...settings,scenes,warnings:[...new Set(warnings)]};
 }

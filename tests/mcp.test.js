@@ -6,18 +6,24 @@ import {root} from '../src/runtime.js';
 import {join} from 'node:path';
 
 test('stdio handshake, listing, reading and validation',async()=>{
- const c=new Client({name:'motion-test',version:'0.7.0'});
+ const c=new Client({name:'motion-test',version:'0.8.0'});
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,22);
-  for(const name of ['render_brief','assemble_clips']){
+  assert.equal(tools.length,29);
+  for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
    assert.equal(t.annotations.openWorldHint,false);
    assert.equal(t.inputSchema.additionalProperties,false);
   }
   const call=(name,args)=>c.callTool({name,arguments:args});
+  const scene=JSON.parse((await call('cinema_example',{})).content[0].text);
+  const facts=JSON.parse((await call('validate_cinema',{scene})).content[0].text);
+  assert.equal(facts.frames,144);
+  assert.ok((await call('render_cinema',{scene:{...scene,url:'invalid'}})).isError);
+  assert.ok((await call('read_cinema',{id:'../escape'})).isError);
+  assert.ok((await call('verify_production',{id:'../escape'})).isError);
   const guide=JSON.parse((await call('cinema_guide',{language:'tr',id:'documentary'})).content[0].text);
   assert.equal(guide.cards[0].id,'documentary');
   const brief={mode:'film',language:'tr',world:'none',prompt:'Dikey 8 saniye'};

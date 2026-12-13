@@ -8,20 +8,21 @@ import {checksum} from './quality.js';
 import {run,tools} from './runtime.js';
 
 const MiB=1024**2;
+export const exportId=z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/);
 export const assemblySchema=z.strictObject({
  clips:z.array(z.strictObject({
-  id:z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/),
+  id:exportId,
   duration:z.int().min(3).max(15)
  })).min(1).max(40),
  aspect:z.enum(['16:9','9:16']),
  fps:z.union([24,25,30,60].map(v=>z.literal(v))),
  resolution:z.enum(['720p','1080p','2160p'])
 });
-const mp4=['-protocol_whitelist','file','-f','mov','-enable_drefs','0','-use_absolute_path','0'];
+export const mp4=['-protocol_whitelist','file','-f','mov','-enable_drefs','0','-use_absolute_path','0'];
 const encoding=['-nostdin','-v','error','-xerror','-filter_threads','2'];
 const options={windowsHide:true,timeout:600000,maxBuffer:MiB};
 
-async function probe(ffprobe,file,count=false){
+export async function probe(ffprobe,file,count=false){
  const {stdout,stderr}=await run(ffprobe,['-v','error',...mp4,...(count?['-count_frames']:[]),
   '-show_entries','stream=codec_type,codec_name,pix_fmt,duration,width,height,color_transfer,color_primaries,avg_frame_rate,nb_read_frames,sample_rate,channels,start_time:format=duration,size',
   '-of','json','-i',file],options);
@@ -34,27 +35,30 @@ async function probe(ffprobe,file,count=false){
  if(['arib-std-b67','smpte2084'].includes(v.color_transfer)||['bt2020','smpte432','smpte431'].includes(v.color_primaries))throw Error();
  if(!['h264','hevc','av1','vp9'].includes(v.codec_name)||!(v.width>0&&v.height>0&&Math.max(v.width,v.height)<=4096)
   ||!(fps>=1&&fps<=120&&duration>0&&duration<=121))throw Error();
- return {v,audio,duration,fps,format};
+ return {v,audio,duration,fps,format,audioCount:streams.filter(s=>s.codec_type==='audio').length};
 }
 
-function source(ws,{id}){
+export function source(ws,{id}){
+ if(!exportId.safeParse(id).success)throw Error();
  const folder=join(ws.exports,id),file=join(folder,'movie.mp4'),report=join(folder,'report.json');
  if(!lstatSync(folder).isDirectory())throw Error();
  const info=lstatSync(file),meta=lstatSync(report);
  if(!info.isFile()||info.size>512*MiB||!meta.isFile()||meta.size>MiB)throw Error();
  const r=JSON.parse(readFileSync(report,'utf8'));
  if(r.id!==id||r.passed!==true||!/^[0-9a-f]{64}$/.test(r.qa?.hash))throw Error();
- return {file,hash:r.qa.hash,bytes:info.size,synthetic:r.synthetic===true,upscaled:r.qa.upscaled===true};
+ const world=r.world??r.story?.world??r.repair?.world;
+ return {file,hash:r.qa.hash,bytes:info.size,synthetic:r.synthetic===true,upscaled:r.qa.upscaled===true,
+  world:typeof world==='string'&&/^[0-9a-f]{64}$/.test(world)?world:null};
 }
 
 // Copy only one shot at a time. The decoder sees the same bytes we hashed,
 // even when the user replaces a source file during a long render.
-async function snapshot(dir,src,ffprobe){
+export async function snapshot(dir,src,ffprobe){
  const file=join(dir,'input.mp4');
  await copyFile(src.file,file,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
  if(lstatSync(file).size!==src.bytes||await checksum(file)!==src.hash)throw Error();
- const {v,audio,duration}=await probe(ffprobe,file);
- return {...src,file,width:v.width,height:v.height,hasAudio:!!audio,duration};
+ const {v,audio,duration,fps,audioCount}=await probe(ffprobe,file);
+ return {...src,file,width:v.width,height:v.height,hasAudio:!!audio,duration,fps,audio,audioCount};
 }
 
 // Bound memory to a single decoder and encoder, even for a 40-shot edit.

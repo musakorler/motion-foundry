@@ -3,8 +3,8 @@
 ## Choose a starting point
 
 - **Codex or Claude Code.** [Install from the local assistant](assistants.md). Use this path for chat-based rendering across projects. [Türkçe](sohbet.md)
-- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
-- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
+- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
+- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry-v0.8.0.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
 
 ## Start Studio on Mac, Windows or Linux
 
@@ -18,7 +18,7 @@ node scripts/launch.mjs
 
 The launcher installs dependencies, sets up base tools, runs tests and opens your browser. Later launches reuse completed setup when possible. Keep the terminal open. Use the **exact URL printed there**. If 4318 is occupied, Studio can use another free loopback port. An explicit `MOTION_PORT` stays fixed and can fail when busy. Different folders keep separate project histories. To stop, wait for any export to finish, save and press **Ctrl+C**.
 
-**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v0.7.0). Only run software you trust. Neither route above requires opening a `.command` file.
+**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v0.8.0). Only run software you trust. Neither route above requires opening a `.command` file.
 
 ## Installation options
 

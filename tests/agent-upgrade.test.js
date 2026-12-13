@@ -1,0 +1,107 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {installSkill,materialize,skillStatus,skillText,upgradeRelease} from '../scripts/agent-home.mjs';
+
+const read=file=>readFileSync(file,'utf8');
+const from='a'.repeat(40),to='b'.repeat(40);
+function lab(t){
+ const tmp=mkdtempSync(join(tmpdir(),'mf upgrade '));
+ t.after(()=>rmSync(tmp,{force:true,recursive:true}));
+ const original=join(tmp,'previous release'),source=join(tmp,'new release'),root=join(tmp,'installed here'),dir=join(tmp,'skills','motion-foundry');
+ for(const [code,version] of [[original,'0.7.0'],[source,'0.8.0']]){
+  mkdirSync(join(code,'src'),{recursive:true});
+  writeFileSync(join(code,'src','app.js'),version);
+  writeFileSync(join(code,'.npmignore'),'exports/');
+  writeFileSync(join(code,'package.json'),JSON.stringify({version}));
+ }
+ materialize(original,root,from);
+ const releases={[from]:[JSON.parse(read(join(root,'.motion','agent-release.json'))).digest]};
+ for(const name of ['node_modules','exports','projects','references','.motion']){
+  mkdirSync(join(root,name),{recursive:true});
+  writeFileSync(join(root,name,'data'),name);
+ }
+ writeFileSync(join(root,'.motion','launch.json'),'old stamp');
+ mkdirSync(dir,{recursive:true});
+ const file=join(dir,'SKILL.md');
+ writeFileSync(file,skillText(root,true));
+ const upgrade=prepare=>upgradeRelease(source,root,to,prepare,releases);
+ return {root,source,dir,file,upgrade,tmp};
+}
+
+test('Managed upgrade keeps prior sources, user data, generated skill and setup state separate',t=>{
+ const {root,dir,file,upgrade}=lab(t);
+ assert.equal(skillStatus(dir,root,true),'updated');
+ assert.throws(()=>installSkill(dir,root),/Existing skill/);
+ const backup=upgrade(stage=>{
+  assert.notEqual(stage,root);
+  assert.equal(read(join(stage,'src','app.js')),'0.8.0');
+  assert.equal(read(join(root,'src','app.js')),'0.7.0');
+  assert.equal(existsSync(join(stage,'projects')),false);
+  mkdirSync(join(stage,'node_modules'));
+  writeFileSync(join(stage,'node_modules','data'),'new dependencies');
+  writeFileSync(join(stage,'.motion','launch.json'),'new stamp');
+ });
+ assert.equal(read(join(backup,'src','app.js')),'0.7.0');
+ assert.equal(read(join(backup,'node_modules','data')),'node_modules');
+ assert.equal(read(join(backup,'.motion','launch.json')),'old stamp');
+ assert.equal(read(join(root,'src','app.js')),'0.8.0');
+ assert.equal(read(join(root,'node_modules','data')),'new dependencies');
+ assert.equal(read(join(root,'.motion','launch.json')),'new stamp');
+ for(const name of ['exports','projects','references','.motion'])assert.equal(read(join(root,name,'data')),name);
+ assert.equal(installSkill(dir,root,true),'updated');
+ assert.match(read(file),/render_cinema/);
+ assert.match(read(file),/production-import/);
+ assert.equal(installSkill(dir,root,true),'existing');
+ assert.equal(upgrade(()=>assert.fail('no second update')),null);
+});
+test('Edited code, added files, unrecognized releases and custom skills are never overwritten',t=>{
+ const {source,root,dir,file,upgrade}=lab(t);
+ const prepare=()=>assert.fail('must reject before setup');
+ assert.throws(()=>upgradeRelease(source,root,to,prepare),/Unknown or modified/);
+ writeFileSync(join(root,'src','custom.js'),'mine');
+ assert.throws(()=>upgrade(prepare),/Unknown or modified/);
+ renameSync(join(root,'src','custom.js'),join(root,'src','app.js'));
+ assert.throws(()=>upgrade(prepare),/Unknown or modified/);
+ assert.equal(read(join(root,'src','app.js')),'mine');
+ writeFileSync(file,'my skill');
+ assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
+ assert.equal(read(file),'my skill');
+});
+test('Setup failure, source changes during setup and a busy renderer leave live code untouched',t=>{
+ const {root,upgrade}=lab(t);
+ assert.throws(()=>upgrade(()=>{throw Error('no disk space')}),/no disk space/);
+ assert.throws(()=>upgrade(stage=>writeFileSync(join(stage,'src','app.js'),'changed')),/Preserved/);
+ mkdirSync(join(root,'.motion','render.lock'));
+ assert.throws(()=>upgrade(()=>assert.fail('busy')),/rendering/);
+ assert.equal(read(join(root,'src','app.js')),'0.7.0');
+ assert.equal(read(join(root,'exports','data')),'exports');
+ assert.equal(read(join(root,'.motion','launch.json')),'old stamp');
+});
+test('A late conflict restores every previous entry and releases only owned locks',t=>{
+ const {root,upgrade}=lab(t);
+ const stamp=join(root,'.motion','launch.json');
+ rmSync(stamp);
+ mkdirSync(stamp);
+ assert.throws(()=>upgrade(()=>{}),/Unexpected setup marker/);
+ assert.equal(read(join(root,'src','app.js')),'0.7.0');
+ assert.equal(read(join(root,'node_modules','data')),'node_modules');
+ assert.equal(read(join(root,'projects','data')),'projects');
+ for(const name of ['launch.lock','render.lock'])assert.equal(existsSync(join(root,'.motion',name)),false);
+});
+test('A linked project directory or skill cannot redirect an upgrade', {skip:process.platform==='win32'},t=>{
+ const {root,dir,file,tmp,upgrade}=lab(t);
+ const demo=join(root,'.motion','agent-demo.json');
+ symlinkSync(file,demo);
+ assert.throws(()=>upgrade(()=>assert.fail('linked state')),/links/);
+ rmSync(demo);
+ renameSync(join(root,'projects'),join(tmp,'mine'));
+ symlinkSync(join(tmp,'mine'),join(root,'projects'));
+ assert.throws(()=>upgrade(()=>assert.fail('link')),/links/);
+ renameSync(file,join(tmp,'personal'));
+ symlinkSync(join(tmp,'personal'),file);
+ assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
+ assert.equal(read(join(tmp,'personal')),skillText(root,true));
+});

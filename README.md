@@ -6,13 +6,19 @@ Kendi bilgisayarında **Codex** veya **Claude Code** aç. Aşağıdaki satırlar
 
 **Codex**
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz codex
 ```
 
 **Claude Code**
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz claude
 ```
+
+**0.7.0 kullanıyorsan** üretimleri durdur, projelerini yedekle ve yukarıdaki komutun sonuna `--upgrade` ekle. [Güncelleme ayrıntıları](docs/sohbet.md)
+
+**0.8.0 ile 3B üretim** · [Kamera, ışık, hareket, ses ve tek çekim düzeltme](docs/cinematic.md) · [Karakter ve proje arşivi](docs/production-archive.md)
+
+> Motion Foundry ile Tidal Clock örneğinden 6 saniyelik sesli 3B önizleme üret. Üç çekimi kontrol et. İkinci çekime 55 mm lens uygula, yalnız o çekimi yenile ve ilk sesi koruyarak ayrı bir MP4 oluştur.
 
 Sonra kendi dilinde bir istek yaz.
 
@@ -20,22 +26,24 @@ Sonra kendi dilinde bir istek yaz.
 
 Kurulum bir **kişisel beceri** ve bir **yerel MCP sunucusu** ekler. Seçilen asistan farklı projelerden bu bilgisayardaki aynı arşive erişebilir. İlk çalıştırma üç saniyelik örnek video oluşturur. Hesabın diğer cihazlarına kendiliğinden kurulmaz. Gerektiğinde yeni sohbet aç veya asistanı yeniden başlat. Kurulumun yazdırdığı CLI aynı oturumda kullanılabilir.
 
+**New in 0.8.0** · [Author original 3D scenes and repair a shot](docs/cinematic.md#local-3d-production) · [Archive and reuse GLB models](docs/production-archive.md) · [Upgrade from 0.7.0](docs/assistants.md#upgrade-from-070)
+
 **English** · In local Codex or Claude Code, ask the assistant to run the corresponding `npx` command below. It installs the selected user's skill and local MCP tools, checks them and renders a three-second sample. Your assistant may request permission. [Read the installation, recovery and removal guide](docs/assistants.md) · [Türkçe kurulum ve kaldırma](docs/sohbet.md).
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz codex
 ```
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz claude
 ```
 
 ## Tarayıcı seçenekleri · Browser editors
 
-**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip)
+**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry-v0.8.0.zip)
 
 **İlk videon için** yukarıdaki HTML dosyasını indir ve bilgisayarında güncel Chrome veya Safari ile aç. **Başlık** alanını değiştir, **Videoyu oluştur** düğmesine bas, sekmeyi açık tut ve **Videoyu indir** ile kaydet. ZIP indirdiysen aynı araç **START.html** içinde. Mac’te `.command` dosyası açman veya güvenlik ayarlarını değiştirmen gerekmiyor.
 
-**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
+**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
 
 **Çok sahneli film planla** ile 32.000 karaktere ve 120 saniyeye kadar bir senaryo gir. [Altı sahnelik örneği dene](docs/first.tr.md). **Planı indir** ile kaydet ve tam Studio’da **Yapay zekâ → Kaydedilmiş planı aç** ile istemleri gözden geçir. Klipleri bulutta üretmek veya kendi MP4 çıktılarını birleştirmek için tam Studio’yu kullan. [Model, veri ve ücret bilgileri](docs/providers.md).
 
@@ -43,7 +51,7 @@ npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/
 
 | | Start · tek dosya | Studio · yerel kurulum |
 | --- | --- | --- |
-| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip) → **SETUP.html** |
+| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry-v0.8.0.zip) → **SETUP.html** |
 | İçerik / Media | Kepler, PNG, JPEG, WebP | Custom casts, timelines, footage, CAD, Three.js, HyperFrames |
 | Plan / Storyboard | 3–120 s · 32,000 characters · JSON | Editable shots, timing, continuity and assembly |
 | Çıktı / Export | 3–15 s · MP4 or WebM depending on browser | MP4, WebM and ProRes MOV |
@@ -137,7 +145,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-## Public preview 0.7.0
+## Public preview 0.8.0
 
 Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
 

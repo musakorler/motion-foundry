@@ -1,0 +1,1506 @@
+{
+  "id": "tidal-clock",
+  "title": "Tidal Clock",
+  "fps": 24,
+  "aspect": "16:9",
+  "resolution": "360p",
+  "environment": {
+    "sky": "#02071b",
+    "horizon": "#264960",
+    "sun": "#ffce8a",
+    "sunPosition": [-6, 4, 1],
+    "fog": 0.108,
+    "seed": 128
+  },
+  "parts": [
+    {
+      "id": "lantern",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -0.48, 0],
+          "rotation": [0, -36, 0]
+        },
+        {
+          "at": 2,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        },
+        {
+          "at": 3,
+          "position": [0, 0.1, 0],
+          "rotation": [0, 9, 0]
+        },
+        {
+          "at": 5,
+          "position": [0, 0.25, 0],
+          "rotation": [0, 75, 0]
+        },
+        {
+          "at": 6,
+          "position": [0, 0.3, 0],
+          "rotation": [0, 92, 0]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "shape": "ball",
+      "parent": "lantern",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [1.18, 1.18, 1.18],
+      "color": "#081321",
+      "metal": 0.91,
+      "roughness": 0.2
+    },
+    {
+      "id": "dial",
+      "shape": "tube",
+      "parent": "lantern",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.49],
+          "rotation": [90, 0, 0]
+        }
+      ],
+      "size": [0.87, 0.15, 0.87],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "glass",
+      "shape": "ball",
+      "parent": "lantern",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.58],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.82, 0.82, 0.21],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "optic",
+      "shape": "ring",
+      "parent": "lantern",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 0.04
+        },
+        {
+          "at": 1.93,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 0.05
+        },
+        {
+          "at": 2.12,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 4
+        },
+        {
+          "at": 2.48,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 0.3
+        },
+        {
+          "at": 2.65,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 5
+        },
+        {
+          "at": 3.2,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 1
+        },
+        {
+          "at": 6,
+          "position": [0, 0, 0.67],
+          "rotation": [0, 0, 0],
+          "glow": 1
+        }
+      ],
+      "size": [0.52, 0.52, 0.52],
+      "color": "#4ceafd",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "iris",
+      "shape": "ball",
+      "parent": "lantern",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.69],
+          "rotation": [0, 0, 0],
+          "glow": 0
+        },
+        {
+          "at": 2,
+          "position": [0, 0, 0.69],
+          "rotation": [0, 0, 0],
+          "glow": 0
+        },
+        {
+          "at": 2.66,
+          "position": [0, 0, 0.69],
+          "rotation": [0, 0, 0],
+          "glow": 4
+        },
+        {
+          "at": 6,
+          "position": [0, 0, 0.69],
+          "rotation": [0, 0, 0],
+          "glow": 1
+        }
+      ],
+      "size": [0.27, 0.27, 0.11],
+      "color": "#4ceafd",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-0",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [79, 0, 2]
+        },
+        {
+          "at": 2,
+          "position": [0, 0, 0],
+          "rotation": [7, 0, 0]
+        },
+        {
+          "at": 3.1,
+          "position": [0, 0, 0],
+          "rotation": [5, 0, 0]
+        },
+        {
+          "at": 4,
+          "position": [0, 0, 0],
+          "rotation": [20, 0, 90]
+        },
+        {
+          "at": 6,
+          "position": [0, 0, 0],
+          "rotation": [85, 100, 100]
+        }
+      ],
+      "parent": "lantern"
+    },
+    {
+      "id": "orbit-0-shell",
+      "shape": "ring",
+      "parent": "orbit-0",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [1.77, 1.77, 1.2],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-0-band",
+      "shape": "ring",
+      "parent": "orbit-0",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.045],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [1.7346, 1.7346, 0.6],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-0-moon",
+      "shape": "ball",
+      "parent": "orbit-0",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.81774, 0],
+          "glow": 0.04
+        }
+      ],
+      "size": [0.22, 0.22, 0.22],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-1",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [79, 30, 2]
+        },
+        {
+          "at": 2,
+          "position": [0, 0, 0],
+          "rotation": [7, 4, 50]
+        },
+        {
+          "at": 3.1,
+          "position": [0, 0, 0],
+          "rotation": [5, 6, 79]
+        },
+        {
+          "at": 4,
+          "position": [0, 0, 0],
+          "rotation": [66, 52, 122]
+        },
+        {
+          "at": 6,
+          "position": [0, 0, 0],
+          "rotation": [85, 121, 199]
+        }
+      ],
+      "parent": "lantern"
+    },
+    {
+      "id": "orbit-1-shell",
+      "shape": "ring",
+      "parent": "orbit-1",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [2.2800000000000002, 2.2800000000000002, 1.2],
+      "color": "#ced6d7",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-1-band",
+      "shape": "ring",
+      "parent": "orbit-1",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.045],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [2.2344000000000004, 2.2344000000000004, 0.6],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-1-moon",
+      "shape": "ball",
+      "parent": "orbit-1",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 1.05336, 0],
+          "glow": 0.04
+        }
+      ],
+      "size": [0.22, 0.22, 0.22],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-2",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [79, 60, 2]
+        },
+        {
+          "at": 2,
+          "position": [0, 0, 0],
+          "rotation": [7, 8, 100]
+        },
+        {
+          "at": 3.1,
+          "position": [0, 0, 0],
+          "rotation": [5, 12, 158]
+        },
+        {
+          "at": 4,
+          "position": [0, 0, 0],
+          "rotation": [112, 104, 154]
+        },
+        {
+          "at": 6,
+          "position": [0, 0, 0],
+          "rotation": [85, 142, 298]
+        }
+      ],
+      "parent": "lantern"
+    },
+    {
+      "id": "orbit-2-shell",
+      "shape": "ring",
+      "parent": "orbit-2",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [2.79, 2.79, 1.2],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-2-band",
+      "shape": "ring",
+      "parent": "orbit-2",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0, 0.045],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [2.7342, 2.7342, 0.6],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "orbit-2-moon",
+      "shape": "ball",
+      "parent": "orbit-2",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 1.28898, 0],
+          "glow": 1
+        }
+      ],
+      "size": [0.22, 0.22, 0.22],
+      "color": "#4ceafd",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-0",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -1.69, 1.18],
+          "rotation": [0, 0, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [0, -1.69, 1.18],
+          "rotation": [0, 0, -8]
+        },
+        {
+          "at": 3,
+          "position": [0, -1.72, 1.25],
+          "rotation": [70, 0, 4]
+        },
+        {
+          "at": 6,
+          "position": [0, -1.72, 1.36],
+          "rotation": [78, 0, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-0-panel",
+      "shape": "box",
+      "parent": "petal-0",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-0-inlay",
+      "shape": "box",
+      "parent": "petal-0",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-1",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0.834386001800126, -1.69, 0.8343860018001261],
+          "rotation": [0, 45, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [0.834386001800126, -1.69, 0.8343860018001261],
+          "rotation": [0, 45, -8]
+        },
+        {
+          "at": 3,
+          "position": [0.8838834764831843, -1.72, 0.8838834764831844],
+          "rotation": [70, 45, 4]
+        },
+        {
+          "at": 6,
+          "position": [0.9616652224137047, -1.72, 0.9616652224137048],
+          "rotation": [78, 45, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-1-panel",
+      "shape": "box",
+      "parent": "petal-1",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-1-inlay",
+      "shape": "box",
+      "parent": "petal-1",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-2",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            1.18,
+            -1.69,
+            7.225416114969384e-17
+          ],
+          "rotation": [0, 90, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [
+            1.18,
+            -1.69,
+            7.225416114969384e-17
+          ],
+          "rotation": [0, 90, -8]
+        },
+        {
+          "at": 3,
+          "position": [
+            1.25,
+            -1.72,
+            7.654042494670958e-17
+          ],
+          "rotation": [70, 90, 4]
+        },
+        {
+          "at": 6,
+          "position": [
+            1.36,
+            -1.72,
+            8.327598234202002e-17
+          ],
+          "rotation": [78, 90, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-2-panel",
+      "shape": "box",
+      "parent": "petal-2",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-2-inlay",
+      "shape": "box",
+      "parent": "petal-2",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-3",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0.8343860018001261, -1.69, -0.834386001800126],
+          "rotation": [0, 135, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [0.8343860018001261, -1.69, -0.834386001800126],
+          "rotation": [0, 135, -8]
+        },
+        {
+          "at": 3,
+          "position": [0.8838834764831844, -1.72, -0.8838834764831843],
+          "rotation": [70, 135, 4]
+        },
+        {
+          "at": 6,
+          "position": [0.9616652224137048, -1.72, -0.9616652224137047],
+          "rotation": [78, 135, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-3-panel",
+      "shape": "box",
+      "parent": "petal-3",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-3-inlay",
+      "shape": "box",
+      "parent": "petal-3",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-4",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            1.4450832229938768e-16,
+            -1.69,
+            -1.18
+          ],
+          "rotation": [0, 180, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [
+            1.4450832229938768e-16,
+            -1.69,
+            -1.18
+          ],
+          "rotation": [0, 180, -8]
+        },
+        {
+          "at": 3,
+          "position": [
+            1.5308084989341916e-16,
+            -1.72,
+            -1.25
+          ],
+          "rotation": [70, 180, 4]
+        },
+        {
+          "at": 6,
+          "position": [
+            1.6655196468404004e-16,
+            -1.72,
+            -1.36
+          ],
+          "rotation": [78, 180, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-4-panel",
+      "shape": "box",
+      "parent": "petal-4",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-4-inlay",
+      "shape": "box",
+      "parent": "petal-4",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-5",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-0.834386001800126, -1.69, -0.8343860018001262],
+          "rotation": [0, 225, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [-0.834386001800126, -1.69, -0.8343860018001262],
+          "rotation": [0, 225, -8]
+        },
+        {
+          "at": 3,
+          "position": [-0.8838834764831843, -1.72, -0.8838834764831847],
+          "rotation": [70, 225, 4]
+        },
+        {
+          "at": 6,
+          "position": [-0.9616652224137047, -1.72, -0.9616652224137049],
+          "rotation": [78, 225, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-5-panel",
+      "shape": "box",
+      "parent": "petal-5",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-5-inlay",
+      "shape": "box",
+      "parent": "petal-5",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-6",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            -1.18,
+            -1.69,
+            -2.1676248344908148e-16
+          ],
+          "rotation": [0, 270, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [
+            -1.18,
+            -1.69,
+            -2.1676248344908148e-16
+          ],
+          "rotation": [0, 270, -8]
+        },
+        {
+          "at": 3,
+          "position": [
+            -1.25,
+            -1.72,
+            -2.296212748401287e-16
+          ],
+          "rotation": [70, 270, 4]
+        },
+        {
+          "at": 6,
+          "position": [
+            -1.36,
+            -1.72,
+            -2.4982794702606004e-16
+          ],
+          "rotation": [78, 270, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-6-panel",
+      "shape": "box",
+      "parent": "petal-6",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-6-inlay",
+      "shape": "box",
+      "parent": "petal-6",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-7",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-0.8343860018001262, -1.69, 0.8343860018001258],
+          "rotation": [0, 315, -8]
+        },
+        {
+          "at": 1.56,
+          "position": [-0.8343860018001262, -1.69, 0.8343860018001258],
+          "rotation": [0, 315, -8]
+        },
+        {
+          "at": 3,
+          "position": [-0.8838834764831847, -1.72, 0.8838834764831842],
+          "rotation": [70, 315, 4]
+        },
+        {
+          "at": 6,
+          "position": [-0.9616652224137049, -1.72, 0.9616652224137044],
+          "rotation": [78, 315, 6]
+        }
+      ]
+    },
+    {
+      "id": "petal-7-panel",
+      "shape": "box",
+      "parent": "petal-7",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.43, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.41, 0.92, 0.12],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "petal-7-inlay",
+      "shape": "box",
+      "parent": "petal-7",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.47, 0.074],
+          "glow": 1.5
+        }
+      ],
+      "size": [0.03, 0.77, 0.03],
+      "color": "#ff8837",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-0",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -1.69, 1.13],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-1",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0.7990306627407986, -1.69, 0.7990306627407987],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-2",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            1.13,
+            -1.69,
+            6.919254415182545e-17
+          ],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-3",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0.7990306627407987, -1.69, -0.7990306627407986],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-4",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            1.383850883036509e-16,
+            -1.69,
+            -1.13
+          ],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-5",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-0.7990306627407986, -1.69, -0.7990306627407988],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-6",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            -1.13,
+            -1.69,
+            -2.0757763245547634e-16
+          ],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "support-7",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-0.7990306627407988, -1.69, 0.7990306627407985],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.24, 0.32, 0.24],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "base-0",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -1.85, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [2.85, 0.16, 2.85],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "base-1",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -2.02, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [3.3200000000000003, 0.16, 3.3200000000000003],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "base-2",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -2.19, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [3.79, 0.16, 3.79],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "base-3",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -2.3600000000000003, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [4.26, 0.16, 4.26],
+      "color": "#af6233",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "floor",
+      "shape": "box",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, -2.55, 0],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [120, 0.03, 120],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.52
+    },
+    {
+      "id": "pillar-0",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0, 0.2, 13],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-1",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [5.640488608528256, 0.2, 11.71259528273145],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-2",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [10.163809272084388, 0.2, 8.105367424163537],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-3",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [12.674062858363706, 0.2, 2.8927721414320877],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-4",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [12.674062858363706, 0.2, -2.8927721414320864],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-5",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [10.16380927208439, 0.2, -8.105367424163536],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-6",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [5.640488608528257, 0.2, -11.712595282731447],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-7",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [
+            1.592040838891559e-15,
+            0.2,
+            -13
+          ],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-8",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-5.640488608528254, 0.2, -11.71259528273145],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-9",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-10.163809272084386, 0.2, -8.105367424163537],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-10",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-12.674062858363706, 0.2, -2.8927721414320895],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-11",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-12.67406285836371, 0.2, 2.8927721414320735],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-12",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-10.16380927208439, 0.2, 8.105367424163534],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    },
+    {
+      "id": "pillar-13",
+      "shape": "tube",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-5.640488608528248, 0.2, 11.712595282731451],
+          "rotation": [0, 0, 0]
+        }
+      ],
+      "size": [0.62, 22, 0.62],
+      "color": "#081321",
+      "metal": 0.75,
+      "roughness": 0.25
+    }
+  ],
+  "shots": [
+    {
+      "end": 2,
+      "goal": "Rise past the cradle and find the dark eye.",
+      "lens": 40,
+      "subject": "lantern",
+      "camera": [
+        {
+          "at": 0,
+          "position": [4.6, 1.6, 4.9],
+          "roll": -8
+        },
+        {
+          "at": 2,
+          "position": [1, 0.55, 5.3]
+        }
+      ]
+    },
+    {
+      "end": 3.5,
+      "goal": "The two chimes wake the blue iris.",
+      "lens": 68,
+      "subject": "lantern",
+      "camera": [
+        {
+          "at": 2,
+          "position": [-0.5, 0.3, 3.9],
+          "target": [0, 0, 0.6]
+        },
+        {
+          "at": 3.5,
+          "position": [1, 0.1, 4.3],
+          "target": [0, 0, 0.55]
+        }
+      ]
+    },
+    {
+      "end": 6,
+      "goal": "The petals open and the clock rises into the spray.",
+      "lens": 32,
+      "subject": "lantern",
+      "camera": [
+        {
+          "at": 3.5,
+          "position": [2, 0.4, 5.1],
+          "target": [0, -0.3, 0],
+          "roll": -6
+        },
+        {
+          "at": 4.75,
+          "position": [5, 1, 3.8],
+          "target": [0, -0.46, 0]
+        },
+        {
+          "at": 6,
+          "position": [7.4, 2.6, -0.5],
+          "target": [0, -0.7, 0]
+        }
+      ]
+    }
+  ],
+  "particles": [
+    {
+      "at": 0,
+      "position": [0, -2, 0],
+      "velocity": [0, 2, 0],
+      "gravity": [0, -0.2, 0],
+      "spread": 3,
+      "color": "#ffbf72",
+      "drag": 0.46,
+      "life": 6,
+      "count": 320
+    },
+    {
+      "at": 2.62,
+      "position": [0, -1, 0],
+      "velocity": [0, 4, 0],
+      "gravity": [0, -3, 0],
+      "spread": 5,
+      "color": "#75f9ff",
+      "drag": 0.52,
+      "life": 3.4,
+      "count": 770
+    }
+  ],
+  "sounds": [
+    {
+      "type": "wind",
+      "at": 0,
+      "length": 6,
+      "hz": 110,
+      "gain": 0.14
+    },
+    {
+      "type": "strings",
+      "at": 0,
+      "length": 6,
+      "hz": 98,
+      "gain": 0.18
+    },
+    {
+      "type": "strings",
+      "at": 1,
+      "length": 5,
+      "hz": 146.83,
+      "gain": 0.13
+    },
+    {
+      "type": "bell",
+      "at": 2.12,
+      "length": 0.9,
+      "hz": 659,
+      "gain": 0.27,
+      "pan": -0.38
+    },
+    {
+      "type": "bell",
+      "at": 2.65,
+      "length": 1.6,
+      "hz": 988,
+      "gain": 0.22,
+      "pan": 0.43
+    },
+    {
+      "type": "impact",
+      "at": 2.67,
+      "length": 1.8,
+      "hz": 87,
+      "gain": 0.36,
+      "pan": 0,
+      "toHz": 32
+    },
+    {
+      "type": "engine",
+      "at": 2.55,
+      "length": 2.7,
+      "hz": 44,
+      "gain": 0.16,
+      "pan": 0,
+      "toHz": 119
+    },
+    {
+      "type": "strings",
+      "at": 3,
+      "length": 3,
+      "hz": 246.94,
+      "gain": 0.12
+    }
+  ]
+}

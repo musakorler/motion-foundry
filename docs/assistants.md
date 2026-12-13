@@ -1,6 +1,6 @@
 # Connect an assistant
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v0.7.0)
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v0.8.0)
 
 ## One command in your local coding assistant
 
@@ -9,13 +9,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
@@ -50,6 +50,12 @@ The two clients can share the same `projects/` and `exports/` under one operatin
 To disconnect a confirmed installation, run `codex mcp remove motion-foundry` or `claude mcp remove --scope user motion-foundry`. Remove just the personal skill directory printed by setup. Defaults are `~/.agents/skills/motion-foundry` for Codex and `~/.claude/skills/motion-foundry` for Claude Code (respects `CLAUDE_CONFIG_DIR`). Keep the application and saved work if another client still needs them.
 
 Official client references include [Codex MCP](https://developers.openai.com/codex/mcp/), [Codex skills](https://developers.openai.com/codex/skills/), [Claude Code MCP](https://code.claude.com/docs/en/mcp) and [Claude Code skills](https://code.claude.com/docs/en/skills).
+
+## Upgrade from 0.7.0
+
+Finish active renders and back up your work. Append `--upgrade` to the new GitHub installation command for your client. Use the same Node executable and installation path. The installer verifies the previous release and generated skill, prepares the new version in a separate directory and keeps a sibling backup of the previous code. Local projects and exports stay in place. Edited files or unknown releases require manual reconciliation. Repeat for each assistant you use and open a fresh session. If host registration fails after the swap, inspect the reported backup and MCP registration before retrying.
+
+[Original 3D animation and shot repair](cinematic.md) · [Archived projects and GLB models](production-archive.md)
 
 ## Project-only alternatives
 

@@ -15,6 +15,14 @@ export function board(host,p,t,world=null){
  if(p.context){
   const common=node('details');common.append(node('summary',t('Ortak sahne talimatları','Shared direction')),node('p',p.context));root.append(common);
  }
+ if(p.productionNotes){
+  const notes=node('details');
+  notes.append(node('summary',t('Yapım ve teslim notları','Production and delivery notes')),
+   node('p',t('Bu notlar yerel planda saklanır. Üretimden önce her klibin istemini kontrol et.',
+              'These notes stay in your local plan. Review each shot prompt before generation.')),
+   node('p',p.productionNotes,'mf-description'));
+  root.append(notes);
+ }
  const rail=node('div','','mf-rail'),list=node('div','','mf-shots');
  rail.setAttribute('aria-label',t('Saniye cinsinden zaman çizelgesi','Timeline in seconds'));
  root.append(rail,list);host.append(root);

@@ -1,6 +1,6 @@
 # Motion Foundry ile ilk video
 
-[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip)
+[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry-v0.8.0.zip)
 
 ## Sohbetten üretin
 
@@ -8,7 +8,7 @@
 
 ## Kurmadan deneyin
 
-Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
+Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
 
 1. İndirdiğiniz dosyayı bilgisayarda güncel Chrome veya Safari ile açın. ZIP’i çıkardıysanız aynı araç `START.html` dosyasındadır.
 2. Kepler sahnesini seçin veya kullanma izniniz olan bir PNG, JPEG ya da WebP görseli açın. Başlığı ve hareketi değiştirin. Kadrajı ve 3–15 saniye arasında bir süreyi seçip önizlemeyi oynatın.
@@ -21,7 +21,7 @@ Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya
 
 ## 1. Studio’yu yerel olarak çalıştırın
 
-[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.7.0/Motion-Foundry-v0.7.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
+[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.8.0/Motion-Foundry-v0.8.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
 
 | Sistem | `SETUP.html` dosyasının bulunduğu klasörde terminal açın |
 | --- | --- |

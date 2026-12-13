@@ -1,7 +1,12 @@
+import {compareBrief} from './conform.js';
+import {repairShots} from './shot-repair.js';
 import {cinemaGuide,planBrief} from './director.js';
 import {assembleClips,chatHistory,renderBrief} from './chat.js';
 import {compareStories,listStories,library,readStory,saveStory,renderStory,importStory,episodeSchema} from './stories.js';
 import {z} from 'zod';
+import {importProduction,listProductions,inspectProduction,verifyProduction,restoreProduction} from './production-archive.js';
+import {sampleFilm,cinemaSchema,openCinema,renderCinema} from './cinematic.js';
+import {reviewShots} from './shot-review.js';
 import {readPlan,renderCad} from './cad.js';
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
@@ -39,6 +44,28 @@ try{
   case 'doctor':{const report=await diagnose();out(report);if(!report.ok)process.exitCode=1;break}
   case 'shots':out(shots(arg));break;
   case 'shot':out(shot(arg));break;
+  case 'production-import':{
+   if(!arg||!rest[0]||rest.length>2)throw Error('Use production-import directory "Title" [movie.mp4]');
+   out(await importProduction(ws,{source:arg,title:rest[0],movie:rest[1]}));break;
+  }
+  case 'productions':out(listProductions(ws));break;
+  case 'production-show':out(inspectProduction(ws,arg));break;
+  case 'production-verify':out(await verifyProduction(ws,arg));break;
+  case 'production-restore':out(await restoreProduction(ws,arg,rest[0]));break;
+  case 'cinema-example':out(sampleFilm());break;
+  case 'cinema-schema':out(z.toJSONSchema(cinemaSchema));break;
+  case 'cinema-check':{
+   const report=compareBrief(ws,read(arg),rest[0]?read(rest[0]):undefined);
+   out(report);if(report.settingsMatch===false)process.exitCode=2;break;
+  }
+  case 'cinema-open':out(openCinema(ws,arg));break;
+  case 'cinema-shot':out(await renderCinema(ws,read(arg),progress,Number(rest[0])));break;
+  case 'cinema-render':out(await renderCinema(ws,read(arg),progress));break;
+  case 'repair':out(await repairShots(ws,read(arg),progress));break;
+  case 'shot-review':{
+   if(!arg||!rest.length)throw Error('Use shot-review movie.mp4 4 8 12 ... end-in-seconds');
+   out(await reviewShots(arg,rest.map(Number),tools()));break;
+  }
   case 'profiles':out(ws.profiles());break;
   case 'show':out(project(arg));break;
   case 'schema':out(schema());break;
@@ -98,7 +125,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
-   console.log('npm run mf -- studio | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}
