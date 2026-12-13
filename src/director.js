@@ -1,5 +1,6 @@
 // Local, bilingual and deterministic. Only the fields reported in the plan
 // are interpreted. This is an editor for locked sources, not an image model.
+import {planShots} from './storyboard.js';
 import {clean,interpret} from './intent.js';
 import {z} from 'zod';
 import {join} from 'node:path';
@@ -12,9 +13,10 @@ import {createWorld,demoWorld,getWorld} from './worlds.js';
 import {sample} from './demos.js';
 export const guide=read(join(root,'examples/cinema.json'));
 export const briefSchema=z.strictObject({
- mode:z.enum(['story','film','ai']),prompt:z.string().trim().min(1).max(1600),
+ mode:z.enum(['story','film','ai']),prompt:z.string().trim().min(1).max(32000),
  language:z.enum(['tr','en']),world:z.union([digest,z.enum(['winter','kepler','none'])]),
  base:storyRef.optional(),aspect:z.enum(['auto','16:9','9:16','1:1','4:5','2.39:1']).default('auto'),
+ resolution:z.enum(['720p','1080p','2160p']).optional(),fps:z.union([z.literal(24),z.literal(25),z.literal(30),z.literal(60)]).optional(),
  duration:z.int().min(3).max(600).optional(),format:z.enum(['mp4','webm','mov']).optional()
 });
 const key=(time,x,y,scale=1,opacity=1,rotation=0)=>({time,x,y,rotation,opacity,scale});
@@ -150,10 +152,9 @@ export function planBrief(ws,input){
   return result;
  }
  if(b.mode==='ai'){
-  const aspect=p.aspect??'16:9';
-  if(!['16:9','9:16'].includes(aspect))throw Error('16:9 / 9:16');
-  const treatment=p.look==='documentary'?'Documentary cinematography. Natural light, grounded camera movement, realistic materials, continuous motion, restrained color. Do not fabricate captions, evidence or endorsements.':'Preserve coherent lighting, spatial continuity, physical motion and legible composition.';
-  result.settings={aspect,duration:p.duration??8,prompt:b.prompt+'\n'+treatment+(w?'\nPreserve the subjects, silhouettes, clothing, colors, props, environment and architecture of the attached reference frames across all shots.':'')};
+  result.settings=planShots(b,p);
+  result.suggestions=result.settings.scenes.map(s=>s.start+'–'+s.end+'s · '+s.camera+' '+s.vfx);
+  result.cards=[];
   result.format='mp4';return result;
  }
  if(!w)throw Error('Select a world first.');

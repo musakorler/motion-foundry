@@ -1,7 +1,7 @@
 {
   "name": "motion-foundry-studio",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Local motion studio for people and their creative agents",
   "type": "module",
   "engines": {
@@ -18,6 +18,7 @@
     "smoke": "node tests/smoke.js",
     "build:portable": "node scripts/build-portable.mjs",
     "smoke:portable": "node tests/portable-smoke.js && node tests/record-smoke.js",
+    "smoke:production": "node tests/production-smoke.js && node tests/assembly-smoke.js",
     "smoke:home": "node tests/home-smoke.js",
     "smoke:film": "node tests/film-smoke.js",
     "smoke:stories": "node tests/story-smoke.js && node tests/footage-smoke.js",

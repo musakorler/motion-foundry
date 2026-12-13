@@ -1,6 +1,6 @@
 # Motion Foundry kullanım koşulları
 
-**Herkese açık önizleme 0.5.0 · 13 Aralık 2026**
+**Herkese açık önizleme 0.6.0 · 13 Aralık 2026**
 
 Bu sayfa önizlemenin kullanım kapsamını açıklar. Motion Foundry için ücretli hizmet sözleşmesi ve ticari lisans koşulları henüz belirlenmedi. Depodaki [kullanım açıklamasını](../../README.md) ve [bileşen bildirimlerini](../notices.md) birlikte okuyun.
 
@@ -17,7 +17,8 @@ Tek dosyalık Start düzenleyicisi de yerel önizleme kapsamındadır. Video bi�
 
 - Tarayıcı diktesi mikrofon sesini bir konuşma tanıma hizmetine iletebilir. Yerel çalışma için metni klavyeyle girin. [Veri akışlarını ve saklanan dosyaları](privacy.tr.md) inceleyin.
 - Gemini Omni ayrı, isteğe bağlı bir Google hizmetidir. [Google koşullarına](https://aistudio.google.com/docs/terms) göre API, desteklenen bölgelerde profesyonel veya ticari amaçla çalışan 18 yaş ve üzeri geliştiricilere yöneliktir. Reşit olmayanlara yönelik veya 18 yaşından küçüklerin erişmesi muhtemel uygulamalarla ilgili kısıtları inceleyin. [Kullanım bedelini](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) ve hesabınızın yetkisini önceden kontrol edin.
-- Ücretli üretimden önce Google'a gidecek son metni ve işaretli referans karelerini inceleyin. Her gönderim için aktarım yetkisini ve ücretli işlemi ayrı ayrı değerlendirin. Zaman aşımı sonrası yeniden gönderim yeni bir ücret doğurabilir.
+- Wan 2.6, fal üzerinden isteğe bağlı kullanılabilir. [fal koşullarındaki](https://fal.ai/legal/terms-of-service) 18 yaş veya bulunduğunuz yerde geçerli reşit olma yaşı şartını, son kullanıcılara ilişkin yükümlülükleri, [model bilgilerini ve ücretleri](https://fal.ai/models/wan/v2.6/text-to-video) kontrol edin.
+- [Erişim testi](../providers.md) seçilen sağlayıcıya model için bilgi sorgusu gönderir. Ücretli üretim öncesi sağlayıcıyı, her klibin son metnini, varsa Google’a gidecek referans karelerini, istek sayısını ve süreleri inceleyin. Ortak onay birden fazla ücretli isteği kapsayabilir. Wan için yukarı yuvarlanan süre kurguda kesilse de ücretlendirilebilir. Varsayılan 720p yerine 1080p kaynak seçerseniz birim ücret değişebilir. Her birinin aktarım yetkisini ve bedelini ayrı değerlendirin. Zaman aşımı sonrası yeniden gönderim yeni bir ücret doğurabilir.
 - Yerel bölüm aynı evren kaynaklarını tekrar kullanır. Yeni görüntü üreten bir model, referanslarla bile karakterin yüzünü, giysiyi veya mekânı değiştirebilir. Bölümleri karşılaştırın, yapay görüntüleri açıkça belirtin ve belgeselde gerçek bir olayın kanıtı olarak sunmayın.
 
 ## Projeye başlamadan önce

@@ -16,7 +16,10 @@ import {startStudio} from '../scripts/studio-port.js';
 
 const [cmd='help',arg,...rest]=process.argv.slice(2);
 // Keep the optional Studio key out of child processes (browser, codecs, render engines).
-const providerKey=cmd==='studio'?process.env.MOTION_GEMINI_KEY:undefined;
+const providerKey=cmd==='studio'?{
+ MOTION_GEMINI_KEY:process.env.MOTION_GEMINI_KEY,MOTION_FAL_KEY:process.env.MOTION_FAL_KEY
+}:undefined;
+delete process.env.MOTION_FAL_KEY;
 delete process.env.MOTION_GEMINI_KEY;
 const ws=workspace(),out=x=>console.log(JSON.stringify(x,null,2));
 const project=name=>name?.endsWith('.json')?parse(read(name)):ws.get(name);

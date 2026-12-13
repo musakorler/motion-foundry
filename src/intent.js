@@ -1,15 +1,49 @@
 // Shared by the installed director and the standalone browser editor.
 export const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+// Mask instead of removing so the storyboard can map time codes back to source text.
+export const unquoted=text=>text.replace(/["“][^"”\r\n]+["”]|‘[^’\r\n]+’|(?:^|(?<=\s))'[^'\r\n]+'/g,m=>' '.repeat(m.length));
+const seconds=value=>value.replace(',','.').split(':').reduce((total,part)=>total*60+Number(part),0);
+const time='(?:\\d{1,3}:){0,2}\\d{1,6}(?:[.,]\\d{1,5})?';
+const unit='(?:saniye(?:lik)?|seconds?|secs?|sn|s)\\b';
+const dash='[-‐‑‒–—−]';
+const range=new RegExp('(?<![0-9:])(?<![0-9][.,])('+time+')\\s*(?:'+unit+')?\\s*(?:'+dash+'|to\\b|ile\\b)\\s*('+time+')(?:\\s*('+unit+'))?(?![\\d:.,]\\d|[\\da-zA-Z]|\\s*'+dash+'\\s*\\d)','gi');
+export function timeRanges(text){
+ const matches=[];
+ for(const m of unquoted(text).matchAll(range)){
+  // Bare numbers only count as shot labels, never as e.g. "a 24–70 mm lens".
+  if(!m[3]&&!m[1].includes(':')&&!m[2].includes(':')){
+   const line=clean(text.slice(Math.max(m.index-60,text.lastIndexOf('\n',m.index)+1),m.index));
+   if(!/^(?:\s*[-*#>\[(]*\s*(?:(?:shot|scene|sahne|plan)\s*#?\d+|\d+\.?)?\s*[,:.\[(]*)\s*$/.test(line)||
+     /^\s*(?:mm|cm|kg|fps|%|°|px)\b/i.test(text.slice(m.index+m[0].length))||Number(m[1])>600)continue;
+  }
+  matches.push({at:m.index,until:m.index+m[0].length,start:seconds(m[1]),end:seconds(m[2])});
+ }
+ return matches;
+}
+const value='('+time+')\\s*(?:'+dash+'\\s*)?('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b)';
+const total=new RegExp('(?<![0-9:.,])(?:\\b(?:total(?:\\s+(?:film|video))?\\s*(?:duration|length|runtime)?|(?:film|video)\\s+length|duration(?:\\s+of)?|runtime|toplam(?:\\s+(?:film|video))?\\s*(?:sure(?:si)?)?|sure(?:si)?)\\b\\s*[:=]?\\s*('+time+')(?:\\s*('+unit+'|minutes?\\b|min\\b|dakika(?:lik)?\\b|dk\\b))?|'+value+'\\s+(?:in total|total|toplam|film\\b|video\\b|movie\\b|short\\b|sequence\\b|clip\\b|belgesel\\b))','g');
+const toDuration=m=>seconds(m[1]??m[3])*(/^(?:min|dakika|dk)/.test(m[2]??m[4])?60:1);
 export function interpret(b){
- const raw=b.prompt.toLowerCase();
- const s=clean(raw.replace(/["“][^"”]+["”]/g,''));
+ const ranges=timeRanges(b.prompt);
+ const masked=unquoted(b.prompt);
+ let i=0;
+ const s=clean(ranges.map(r=>{
+  const head=masked.slice(i,r.at); i=r.until; return head;
+ }).concat(masked.slice(i)).join(' '));
  const from=/(?:\bfrom\b|\bbaslangic(?:ta)?\b)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:seconds?|secs?|saniye|sn\b|s\b)?|(\d+(?:[.,]\d+)?)\.?\s*(?:saniyeden|sn['’]?den|saniyede\b)/;
  const offset=s.match(from);
- const num=s.replace(from,' ').match(/(?:^|[^0-9.,])(\d{1,4})\s*(?:saniye(?!den)|sn\b|s\b|sec)/);
- const duration=b.duration??(num?Number(num[1]):undefined);
- const cap={story:120,film:600,ai:15}[b.mode];
- if(duration!=null&&(duration<3||duration>cap))throw Error(b.language==='tr'?'Bu akış 3–'+cap+' saniyeyi destekler.':'This workflow supports 3–'+cap+' s.');
- const aspect=b.aspect!=='auto'?b.aspect:/9:16|portrait|dikey|reel|shorts/.test(s)?'9:16':/1:1|\bkare\b|square/.test(s)?'1:1':/4:5/.test(s)?'4:5':/2[.,]39/.test(s)?'2.39:1':/16:9|yatay|landscape/.test(s)?'16:9':null;
+ const controls=s.replace(from,' ');
+ const totals=[...controls.matchAll(total)].map(toDuration);
+ const header=ranges.length?clean(masked.slice(0,ranges[0].at)).replace(from,' '):controls;
+ const generic=header.match(new RegExp('(?<![0-9:])(?<![0-9][.,])'+value));
+ if(b.mode==='ai'&&b.duration==null&&new RegExp('(?:^|[\\s:=])[-−]'+value).test(header))
+  throw Error(b.language==='tr'?'Süre pozitif olmalı.':'Duration must be positive.');
+ const timeline=ranges.length?Math.max(...ranges.map(r=>r.end)):undefined;
+ const declared=totals[0]??(generic?toDuration(generic):undefined);
+ const duration=b.duration??declared??timeline;
+ const cap={story:120,film:600,ai:120}[b.mode];
+ if(duration!=null&&(!Number.isFinite(duration)||duration<3||duration>cap))throw Error(b.language==='tr'?'Bu akış 3–'+cap+' saniyeyi destekler.':'This workflow supports 3–'+cap+' s.');
+ const aspect=b.aspect&&b.aspect!=='auto'?b.aspect:/\b9:16\b|portrait|dikey|reel|shorts/.test(s)?'9:16':/\b1:1\b|\bkare\b(?!\s*(?:\/|saniye))|square/.test(s)?'1:1':/\b4:5\b/.test(s)?'4:5':/2[.,]39/.test(s)?'2.39:1':/\b16:9\b|yatay|landscape/.test(s)?'16:9':null;
  const title=b.prompt.match(/["“]([^"”\r\n]{1,80})["”]/)?.[1]?.trim()||'';
  const format=b.format??(/webm|vp9/.test(s)?'webm':/prores|\bmov\b/.test(s)?'mov':'mp4');
  const look=/monochrome|noir|siyah beyaz/.test(s)?'noir':/warm|sicak|golden hour/.test(s)?'warm':
@@ -33,6 +67,6 @@ export function interpret(b){
  if(/perde arkasi|behind the scenes/.test(s))cards.push('process');
  if(/yogun kurgu|fast cuts/.test(s))cards.push('density');
  if(b.mode!=='film'&&b.world!=='none')cards.push('continuity');
- return {aspect,duration,title,format,look,direction,zoom,pace,muted,sound,speed,start,fade,normalized,
+ return {aspect,duration,ranges,declared,totals,title,format,look,direction,zoom,pace,muted,sound,speed,start,fade,normalized,
   fit:/contain|sigdir|letterbox|kirma yok|no crop/.test(s)?'contain':'cover',cards:[...new Set(cards)],s};
 }

@@ -1,3 +1,5 @@
+import {planShots} from '../src/storyboard.js';
+import {board,sampleBrief} from '../studio/board.js';
 import {createStory} from '../engines/story.js';
 import {interpret} from '../src/intent.js';
 import {episode,initial,loadPhoto,resume,sizes} from './scene.js';
@@ -7,6 +9,9 @@ const $=id=>document.getElementById(id);
 let tr=true,playing=0,frame=1,current,scene,original,world=initial,preset='1',recording=null,media=null,unsaved=false;
 const t=(turkish,english)=>tr?turkish:english;
 const labels={
+ planner:['Çok sahneli film planla','Plan a multi-shot film'],capacity:['3–120 sn · 32.000 karakter','3–120 s · 32,000 characters'],
+ planHelp:['Bu dosyada çekim planını ücretsiz hazırla ve JSON olarak indir. Video kaydı ana ekranda 3–15 saniyedir. Montaj ve isteğe bağlı ücretli üretim için tam Studio’da Yapay zekâ → Kaydedilmiş planı aç seçeneğini kullan.','Plan locally and save a JSON shot list. The main screen records 3–15 s. For assembly or optional paid generation, use Generate with AI → Open saved plan in the full Studio.'],
+ brief:['Fikrini veya zaman kodlu senaryonu yaz','Enter an idea or a timed script'],back:['Kapat','Close'],sample:['Örnek senaryo','Sample script'],plan:['Planı göster →','Preview plan →'],
  open:['Proje aç','Open project'],save:['Projeyi kaydet','Save project'],studio:['Tam stüdyo ↗','Full studio ↗'],
  offline:['Çevrimdışı çalışır','Works offline'],heading:['İlk sahneni oluştur','Create your first scene'],
  add:['Görsel ekle','Add image'],guide:['Hızlı komut','Quick direction'],apply:['Uygula','Apply'],
@@ -41,7 +46,7 @@ function setLabels(){
  $('scrub').setAttribute('aria-label',t('Zaman çizelgesi','Timeline'));
  $('close').setAttribute('aria-label',t('Kapat','Close'));
  $('preview').setAttribute('aria-label',t('Sahne önizlemesi','Scene preview'));
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v0.5.0/docs/'+t('first.tr.md','first.md');
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v0.6.0/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }
@@ -180,6 +185,20 @@ async function init(){
  $('lang').onclick=()=>{
   const isDefault=$('title').value===titleOf(preset);
   tr=!tr;setLabels();if(isDefault){$('title').value=titleOf(preset);changed(false)}
+ };
+ $('boardOpen').onclick=()=>{
+  stop();$('planner').showModal();$('longPrompt').focus();
+ };
+ $('boardClose').onclick=()=>$('planner').close();
+ const clearBoard=()=>{$('planOutput').replaceChildren();$('planError').hidden=true};
+ $('longPrompt').oninput=clearBoard;
+ $('boardSample').onclick=()=>{clearBoard();$('longPrompt').value=sampleBrief(t)};
+ $('boardPreview').onclick=()=>{
+  clearBoard();
+  try{
+   const p=planShots({prompt:$('longPrompt').value,language:tr?'tr':'en'});
+   board($('planOutput'),p,t);$('planOutput').scrollIntoView({block:'start'});
+  }catch(e){$('planError').textContent=e.message;$('planError').hidden=false}
  };
  $('help').onclick=()=>$('about').showModal();$('close').onclick=()=>$('about').close();
  $('play').onclick=play;$('scrub').oninput=()=>{stop();display(+$('scrub').value)};

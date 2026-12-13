@@ -11,10 +11,11 @@ Motion Foundry is a public preview under a [local-use license](../LICENSE.md). T
 - [ZWCAD](https://www.zwsoft.com/product/zwcad) is a separate product of ZWSOFT. This project includes its own experimental LISP exporter. No CAD software, third-party SDK, endorsement or certified compatibility is included.
 - [Git](https://git-scm.com/downloads) is used for version control. A ZIP checkout can run without Git. Coding clients and their account subscriptions are separate.
 
-## Optional services in 0.5.0
+## Optional services in 0.6.0
 
 - [Browser speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) may process microphone audio on a remote server. Use keyboard input to avoid this step.
-- [Google Gemini Omni](https://aistudio.google.com/docs/omni) is an optional paid API requiring a separately configured key and approval for each submission. Review the [terms](https://aistudio.google.com/docs/terms), [pricing](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) and [data flow](legal/overview.md) before sending prompts or images.
+- [Google Gemini Omni](https://aistudio.google.com/docs/omni) is an optional paid API requiring a separately configured key and explicit batch approval. Review the [terms](https://aistudio.google.com/docs/terms), [pricing](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) and [data flow](legal/overview.md) before sending prompts or images.
+- [Wan 2.6 through fal](https://fal.ai/models/wan/v2.6/text-to-video/api) is an optional paid text-to-video service. Review [terms](https://fal.ai/legal/terms-of-service), [pricing](https://fal.ai/models/wan/v2.6/text-to-video) and [provider settings](providers.md) before authorizing a batch.
 - Türkçe açıklamalar için [kullanım koşullarına](legal/terms.tr.md) ve [dikte, video düzenleme ve ücretli üretimde veri akışına](legal/privacy.tr.md) bakın.
 
 ## Yellowstone footage · Yellowstone görüntüleri

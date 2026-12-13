@@ -31,6 +31,19 @@ try{
  await page.waitForFunction(()=>document.getElementById('technical').textContent.includes('1280'));
  if(process.env.SNAPSHOT)await page.screenshot({path:process.env.SNAPSHOT,fullPage:true});
  assert.equal(await page.$eval('#title',e=>e.value),'İlk sinyal');
+ await page.click('#boardOpen');await page.click('#boardSample');await page.click('#boardPreview');
+ assert.equal(await page.$$eval('.mf-shot',a=>a.length),6);
+ assert.match(await page.$eval('.mf-summary',e=>e.textContent),/30 s.*3840 × 2160.*24 fps.*720 kare/);
+ await page.click('.mf-summary button');
+ let plan;
+ for(let i=0;i<60;i++){
+  const name=readdirSync(base).find(x=>x.endsWith('.storyboard.json'));
+  if(name){plan=JSON.parse(readFileSync(join(base,name)));break}
+  await pause(100);
+ }
+ assert.equal(plan.scenes.length,6);assert.equal(plan.scenes[4].start,20);
+ assert.equal(plan.source,await page.$eval('#longPrompt',e=>e.value));
+ await page.click('#boardClose');
  for(const width of [320,375,760,1024,1360]){
   await page.setViewport({width,height:885});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow at '+width);

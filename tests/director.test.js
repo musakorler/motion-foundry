@@ -92,9 +92,9 @@ test('Winter uses three bundled shots on a contiguous timeline and keeps the sou
 
 test('Reject empty or oversized briefs, unsupported choices, unsafe references and mode limits locally',t=>{
  const ws=local(t);
- for(const changes of [{prompt:'  '},{prompt:'x'.repeat(1601)},{world:'none'},{world:'../outside'},
+ for(const changes of [{prompt:'  '},{prompt:'x'.repeat(32001)},{world:'none'},{world:'../outside'},
   {base:{id:'../other',revision:'a'.repeat(64)}},{filename:'other.mp4'},{format:'exe'},
-  {prompt:'121 seconds'},{mode:'film',duration:601},{mode:'ai',duration:16},{mode:'ai',aspect:'4:5'}]){
+  {prompt:'121 seconds'},{mode:'film',duration:601},{mode:'ai',duration:121},{mode:'ai',aspect:'4:5'}]){
   assert.throws(()=>planBrief(ws,{...story,prompt:'Look up',...changes}));
  }
  assert.deepEqual(ws.history(),[]);

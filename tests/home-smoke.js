@@ -61,7 +61,8 @@ try{
  await p.click('#plan');
  await p.waitForSelector('.thumbs img');
  assert.equal(await p.$$eval('.thumbs img',x=>x.length),3);
- assert.equal(await p.$('#panel button.hot'),null);
+ assert.equal(await p.$eval('#produce',e=>e.disabled),true);
+ assert.equal(await p.$$eval('.mf-shot',x=>x.length),6);
  await p.click('#close');
  await p.click('#lang');
  await p.click('#next');

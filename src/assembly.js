@@ -1,0 +1,152 @@
+import {randomUUID} from 'node:crypto';
+import {copyFile} from 'node:fs/promises';
+import {appendFileSync,constants,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {z} from 'zod';
+import {filmLayout} from './film.js';
+import {checksum} from './quality.js';
+import {run,tools} from './runtime.js';
+
+const MiB=1024**2;
+const schema=z.strictObject({
+ clips:z.array(z.strictObject({
+  id:z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/),
+  duration:z.int().min(3).max(15)
+ })).min(1).max(40),
+ aspect:z.enum(['16:9','9:16']),
+ fps:z.union([24,25,30,60].map(v=>z.literal(v))),
+ resolution:z.enum(['720p','1080p','2160p'])
+});
+const mp4=['-protocol_whitelist','file','-f','mov','-enable_drefs','0','-use_absolute_path','0'];
+const encoding=['-nostdin','-v','error','-xerror','-filter_threads','2'];
+const options={windowsHide:true,timeout:600000,maxBuffer:MiB};
+
+async function probe(ffprobe,file,count=false){
+ const {stdout,stderr}=await run(ffprobe,['-v','error',...mp4,...(count?['-count_frames']:[]),
+  '-show_entries','stream=codec_type,codec_name,pix_fmt,duration,width,height,color_transfer,color_primaries,avg_frame_rate,nb_read_frames,sample_rate,channels,start_time:format=duration,size',
+  '-of','json','-i',file],options);
+ if(stderr.trim())throw Error();
+ const {streams,format}=JSON.parse(stdout);
+ const videos=streams.filter(s=>s.codec_type==='video'),audio=streams.find(s=>s.codec_type==='audio');
+ if(videos.length!==1)throw Error();
+ const v=videos[0],[n,d]=v.avg_frame_rate.split('/').map(Number);
+ const duration=Number(v.duration||format.duration),fps=n/d;
+ if(['arib-std-b67','smpte2084'].includes(v.color_transfer)||['bt2020','smpte432','smpte431'].includes(v.color_primaries))throw Error();
+ if(!['h264','hevc','av1','vp9'].includes(v.codec_name)||!(v.width>0&&v.height>0&&Math.max(v.width,v.height)<=4096)
+  ||!(fps>=1&&fps<=120&&duration>0&&duration<=121))throw Error();
+ return {v,audio,duration,fps,format};
+}
+
+function source(ws,{id}){
+ const folder=join(ws.exports,id),file=join(folder,'movie.mp4'),report=join(folder,'report.json');
+ if(!lstatSync(folder).isDirectory())throw Error();
+ const info=lstatSync(file),meta=lstatSync(report);
+ if(!info.isFile()||info.size>512*MiB||!meta.isFile()||meta.size>MiB)throw Error();
+ const r=JSON.parse(readFileSync(report,'utf8'));
+ if(r.id!==id||r.passed!==true||!/^[0-9a-f]{64}$/.test(r.qa?.hash))throw Error();
+ return {file,hash:r.qa.hash,bytes:info.size,synthetic:r.synthetic===true,upscaled:r.qa.upscaled===true};
+}
+
+// Copy only one shot at a time. The decoder sees the same bytes we hashed,
+// even when the user replaces a source file during a long render.
+async function snapshot(dir,src,ffprobe){
+ const file=join(dir,'input.mp4');
+ await copyFile(src.file,file,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
+ if(lstatSync(file).size!==src.bytes||await checksum(file)!==src.hash)throw Error();
+ const {v,audio,duration}=await probe(ffprobe,file);
+ return {...src,file,width:v.width,height:v.height,hasAudio:!!audio,duration};
+}
+
+// Bound memory to a single decoder and encoder, even for a 40-shot edit.
+// PCM is joined before AAC encoding so encoder priming never accumulates at cuts.
+async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration){
+ const name='shot'+index+'.mp4',pcm=join(dir,'shot'+index+'.pcm'),samples=48000*duration;
+ const {filters}=filmLayout(src.width,src.height,{aspect,size:parseInt(resolution,10),look:'natural',fit:'contain'});
+ const vf=['setpts=PTS-STARTPTS','fps='+fps,'tpad=stop_mode=clone:stop_duration='+duration,
+  'trim=end_frame='+duration*fps,...filters,'format=yuv420p'];
+ const af=['aresample=48000:async=1:first_pts=0','apad=pad_len='+samples,'atrim=end_sample='+samples];
+ const audio=src.hasAudio?['-map','0:a:0','-af',af.join(','),'-ar','48000','-ac','2','-f','s16le',pcm]:[];
+ await run(ffmpeg,[...encoding,'-threads','2','-t',String(duration),...mp4,'-i',src.file,
+  '-map','0:v:0','-vf',vf.join(','),'-map_metadata','-1','-map_metadata:s','-1','-map_chapters','-1','-colorspace','bt709','-color_range','tv',
+  '-c:v','libx264','-crf','18','-preset','veryfast','-threads','3','-bf','0','-maxrate',rate+'M','-bufsize',rate+'M',
+  '-video_track_timescale','90000','-fs',String((duration+1)*rate*MiB/8+MiB),join(dir,name),...audio],options);
+ const data=src.hasAudio?readFileSync(pcm):Buffer.alloc(samples*4);
+ if(data.length!==samples*4)throw Error();
+ appendFileSync(join(dir,'mix.pcm'),data);
+ if(src.hasAudio)rmSync(pcm);
+ return 'file '+name+'\nduration '+duration+'\n';
+}
+
+async function verify(ffprobe,file,target,duration,clips){
+ const {v,audio,fps,duration:seconds,format}=await probe(ffprobe,file,true);
+ const frames=Number(v.nb_read_frames),bytes=Number(format.size);
+ if(v.codec_name!=='h264'||v.pix_fmt!=='yuv420p'||v.width!==target.width||v.height!==target.height||
+  fps!==target.fps||frames!==duration*fps||seconds!==duration||Number(v.start_time)!==0||
+  audio?.codec_name!=='aac'||Number(audio.sample_rate)!==48000||audio.channels!==2||
+  !(Math.abs(Number(audio.start_time))<.03&&Math.abs(Number(audio.duration)-duration)<.03&&
+    Math.abs(Number(format.duration)-duration)<.03&&bytes===lstatSync(file).size))throw Error();
+ const upscaled=clips.some(c=>c.upscaled),warnings=[];
+ if(upscaled)warnings.push('Upscaled footage. Output dimensions do not imply native source detail.');
+ if(clips.some(c=>c.sourceDuration<c.duration-1/fps))warnings.push('Short shots hold their final frame until the next cut.');
+ if(clips.some(c=>c.sourceDuration>c.duration+1/fps))warnings.push('Longer shots are trimmed to their assigned time.');
+ if(clips.some(c=>!c.hasAudio))warnings.push('Shots without audio use silence.');
+ return {width:v.width,height:v.height,fps,duration:seconds,frames,bytes,codec:v.codec_name,
+  sound:clips.some(c=>c.hasAudio),audioCodec:audio.codec_name,upscaled,warnings,hash:await checksum(file)};
+}
+
+export async function assemble(ws,input,onStage=()=>{}){
+ const parsed=schema.safeParse(input);
+ if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 3–15 seconds each, with supported aspect, resolution and frame rate.');
+ const {clips,aspect,fps,resolution}=parsed.data;
+ const duration=clips.reduce((sum,c)=>sum+c.duration,0);
+ if(duration>120)throw Error('The edit must be 120 seconds or shorter.');
+ const {ffmpeg,ffprobe}=tools();
+ if(!ffmpeg||!ffprobe)throw Error('Install FFmpeg and FFprobe before assembling clips.');
+ const short=parseInt(resolution,10),long=short*16/9;
+ const [width,height]=aspect==='16:9'?[long,short]:[short,long];
+ const rate={'720p':12,'1080p':24,'2160p':64}[resolution];
+ const target={width,height,fps,rate,aspect,resolution};
+ let dir,reason='Check local storage and free space for the edit.';
+ try{
+  if(!lstatSync(ws.exports).isDirectory())throw Error();
+  onStage('MP4 · checking sources');
+  const unverified=i=>'Clip '+(i+1)+' is missing, changed or unverified. Choose a verified local SDR MP4 export.';
+  const sources=clips.map((clip,i)=>{reason=unverified(i);return source(ws,clip)});
+  // Reserve space for one source snapshot, intermediates, PCM and the final MP4.
+  reason='Check local storage and free space for the edit.';
+  const stat=statfsSync(ws.exports);
+  const budget=((duration+clips.length)*rate/8+clips.length+duration*.25+8)*MiB;
+  if(stat.bavail*stat.bsize<budget*2+Math.max(...sources.map(s=>s.bytes))+128*MiB)throw Error();
+  dir=mkdtempSync(join(ws.exports,'.assembly-'));
+  const edits=[];
+  let list='';
+  for(const [i,clip] of clips.entries()){
+   reason=unverified(i);
+   onStage('MP4 · clip '+(i+1)+' / '+clips.length);
+   const src=await snapshot(dir,sources[i],ffprobe);
+   edits.push({...clip,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
+    upscaled:src.upscaled||(src.width<width&&src.height<height)});
+   reason='Could not prepare clip '+(i+1)+'. Check its video and audio tracks and available disk space.';
+   list+=await normalize(ffmpeg,dir,i,src,target,clip.duration);
+   rmSync(src.file);
+  }
+  reason='Could not join the clips. Check local disk space and FFmpeg.';
+  onStage('MP4 · joining clips');
+  const output=join(dir,'result'),file=join(output,'movie.mp4');
+  mkdirSync(output);
+  writeFileSync(join(dir,'cuts.txt'),list);
+  await run(ffmpeg,[...encoding,'-protocol_whitelist','file','-f','concat','-safe','1','-i',join(dir,'cuts.txt'),
+   '-f','s16le','-ar','48000','-ac','2','-i',join(dir,'mix.pcm'),'-map','0:v:0','-map','1:a:0',
+   '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-fs',String(budget),file],options);
+  onStage('MP4 · verifying frames and sound');
+  reason='The edit did not pass frame or audio verification. Original clips are unchanged.';
+  const qa=await verify(ffprobe,file,target,duration,edits);
+  const id=new Date().toISOString().replace(/[-:.]/g,'')+'-assembly-'+randomUUID().slice(0,10);
+  const report={id,passed:true,synthetic:sources.some(c=>c.synthetic),assembly:{clips:edits,aspect,fps,resolution},qa};
+  reason='Could not save the verified edit. Check local disk space and permissions.';
+  writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});
+  renameSync(output,join(ws.exports,id));
+  return {id,url:'/exports/'+id+'/movie.mp4',qa};
+ }catch{throw Error(reason)}
+ finally{if(dir)rmSync(dir,{recursive:true,force:true,maxRetries:3})}
+}

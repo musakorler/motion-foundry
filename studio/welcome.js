@@ -1,3 +1,5 @@
+import {sampleBrief} from './board.js';
+import {production} from './production.js';
 const $=id=>document.getElementById(id);
 const make=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 const modal=$('panel'),body=$('body');
@@ -30,17 +32,19 @@ function link(label,href){
  return el;
 }
 function open(title){
+ modal.classList.remove('mf-wide');
  $('title').textContent=title;$('error').textContent='';body.replaceChildren();if(!modal.open)modal.showModal();modal.scrollTop=0;
 }
-async function api(path,data){
- const response=await fetch('/api/'+path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Motion-Token':session.token},body:JSON.stringify(data)});
+async function api(path,data,key){
+ if(key&&!/^[!-~]{1,512}$/.test(key))throw Error(t('Anahtarı kontrol et.','Check your API key.'));
+ const response=await fetch('/api/'+path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Motion-Token':session.token,...(key?{'X-Motion-Key':key}:{})},body:JSON.stringify(data)});
  const value=await response.json();
  if(!response.ok)throw Error(value.error||'Request failed');
  return value;
 }
 function example(w){
  if(mode==='film')return t('Videomu 8 saniyeye kes, dikey kadraj, belgesel tonu. Sesi dengele. Başlık “Günün ilk ışığı”.','Trim my video to 8 seconds, portrait, documentary look. Normalize audio. Title “First light”.');
- if(mode==='ai')return t('Gün doğumunda sis içindeki bir dağ gölü. Belgesel gerçekçiliği, suya yakın yavaş ileri kamera hareketi, sazların sesi. 8 saniye.','Sunrise over a misty mountain lake. Documentary realism, slow push in at water level, reeds rustling. 8 seconds.');
+ if(mode==='ai')return sampleBrief(t);
  if(w==='winter')return t('Yellowstone’da 15 saniyelik sinematik belgesel. Geniş plandan ayrıntıya geç, başlık “Kışın izinde”.','A 15 second cinematic Yellowstone documentary. Move from wide shot to detail, title “Tracks in winter”.');
  return t('Mira sağa doğru yavaşça hareket etsin. 8 saniye, yatay, müzikli. Başlık “Yeni bir sinyal”.','Move Mira slowly to the right. 8 seconds, landscape with music. Title “Another signal”.');
 }
@@ -51,12 +55,15 @@ function showSample(){
  $('desc').textContent=page?'15 s  ·  Yellowstone  /  NPS · Neal Herbert':t('6 sn  ·  Karakter animasyonu','6 s  ·  Character animation');
  $('poster').setAttribute('aria-label',t('Örneği aç','Open example')+' · '+$('sampleTitle').textContent);
 }
+function count(){$('count').textContent=$('prompt').value.length+' / 32000'}
 function sync(){
+ count();$('ai-options').hidden=$('importBox').hidden=mode!=='ai';
+ for(const id of ['resolution','fps'])$(id).options[0].text=t('Otomatik','Auto');
  for(const id of ['story','film','ai'])$(id).setAttribute('aria-pressed',String(id===mode));
  $('local').textContent=mode==='ai'?t('İSTEĞE BAĞLI BULUT ÜRETİMİ','OPTIONAL CLOUD GENERATION'):t('YEREL STÜDYO','LOCAL STUDIO');
  $('cast').hidden=mode==='film';$('fields').classList.toggle('simple',mode==='film');
  $('format').disabled=mode==='ai';if(mode==='ai')$('format').value='mp4';
- $('duration').max=mode==='ai'?15:mode==='film'?600:120;
+ $('duration').max=mode==='film'?600:120;
  $('duration').placeholder=t('Otomatik','Auto');
  const options=mode==='ai'?['16:9','9:16']:['16:9','9:16','1:1','4:5','2.39:1'];
  const ratio=$('aspect').value;
@@ -71,7 +78,7 @@ function sync(){
  if(mode==='story')for(const r of lib.stories)$('world').add(new Option('↳ '+r.title+' · '+r.revision.slice(0,5),'ref-'+r.revision));
  if([...$('world').options].some(o=>o.value===world))$('world').value=world;
  $('details').textContent=mode==='film'?t('Sonraki adımda video dosyanızı seçin. Kesme, hız, renk, başlık ve kaynak sesi ayarlanabilir.','Select your file next. Adjust the cut, speed, color, title and original audio.'):
-  mode==='ai'?t('Gemini Omni · 3–15 sn. Ücretli API anahtarı gerekir. Önce istemi ve referansları yerelde inceleyin.','Gemini Omni · 3–15 s. Requires a paid API key. Review prompt and references locally first.'):
+  mode==='ai'?t('3–120 sn · Yerel plan ücretsiz. İsteğe bağlı ücretli üretim. 4K teslim için yerelde büyütme.','3–120 s · Free local planning. Optional paid generation. Local upscale for 4K delivery.'):
   t('Yerel kurgu. Hazır kaynaklara yön, yakınlaşma, süre ve tırnak içindeki başlığı uygular. Yeni nesne çizmez.','Local editing applies direction, zoom, timing and a quoted title to existing sources. It cannot draw new subjects.');
  $('direct').href=mode==='film'?'/film':'/stories?new=world';
  $('direct').textContent=mode==='film'?t('Doğrudan video seç ↗','Choose a video ↗'):t('Kendi evrenimi oluştur ↗','Create my world ↗');
@@ -81,6 +88,7 @@ function labels(){
  $('format').options[0].text=t('Otomatik','Auto');
  document.documentElement.lang=tr?'tr':'en';
  const words={
+  importPlan:t('Kaydedilmiş planı aç','Open saved plan'),cadence:t('Teslim kare hızı','Delivery fps'),delivery:t('Teslim çözünürlüğü','Delivery resolution'),
   heading:t('Ne çekmek istiyorsun?','What do you want to make?'),knowledge:t('Sinema rehberi','Field guide'),exports:t('Çıktılar','Exports'),help:t('İlk adımlar','First steps'),lang:t('EN','TR'),
   story:t('Sahne kur','Direct a scene'),film:t('Video düzenle','Edit a video'),ai:t('Yapay zekâ','Generate with AI'),
   question:t('Fikrini yaz veya söyle','Write or dictate your idea'),speak:t('● Konuş','● Dictate'),idea:t('Örnek istemi kullan','Use example'),source:t('Evren veya bölüm','World or episode'),ratio:t('Kadraj','Aspect'),length:t('Süre (sn)','Seconds'),type:t('Çıktı','Format'),
@@ -159,7 +167,7 @@ function voice(){
  if(!Speech){box.textContent=fallback;return}
  if(!confirm(t('Tarayıcı konuşmanı bir ses tanıma sunucusuna gönderebilir. Gizli bilgi söyleme. Mikrofon kullanılsın mı?','Your browser may send audio to a speech service. Avoid private information. Use the microphone?'))){box.textContent=fallback;return}
  const rec=new Speech();rec.lang=tr?'tr-TR':'en-US';rec.continuous=false;rec.interimResults=false;
- rec.onresult=e=>{const el=$('prompt');el.value=(el.value+' '+e.results[0][0].transcript).trim().slice(0,1600);box.textContent=t('Metni kontrol et.','Review your transcript.')};
+ rec.onresult=e=>{const el=$('prompt');el.value=(el.value+' '+e.results[0][0].transcript).trim().slice(0,32000);count();box.textContent=t('Metni kontrol et.','Review your transcript.')};
  rec.onerror=()=>{box.textContent=fallback};
  rec.onend=()=>{recognizer=null;$('speak').textContent=t('● Konuş','● Dictate')};
  try{rec.start();recognizer=rec;box.textContent=t('Dinliyorum…','Listening…');$('speak').textContent=t('Durdur','Stop')}catch{box.textContent=fallback}
@@ -181,40 +189,6 @@ async function frames(hash){
  }
  return items;
 }
-async function cloud(plan){
- const {settings:p}=plan;
- body.append(make('p','Gemini Omni · 720p · '+p.aspect+' · '+p.duration+' s · MP4'));
- const script=make('textarea','','script');script.value=p.prompt;script.rows=6;script.maxLength=5000;script.setAttribute('aria-label','Prompt');
- body.append(script);
- body.append(make('p',t('Seçtiğin referansların ilk kareleri ve üstteki metin Google’a iletilir. En fazla 6 kare. Yeni görüntüde birebir kimlik veya olgusal doğruluk garantisi yoktur.','Only selected first frames and the text above go to Google. Up to six frames. Verify identity and facts in the result.')));
- const refs=await frames(plan.world);
- const thumbs=make('div','','thumbs');
- for(const [i,r] of refs.entries()){
-  const label=make('label'),img=make('img');img.src=r.image;img.alt=r.name;
-  r.input=make('input');r.input.type='checkbox';r.input.checked=i<6;
-  label.append(img,r.input,make('span',r.name));thumbs.append(label);
- }
- body.append(thumbs);
- body.append(link(t('Google API koşulları · 18+ profesyonel kullanım ↗','Google API terms · professional use, age 18+ ↗'),'https://aistudio.google.com/docs/terms'));
- body.append(link(t('Google model ve ücret bilgisi ↗','Google model and pricing ↗'),'https://ai.google.dev/gemini-api/docs/pricing'));
- if(!session.cloud){
-  body.append(make('p',t('Bu kurulumda ücretli üretim kapalı. Kendi anahtarını MOTION_GEMINI_KEY ortam değişkeniyle tanımladıktan sonra Studio’yu yeniden başlat. Bu alana anahtar yazma.','Cloud generation is disabled. Set MOTION_GEMINI_KEY in your environment before starting Studio. Never paste a key here.')),
-  link(t('Bağlantı adımları ↗','Connection instructions ↗'),docs+(tr?'first.tr.md':'first.md')));return;
- }
- const label=make('label','','check'),consent=make('input');consent.type='checkbox';
- label.append(consent,make('span',t('En az 18 yaşındayım. Google API koşullarına uygunum. İçeriği göndermeye yetkiliyim ve ücretli tek bir üretimi onaylıyorum.','I’m 18 or older and eligible under Google API terms. I have permission to send this content and approve one billable generation.')));
- const send=button(t('Ücretli video oluştur','Generate paid video'),async()=>{
-  const chosen=refs.filter(r=>r.input.checked).map(r=>r.image);
-  if(!consent.checked||chosen.length>6||(!chosen.length&&refs.length))throw Error(t('Onayı ve referans seçimini kontrol et.','Check approval and reference selection.'));
-  if(!confirm(t('Seçilen içerik Google’a gönderilecek ve hesabına ücret yansıyabilir. Devam edilsin mi?','Send selected content to Google? Your account can be charged.')))return;
-  consent.checked=false;send.textContent=t('Üretiliyor…','Generating…');
-  try{
-   const r=await api('generate',{...p,prompt:script.value,references:chosen,consent:'SEND_AND_PAY'});
-   send.replaceWith(download(r));
-  }finally{send.textContent=t('Ücretli video oluştur','Generate paid video')}
- },'hot');
- body.append(label,send);
-}
 async function launch(plan){
  if(plan.mode==='film'){
   sessionStorage.setItem('mf.filmPlan',JSON.stringify(plan.settings));location.assign('/film');return;
@@ -222,7 +196,24 @@ async function launch(plan){
  const saved=await api('story',plan.episode);
  location.assign('/stories?'+new URLSearchParams({id:saved.id,revision:saved.revision,format:plan.format}));
 }
-async function plan(){
+// Re-plan from text and allowlisted delivery fields. Never restore credentials,
+ // references, paid approval or a provider choice from an untrusted file.
+async function loadBoard(file){
+ const invalid=t('Bu planı okuyamadım. Motion Foundry’den indirdiğin storyboard.json dosyasını seç.','Choose a storyboard.json file saved by Motion Foundry.');
+ if(!file||file.size>2*1024*1024)throw Error(invalid);
+ let p;
+ try{p=JSON.parse(await file.text())}catch{throw Error(invalid)}
+ if(typeof p?.source!=='string'||!p.source.trim()||p.source.length>32000||
+   ![24,25,30,60].includes(p.fps)||!['16:9','9:16'].includes(p.aspect)||!['720p','1080p','2160p'].includes(p.resolution)||
+   !Number.isInteger(p.duration)||p.duration<3||p.duration>120||!Array.isArray(p.scenes)||!p.scenes.length||p.scenes.length>40||
+   p.scenes.some(s=>typeof s?.prompt!=='string'||s.prompt.length>32000))throw Error(invalid);
+ if($('prompt').value.trim()&&!confirm(t('Açık metin değiştirilsin mi?','Replace the current brief?')))return;
+ mode='ai';sync();
+ $('prompt').value=p.source;count();
+ for(const k of ['fps','aspect','resolution','duration'])$(k).value=String(p[k]);
+ await plan(p);
+}
+async function plan(saved){
  if(!$('duration').reportValidity())return;
  const text=$('prompt').value.trim();
  if(!text){$('prompt').focus();throw Error(t('Bir fikir yaz veya örnek istemi kullan.','Enter a brief or use the sample.'))}
@@ -232,9 +223,23 @@ async function plan(){
  }
  if($('duration').value)request.duration=+$('duration').value;
  if($('format').value!=='auto')request.format=$('format').value;
+ if(mode==='ai'){
+  if($('resolution').value!=='auto')request.resolution=$('resolution').value;
+  if($('fps').value!=='auto')request.fps=+$('fps').value;
+ }
  const result=await api('brief',request);
+ if(mode==='ai'&&saved?.scenes){
+  const p=result.settings;
+  if(saved.scenes.length!==p.scenes.length||p.scenes.some((s,i)=>s.start!==saved.scenes[i].start||s.end!==saved.scenes[i].end))
+   throw Error(t('Zaman çizelgesi değişti. Metni kontrol edip yeni plan oluştur.','Timing changed. Check the brief and create a new plan.'));
+  p.warnings.push(t('İçe aktarılan istemleri, seçili evreni ve yerel MP4 kaynaklarını kontrol et.','Review imported prompts, the selected world and any local MP4 sources.'));
+  p.scenes.forEach((s,i)=>{s.prompt=saved.scenes[i].prompt;s.imported=true});
+ }
  open(t('Üretim planı','Production plan'));
- if(mode==='ai')await cloud(result);
+ if(mode==='ai'){
+  modal.classList.add('mf-wide');
+  return production(result,{api,session,t,modal,body,make,link,frames,download,close:$('close')});
+ }
  else{
   if(mode==='story'){
    const e=result.episode,ctl=result.controls;
@@ -269,14 +274,20 @@ async function start(){
   mode=id;
   const prev=$('world').value;
   const ref=prev.startsWith('ref-')?lib.stories.find(s=>s.revision===prev.slice(4)):null;
-  if(id==='ai'&&prev==='kepler'&&!$('prompt').value.trim())$('world').selectedIndex=-1;
+  if(id==='ai'&&prev==='kepler'&&$('story').getAttribute('aria-pressed')==='true')$('world').selectedIndex=-1;
   sync();
   if(id==='ai'&&ref)$('world').value=ref.world===lib.demo?'kepler':ref.world;
  };
  $('world').onchange=()=>{$('prompt').placeholder=example($('world').value)};
- $('idea').onclick=()=>{$('prompt').value=example($('world').value);$('prompt').focus()};
+ $('importPlan').onclick=()=>$('planFile').click();
+ $('planFile').onchange=task(async()=>{
+  const input=$('planFile'),file=input.files[0];input.value='';
+  if(file)await loadBoard(file);
+ });
+ $('prompt').oninput=count;
+ $('idea').onclick=()=>{$('prompt').value=example($('world').value);count();$('prompt').focus()};
  $('voice').hidden=true;$('speak').onclick=voice;$('help').onclick=help;
- $('plan').onclick=task(plan);$('knowledge').onclick=$('all').onclick=()=>library();
+ $('plan').onclick=task(()=>plan());$('knowledge').onclick=$('all').onclick=()=>library();
  $('exports').onclick=task(exportsPanel);
  $('prev').onclick=$('next').onclick=()=>{page=1-page;showSample()};
  $('poster').onclick=task(async()=>{

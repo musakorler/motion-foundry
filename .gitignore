@@ -4,6 +4,7 @@ node_modules/
 .motion/
 *.log
 .cache/
+*.storyboard.json
 *.key
 *.pem
 exports/

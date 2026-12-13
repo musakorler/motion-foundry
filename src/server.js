@@ -1,6 +1,8 @@
 import {compareStories,library,saveStory,readStory,importStory,renderStory} from './stories.js';
 import {getWorld,createWorld} from './worlds.js';
 import {renderCad} from './cad.js';
+import {models,checkAccess,generateClip} from './providers.js';
+import {assemble} from './assembly.js';
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {createReadStream,statSync,readFileSync} from 'node:fs';
@@ -63,13 +65,15 @@ function stream(file,req,res,type){
  data.on('error',e=>res.destroy(e)).pipe(res);
 }
 export async function serve(ws,port=4318,providerKey){
+ const keys=typeof providerKey==='string'?{MOTION_GEMINI_KEY:providerKey}:providerKey||{};
+ const available=models.map(m=>({...m,configured:Boolean(keys[m.env]?.trim())}));
  const token=randomBytes(32).toString('hex'),js=await bundle();
  let busy=false,stage='';
  const allowed=new Map([['/',['welcome.html','text/html']],['/studio',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
  allowed.set('/cad',['cad.html','text/html']);
  allowed.set('/cad.js',['cad.js','text/javascript']);
  allowed.set('/cad.css',['cad.css','text/css']);
- for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css']){
+ for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css','board.js','board.css','production.js']){
   const type={html:'text/html',css:'text/css',js:'text/javascript'}[name.split('.')[1]];
   allowed.set(name.endsWith('.html')?'/'+name.slice(0,-5):'/'+name,[name,type]);
  }
@@ -82,13 +86,17 @@ export async function serve(ws,port=4318,providerKey){
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cross-Origin-Resource-Policy','same-origin');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'");
-  if(req.headers.host!==host || (req.headers.origin && req.headers.origin!=='http://'+host) ||
-    ['cross-site','same-site'].includes(req.headers['sec-fetch-site']))return json({error:'Local requests only'},403);
+  // An external app can open the static landing page in a top-level tab.
+  // A navigation never grants cross-origin access to sessions, media or APIs.
+  res.setHeader('Cross-Origin-Opener-Policy','same-origin');
+  const landing=req.method==='GET'&&req.url==='/'&&req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document';
+  if(req.headers.host!==host || (!landing&&((req.headers.origin && req.headers.origin!=='http://'+host) ||
+    ['cross-site','same-site'].includes(req.headers['sec-fetch-site']))))return json({error:'Local requests only'},403);
   try{
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
     if(path==='/kepler.jpg'||path==='/winter.jpg')return stream(join(root,'studio',path.slice(1)),req,res,'image/jpeg');
-    if(path==='/api/session')return json({token,cloud:!!providerKey?.trim()});
+    if(path==='/api/session')return json({token,cloud:available.some(m=>m.configured),models:available});
     if(path==='/api/cinema')return json(guide);
     if(path==='/api/deliveries')return json(deliveries(ws));
     if(path==='/api/library')return json({...library(ws),token});
@@ -124,14 +132,16 @@ export async function serve(ws,port=4318,providerKey){
     };
     if(path==='/api/edit-film'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress));
     if(!req.headers['content-type']?.startsWith('application/json'))return json({error:'JSON required'},415);
-    const limit=path==='/api/generate'?17*1024*1024:path==='/api/world'||path==='/api/import-story'?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
+    const limit=path==='/api/brief'?256*1024:path==='/api/generate'?17*1024*1024:path==='/api/world'||path==='/api/import-story'?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
     const parts=[];let bytes=0;
     for await(const part of req){
      bytes+=part.length;
      if(bytes>limit)return json({error:'Body too large'},413);
      parts.push(part);
     }
-    const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
+    let data;
+    try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
+    catch{return json({error:'Invalid JSON'},400)}
     if(path==='/api/brief')return json(planBrief(ws,data));
     if(path==='/api/convert'){
      if(typeof data.id!=='string'||!take.test(data.id)||!['mp4','mov','webm'].includes(data.format))throw Error('Invalid export ID or format');
@@ -139,12 +149,18 @@ export async function serve(ws,port=4318,providerKey){
      if(!item)throw Error('Unknown or expired export');
      return await locked(()=>convertFilm(ws,join(ws.exports,data.id,'movie.'+item.format),data.format,progress));
     }
-    if(path==='/api/generate'){
-     if(!providerKey?.trim()||data.consent!=='SEND_AND_PAY')return json({error:'External generation disabled or consent missing.'},403);
-     return await locked(async()=>{
-      const {generateOmni}=await import('./omni.js');
-      return generateOmni(ws,data,progress,globalThis.fetch,providerKey);
-     });
+    if(path==='/api/assemble')return await locked(()=>assemble(ws,data,progress));
+    if(path==='/api/generate'||path==='/api/check-access'){
+     const model=models.find(m=>m.id===data?.model);
+     if(!model)return json({error:'Choose a supported video model.'},400);
+     const key=(req.headers['x-motion-key']??keys[model.env]??'').trim();
+     if(!/^[!-~]{1,512}$/.test(key))return json({error:'Check your API key.'},403);
+     if(path==='/api/check-access'){
+      if(data.consent!=='CHECK_ACCESS')return json({error:'Confirm the access check first.'},403);
+      return json(await checkAccess(model.id,key));
+     }
+     if(data.consent!=='SEND_AND_PAY')return json({error:'Paid generation requires explicit approval.'},403);
+     return await locked(()=>generateClip(ws,data,progress,key));
     }
     if(path==='/api/world')return json(createWorld(ws,data));
     if(path==='/api/compare-stories')return json(compareStories(ws,data));

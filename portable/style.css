@@ -64,6 +64,9 @@ a:not(.orange):hover{text-decoration:underline}
 #summary{margin:.6em 0 1.1em}
 #making b{white-space:nowrap;font-size:.93rem}
 dialog{width:min(480px,96vw);color:white}
+#boardOpen{background:#332823;border:1px solid #8d543a;color:#ffb594}
+.monitor>.mf-top{margin:10px 0}
+#planner h2{margin:0}
 dialog::backdrop{background:#000b}
 #about p{font-size:.96rem;margin:18px 0}
 #about a{display:block;margin-top:15px;text-align:center}

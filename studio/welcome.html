@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/welcome.css">
+<link rel="stylesheet" href="/board.css">
 <script defer src="/story-engine.js"></script>
 <script type="module" src="/welcome.js"></script>
 </head>
@@ -20,8 +21,8 @@
 <div class="tabs"><button id="story"></button><button id="film"></button><button id="ai"></button></div>
 <div class="writing">
 <label for="prompt" id="question"></label>
-<textarea id="prompt" maxlength="1600" rows="4" spellcheck="true"></textarea>
-<div class="rail"><button id="idea" type="button"></button><button id="speak" type="button"></button></div>
+<textarea id="prompt" maxlength="32000" rows="4" spellcheck="true"></textarea>
+<div class="rail"><span id="count"></span><button id="idea" type="button"></button><button id="speak" type="button"></button></div>
 </div>
 <div id="voice" role="status" hidden></div>
 <div id="fields">
@@ -30,6 +31,11 @@
 <label><span id="length"></span><input type="number" id="duration" min="3" max="120" step="1"></label>
 <label><span id="type"></span><select id="format"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mov">MOV</option></select></label>
 </div>
+<div id="ai-options" hidden>
+<label><span id="delivery"></span><select id="resolution"><option value="auto">Auto</option><option>720p</option><option>1080p</option><option value="2160p">4K UHD</option></select></label>
+<label><span id="cadence"></span><select id="fps"><option value="auto">Auto</option><option>24</option><option>25</option><option>30</option><option>60</option></select></label>
+</div>
+<div id="importBox" hidden><button class="pill" id="importPlan"></button><input hidden type="file" id="planFile" accept=".json,application/json"></div>
 <p id="details"></p>
 <div class="line"><a id="direct" href="/stories"></a><button id="plan" class="hot"></button></div>
 </section>
@@ -47,7 +53,7 @@
 </section>
 <section id="checklist"><div class="line"><h2 id="learn"></h2><button id="all"></button></div><div id="picks"></div></section>
 </main>
-<footer><span>Motion Foundry · 0.5.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
+<footer><span>Motion Foundry · 0.6.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
 <dialog id="panel"><div class="line"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
 <div id="warning" hidden role="alert"></div>
 </body>

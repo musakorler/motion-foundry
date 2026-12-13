@@ -1,10 +1,10 @@
 # Motion Foundry ile ilk video
 
-[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip)
+[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip)
 
 ## Kurmadan deneyin
 
-Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
+Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
 
 1. İndirdiğiniz dosyayı bilgisayarda güncel Chrome veya Safari ile açın. ZIP’i çıkardıysanız aynı araç `START.html` dosyasındadır.
 2. Kepler sahnesini seçin veya kullanma izniniz olan bir PNG, JPEG ya da WebP görseli açın. Başlığı ve hareketi değiştirin. Kadrajı ve 3–15 saniye arasında bir süreyi seçip önizlemeyi oynatın.
@@ -17,7 +17,7 @@ Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya
 
 ## 1. Studio’yu yerel olarak çalıştırın
 
-[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
+[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
 
 | Sistem | `SETUP.html` dosyasının bulunduğu klasörde terminal açın |
 | --- | --- |
@@ -57,30 +57,22 @@ Ana sayfanın altındaki **Video düzenle → Video seç** ile `examples/winter/
 
 Animasyon için **Sahneler** ekranında biçimi seçip **Üret** düğmesine basın. İzlemek için MP4, web için WebM, kurgu için MOV ProRes deneyin. **Çıktılar** üzerinden indirin. Dosyalar `exports/` klasöründe kalır. İşlem bitince kaydedip terminalde **Ctrl+C** ile durdurun.
 
-<details>
-<summary>İsteğe bağlı ücretli video üretimi için Google bağlantısı</summary>
+## 4. Bir filmi planlayın
 
-Önce [Google API koşullarını](https://aistudio.google.com/docs/terms) inceleyin. Bu bağlantı desteklenen bölgelerdeki 18 yaş ve üzeri profesyonel geliştiriciler içindir. [Model erişimini](https://aistudio.google.com/docs/omni) ve [ücretleri](https://ai.google.dev/gemini-api/docs/pricing) kontrol edin. [Google AI Studio](https://aistudio.google.com/apikey) anahtarınızı yalnızca gizli terminal istemine girin. Projeye, sohbete veya fikir kutusuna yazmayın.
+Studio’da **Yapay zekâ → Planı göster** yolunu izleyin. Önce aşağıdaki örneği fikir kutusunda deneyin. Plan bilgisayarınızda hazırlanır. Tek dosyalık Start sürümünde de çekim planı oluşturabilirsiniz.
 
-Kurulumu tamamlayın, Studio’yu durdurun. Kurulum klasöründe yeni bir terminal açın. Aşağıdaki komut ilgili oturum için `MOTION_GEMINI_KEY` tanımlar ve Studio’yu başlatır.
+> 30 saniyelik film, 16:9, 4K, 24 FPS. 0–5s gözlemevine yaklaş. 5–10s mavi bir ışık belirir. 10–15s Mira sinyali duyar. 15–20s teleskoba koşar. 20–25s kubbe açılır. 25–30s kamera 120° döner.
 
-**Mac veya Linux, Bash ile**
+Altı çekimin başlangıç ve bitişlerini, kamera hareketini, görsel efektleri ve her birinin gönderilecek metnini kontrol edin. Çekim planı bir kurgu taslağıdır. Kamera ve efekt talimatlarının sonuçtaki karşılığını izleyerek değerlendirin.
 
-```sh
-bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_KEY && exec node src/cli.js studio'
-```
+Start’ta **Çok sahneli film planla** düğmesine basın. **Planı indir** ile metni ve düzenlediğiniz klip istemlerini kaydedin. Studio’da **Yapay zekâ** sekmesinde kullanacağınız evreni seçin, ardından **Kaydedilmiş planı aç** düğmesine basın. Aktarılan istemleri inceleyin. Tekrar kullanacağınız MP4’leri seçin. JSON proje metninizi içerir. Anahtar, ücret onayı, görsel ve video taşımaz.
 
-**Windows PowerShell**
+### İsteğe bağlı ücretli üretim
 
-```powershell
-& {
-    $env:MOTION_GEMINI_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Google API key' -AsSecureString)).Password
-    try { node src/cli.js studio } finally { Remove-Item Env:MOTION_GEMINI_KEY -ErrorAction SilentlyContinue }
-}
-```
+1. Kurulu Studio’da **Gemini Omni** veya **Wan 2.6** seçin. [Sağlayıcıları, sınırları ve ücretleri karşılaştırın](providers.md). Google referans kareleri kabul eder. Wan bağlantısı yalnız metin kullanır. İki modelde de varsayılan kaynak 720p’dir. Wan için isteğe bağlı 1080p kaynak seçimi ücreti artırabilir.
+2. Seçili sağlayıcıya ait API anahtarını oturum için ayrılan gizli alana girin. Anahtarı fikir kutusuna, sohbetlere veya proje dosyalarına yazmayın. Erişim testi sağlayıcıdan model bilgisi ister. Film üretmez ve ödeme yetkisini doğrulamaz.
+3. İzinleri, çekimlerin metinlerini, varsa görselleri ve ücretli istek sayısını denetleyin. Örnekte altı yeni çekim isterseniz altı işlem ücretlendirilebilir. Yalnızca üretim istiyorsanız onay verin. Hata oluşursa yeniden göndermeden önce sağlayıcı hesabınızı kontrol edin.
+4. Doğrulanmış klipleri yerelde birleştirin. Çıktı raporunda süre, kare sayısı ve çözünürlüğü kontrol edin. 30 saniyelik 24 FPS kurguda 720 kare beklenir. Bu akışta 4K dosyası, 720p veya 1080p kaynak kliplerin bilgisayarda büyütülmesiyle oluşur. Karakter, mekân ve olgu tutarlılığını ayrıca inceleyin.
 
-**Yapay zekâ → Planı göster** ile metni ve seçili kareleri inceleyin. Yalnızca göndermeye yetkili olduğunuz içerikle onay verin. Her onaylı istek metni ve en fazla altı referans karesini Google’a gönderir ve ücret doğurabilir. Hedef 3–15 saniyelik 720p MP4’tür. Üretilen görüntülerde kimlik ve olgusal doğruluk garanti edilmez. Hata olursa tekrar denemeden önce hesabınızdaki işlemleri kontrol edin. İşiniz bitince Studio’yu durdurup terminali kapatın.
-
-</details>
 
 [Sinema rehberi](cinema.tr.md) · [Kullanım kılavuzu](handbook.tr.md) · [Gizlilik](legal/privacy.tr.md) · [Koşullar](legal/terms.tr.md)

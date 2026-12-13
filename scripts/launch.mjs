@@ -32,6 +32,7 @@ function npm(root,args){
  if(win&&!cli)throw Error('npm is missing. Install Node.js with npm from https://nodejs.org/ and reopen Terminal.');
  const env={...process.env};
  delete env.MOTION_GEMINI_KEY;
+ delete env.MOTION_FAL_KEY;
  try{execFileSync(cli?process.execPath:'npm',cli?[cli,...args]:args,{cwd:root,env,stdio:'inherit',windowsHide:true})}
  catch(e){
   if(e.code==='ENOENT')throw Error('Install Node.js with npm, then reopen Terminal.');

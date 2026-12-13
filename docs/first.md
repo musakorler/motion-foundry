@@ -1,10 +1,10 @@
 # Your first Motion Foundry video
 
-[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip)
+[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip)
 
 ## Try it without installing Studio
 
-Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)** link. No account, terminal or extra software is required.
+Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html)** link. No account, terminal or extra software is required.
 
 1. Open the downloaded file in a current desktop Chrome or Safari browser. If you extracted the ZIP, open the same editor in `START.html`.
 2. Select Kepler or use a PNG, JPEG or WebP image you have permission to use. Change the title and motion. Pick a frame shape and a duration from 3 to 15 seconds, then play the preview.
@@ -15,7 +15,7 @@ If recording is unavailable, try another current desktop browser or open your sa
 
 ## 1. Run Studio locally
 
-[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
+[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
 
 | System | Open a terminal in the folder containing `SETUP.html` |
 | --- | --- |
@@ -53,30 +53,22 @@ On the lower part of the home screen choose **Edit footage → Choose video** an
 
 For animation, choose a format in **Stories** and click **Export**. Try MP4 for viewing, WebM for the web or MOV ProRes for editing. Download from **Exports**. Files remain in the `exports/` folder. Once rendering finishes, save your work and press **Ctrl+C** in the terminal to stop.
 
-<details>
-<summary>Connect Google for optional paid video generation</summary>
+## 4. Plan a film
 
-Review [Google API eligibility](https://aistudio.google.com/docs/terms) for professional developers aged 18 or older in supported regions. Check [model access](https://aistudio.google.com/docs/omni) and [pricing](https://ai.google.dev/gemini-api/docs/pricing). Enter your [Google AI Studio](https://aistudio.google.com/apikey) key only at the hidden terminal prompt. Keep it out of project files, chats and the idea field.
+Choose **Generate with AI** in Studio, enter this example and select **Preview plan**. Planning runs locally. The single-file Start editor also supports planning.
 
-Finish installation and stop Studio. Open a fresh terminal in the installation folder. The following commands set `MOTION_GEMINI_KEY` for this session and start Studio.
+> 30-second film, 16:9, 4K, 24 FPS. 0–5s approach the observatory. 5–10s a blue light appears. 10–15s Mira hears a signal. 15–20s she runs to the telescope. 20–25s the dome opens. 25–30s the camera orbits 120°.
 
-**Mac or Linux with Bash**
+Review six shot timings, camera movements, effects and the text for each shot. These are production directions. Watch the finished footage to check the result.
 
-```sh
-bash -c 'read -rsp "Google API key: " MOTION_GEMINI_KEY && export MOTION_GEMINI_KEY && exec node src/cli.js studio'
-```
+In Start, choose **Plan a multi-shot film**. Use **Save plan** to download the script and edited prompts. In Studio, select **Generate with AI**, choose your world if needed, then **Open saved plan**. Read imported prompts and select the MP4 clips you want to reuse. The JSON contains the text of your project. It carries no credentials, images, billing approval or video files.
 
-**Windows PowerShell**
+### Optional paid generation
 
-```powershell
-& {
-    $env:MOTION_GEMINI_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Google API key' -AsSecureString)).Password
-    try { node src/cli.js studio } finally { Remove-Item Env:MOTION_GEMINI_KEY -ErrorAction SilentlyContinue }
-}
-```
+1. In installed Studio, choose **Gemini Omni** or **Wan 2.6**. [Compare provider requirements, limits and pricing](providers.md). Google accepts selected reference frames. This Wan integration uses text only. Both models default to a 720p source. Wan also offers a 1080p source, which may cost more.
+2. Enter the selected provider’s API key in the session key field. Keep it out of prompts, chats and project files. **Test access** requests model metadata without generating video. It cannot verify billing or quota.
+3. Check permission to send the content, each shot’s text, any images and the number of paid requests. Generating all six shots in this example can incur six separate charges. Approve only if you want to start generation. After an error, check provider activity before resubmitting.
+4. Assemble verified clips locally. Check the output report for duration, frame count and resolution. A 30-second edit at 24 FPS should contain 720 frames. Studio upscales 720p or 1080p cloud clips locally for 4K delivery. Review character and setting continuity and factual accuracy.
 
-Choose **Generate with AI → Preview plan** and inspect the text and selected frames. Approve only material you have permission to send. Each approved request sends the text and up to six reference frames to Google and may incur charges. Studio requests a 3–15 second 720p MP4. Check generated footage for changes in identity and factual errors. If a request fails, check account activity before trying again. Stop Studio and close the terminal when finished.
-
-</details>
 
 [Cinematography](cinema.md) · [Handbook](handbook.md) · [Privacy and terms](legal/overview.md)

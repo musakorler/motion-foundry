@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import puppeteer from 'puppeteer-core';
+import {tools} from '../src/runtime.js';
+import {workspace} from '../src/projects.js';
+import {serve} from '../src/server.js';
+import {planShots} from '../src/storyboard.js';
+import {fixtures} from './assembly-smoke.js';
+
+// Exercise paste limits and timing precedence with a long, original brief.
+const beats=[
+ 'Aerial approach to a glasshouse above the bay.',
+ 'Close-up of a bead of water sliding down the pane.',
+ 'A gardener walks between two rows of green ferns.',
+ 'Follow a blue watering can as it tips over the soil.',
+ 'The camera orbits the seedling by 120°.',
+ 'Wide shot of the garden as the mist lifts.'
+];
+const detail=' Keep the light soft and the horizon level. Hold the reflections on the same side of the glass.';
+const head='30-second film · 16:9 · 4K · 24 fps. One coastal greenhouse at dawn.';
+const text=[head,...beats.map((s,i)=>i*5+'–'+(i+1)*5+'s. '+s+detail.repeat(11))].join('\n');
+const tail=' Final frame shows the bay.';
+const brief=text.padEnd(7031-tail.length,' ')+tail;
+assert.equal(brief.length,7031);
+
+const base=mkdtempSync(join(tmpdir(),'motion production smoke '));
+const ws=workspace(base),originalFetch=globalThis.fetch;
+const errors=[],checks=[],generations=[],assemblies=[],confirms=[];
+const fake='test-only-ui-placeholder';
+let b,p,server;
+// Two independent guards. Even a broken browser mock cannot contact a provider.
+globalThis.fetch=async()=>{errors.push('Unexpected server fetch');throw Error('Offline test')};
+try{
+ const clips=await fixtures(ws);
+ const app=await serve(ws,0,{});
+ server=app.server;
+ const origin=new URL(app.url).origin;
+ b=await puppeteer.launch({executablePath:tools().chrome,headless:true,args:['--disable-background-networking']});
+ p=await b.newPage();
+ await p.setViewport({width:1360,height:895});
+ p.setDefaultTimeout(15000);
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('dialog',async d=>{confirms.push(d.type());await d.accept()});
+ await p.setRequestInterception(true);
+ p.on('request',r=>{
+  const {origin:target,protocol,pathname}=new URL(r.url());
+  if(['blob:','data:'].includes(protocol))return r.continue();
+  if(target!==origin){errors.push('Unexpected external request');return r.abort()}
+  const reply=(data,status=200)=>r.respond({status,contentType:'application/json',body:JSON.stringify(data)});
+  if(pathname==='/api/generate'||pathname==='/api/check-access'){
+   if(r.headers()['x-motion-key']!==fake)errors.push('Missing test key');
+   const payload=JSON.parse(r.postData());
+   if(pathname==='/api/check-access'){
+    checks.push(payload);
+    return reply({ok:true,model:payload.model});
+   }
+   generations.push(payload);
+   return generations.length===1?reply({id:clips[0].id}):reply({error:'Mock interruption'},400);
+  }
+  if(r.headers()['x-motion-key']||r.url().includes(fake)||r.postData()?.includes(fake))errors.push('Unexpected key disclosure');
+  if(pathname==='/api/assemble')assemblies.push(JSON.parse(r.postData()));
+  return r.continue();
+ });
+ await p.goto(app.url,{waitUntil:'networkidle0'});
+ await p.waitForFunction(()=>document.getElementById('heading').textContent);
+ await p.click('#ai');
+ await p.select('#world','none');
+ await p.focus('#prompt');
+ await p.keyboard.sendCharacter(brief);
+ assert.equal(await p.$eval('#prompt',e=>e.value),brief);
+ await p.click('#plan');
+ await p.waitForSelector('#produce');
+ assert.equal(await p.$$eval('.mf-shot',a=>a.length),6);
+ assert.match(await p.$eval('.mf-summary',e=>e.textContent),/30 s.*16:9.*3840 × 2160.*24 fps.*720/);
+ const scripts=await p.$$eval('.mf-shot textarea',a=>a.map(e=>e.value));
+ beats.forEach((s,i)=>assert.ok(scripts[i].includes(s)));
+ assert.deepEqual([checks.length,generations.length,assemblies.length],[0,0,0]);
+ assert.equal(await p.$eval('#provider-key',e=>e.type),'password');
+ assert.ok(await p.$$eval('#model option',a=>a.length>=2));
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ console.log('7,031-character brief → six-shot 30s UHD / 24 fps preview, no provider calls');
+
+ // Simulate a successful first shot and rejected second shot, without API access.
+ await p.type('#provider-key',fake);
+ await p.click('#test-access');
+ await p.waitForFunction(()=>!document.querySelector('#test-access').disabled);
+ assert.deepEqual(checks,[{model:await p.$eval('#model',e=>e.value),consent:'CHECK_ACCESS'}]);
+ assert.equal(generations.length,0);
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await p.click('#approval');
+ await p.click('#produce');
+ await p.waitForFunction(()=>document.querySelector('#body').textContent.includes('Mock interruption'));
+ assert.equal(await p.$eval('.mf-shot select',e=>e.value),clips[0].id);
+ assert.deepEqual(generations.map(g=>g.prompt),scripts.slice(0,2).map(s=>s.trim()));
+ assert.ok(generations.every(g=>g.consent==='SEND_AND_PAY'&&g.duration===5&&g.resolution==='720p'));
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ assert.ok(!await p.$eval('#approval',e=>e.checked));
+ assert.equal(assemblies.length,0);
+ assert.ok(await p.evaluate(s=>![localStorage,sessionStorage].some(x=>JSON.stringify(x).includes(s)),fake));
+ console.log('Mock interruption retains first clip, clears consent and stops the batch');
+
+ // Start a fresh plan, explicitly override the output, and assemble offline.
+ await p.click('#close');
+ await p.waitForSelector('#provider-key',{hidden:true});
+ await p.select('#resolution','720p');
+ await p.click('#plan');
+ await p.waitForSelector('#produce');
+ assert.equal(await p.$eval('#provider-key',e=>e.value),'');
+ assert.match(await p.$eval('.mf-summary',e=>e.textContent),/1280 × 720/);
+ const selectors=await p.$$('.mf-shot select');
+ assert.equal(selectors.length,6);
+ for(const [i,sel] of selectors.entries())await sel.select(clips[i].id);
+ assert.ok(!await p.$eval('#produce',e=>e.disabled));
+ const result=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:180000});
+ await p.click('#produce');
+ const response=await result,output=await response.json();
+ assert.ok(response.ok(),output.error);
+ assert.deepEqual(assemblies,[{clips,aspect:'16:9',resolution:'720p',fps:24}]);
+ const q=output.qa;
+ assert.deepEqual([q.width,q.height,q.duration,q.fps,q.frames],[1280,720,30,24,720]);
+ const report=JSON.parse(readFileSync(join(ws.exports,output.id,'report.json')));
+ assert.ok(report.passed);
+ assert.equal(report.qa.hash,q.hash);
+ await p.waitForFunction(url=>Array.from(document.links).some(a=>a.getAttribute('href')===url),{},output.url);
+ assert.deepEqual([checks.length,generations.length,confirms.length],[1,2,1]);
+ assert.deepEqual(errors,[]);
+ console.log('Six local selections → verified MP4 / 720 frames, no automatic retries or further approvals');
+ await p.click('#close');
+ await p.waitForSelector('#provider-key',{hidden:true});
+ const saved=planShots({prompt:brief,language:'en'});
+ saved.scenes[0].prompt='Edited first shot. <img src=x>';
+ saved.scenes[0].clip=clips[0].id;
+ Object.assign(saved,{approval:true,key:fake,model:'invalid'});
+ const file=join(base,'test.storyboard.json');
+ writeFileSync(file,JSON.stringify(saved));
+ await (await p.$('#planFile')).uploadFile(file);
+ await p.waitForSelector('#produce');
+ assert.equal(await p.$eval('.mf-shot textarea',e=>e.value),saved.scenes[0].prompt);
+ assert.equal(await p.$eval('.mf-shot select',e=>e.value),'');
+ assert.equal(await p.$eval('#provider-key',e=>e.value),'');
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await p.type('#provider-key',fake);
+ await p.select('#model','wan/v2.6/text-to-video');
+ assert.equal(await p.$eval('#provider-key',e=>e.value),'');
+ await p.select('#source-resolution','1080p');
+ assert.equal(await p.$eval('#source-resolution',e=>e.value),'1080p');
+ assert.deepEqual([checks.length,generations.length,assemblies.length],[1,2,1]);
+ await p.setViewport({width:375,height:812});
+ assert.ok(await p.$eval('#panel',e=>e.scrollWidth<=e.clientWidth+1));
+ assert.deepEqual(errors,[]);
+ console.log('Edited prompts imported safely, provider switch clears key, mobile fit passed');
+}finally{
+ await b?.close();
+ server?.close();server?.closeAllConnections();
+ globalThis.fetch=originalFetch;
+ rmSync(base,{recursive:true,force:true});
+}

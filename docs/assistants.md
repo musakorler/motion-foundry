@@ -48,4 +48,6 @@ Call `plan_brief` or save this object to a local JSON file and use `node src/cli
 
 For a sequel, choose the approved 64-character world hash from `list_stories` and include `base` with the episode `id` and full `revision`. Check the proposed layers, timing and source IDs with the user. Planning can initialize a demo world. It never saves an episode, submits a generation or renders. For a requested local export, use `save_story` on the plan’s `episode`, then `render_story` with the saved ID and revision. MCP story rendering returns an MP4. Other formats are available through **Exports**.
 
+For a multi-shot storyboard call `plan_brief` with mode `ai`, world `none` and a timed script. Optionally set `fps` to 24, 25, 30 or 60 and `resolution` to `720p`, `1080p` or `2160p`. Read `settings.scenes` in order. Planning applies local rules. It does not query a model. Review and approve any [cloud production](providers.md) inside Studio. Never put an API key in a prompt or tool call.
+
 For a clip, use mode `film` and world `none` and review the resulting settings in [the film editor](film.md). User footage selection stays in the browser. No paid generation tool is exposed over MCP.

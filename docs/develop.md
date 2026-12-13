@@ -31,4 +31,6 @@ The source is in `portable/`. The browser entry uses the same artwork, timeline 
 
 Run `npm run smoke:portable` after setup. Tests use a standalone offline page, TR/EN, different viewport widths, playback, recording, a still image, saved projects, reopening and import into Studio. The recorder tests also decode the resulting files. Browser capture runs in real time and has no frame-exact guarantee.
 
+After changes to shot planning, run `npm run build:portable`, `npm test`, `npm run smoke:home`, `npm run smoke:production` and `npm run smoke:portable`. Browser production tests use temporary workspaces, intercepted responses and generated video fixtures. No credentials are needed. Require an explicit opt-in for each paid batch and never retry a generation automatically.
+
 For a release, use `git archive` to create the ZIP from a verified commit. Copy the same commit’s START.html to the Motion-Foundry.html release asset. Confirm that the released HTML, ZIP entry and source are byte-identical, then repeat the smoke test against the downloaded HTML. The ZIP excludes legacy Mac shell launchers. Keep release names and links consistent in README, SETUP, both first-use guides and the browser editor.

@@ -1,19 +1,24 @@
 # Motion Foundry
 
-**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip)
+**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip)
 
 **İlk videon için** yukarıdaki HTML dosyasını indir ve bilgisayarında güncel Chrome veya Safari ile aç. **Başlık** alanını değiştir, **Videoyu oluştur** düğmesine bas, sekmeyi açık tut ve **Videoyu indir** ile kaydet. ZIP indirdiysen aynı araç **START.html** içinde. Mac’te `.command` dosyası açman veya güvenlik ayarlarını değiştirmen gerekmiyor.
 
-**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
+**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
+
+**Çok sahneli film planla** ile 32.000 karaktere ve 120 saniyeye kadar bir senaryo gir. [Altı sahnelik örneği dene](docs/first.tr.md). **Planı indir** ile kaydet ve tam Studio’da **Yapay zekâ → Kaydedilmiş planı aç** ile istemleri gözden geçir. Klipleri bulutta üretmek veya kendi MP4 çıktılarını birleştirmek için tam Studio’yu kullan. [Model, veri ve ücret bilgileri](docs/providers.md).
 
 ![Motion Foundry Start with a live preview of Kepler](docs/start.png)
 
 | | Start · tek dosya | Studio · yerel kurulum |
 | --- | --- | --- |
-| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.5.0/Motion-Foundry-v0.5.0.zip) → **SETUP.html** |
+| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v0.6.0/Motion-Foundry-v0.6.0.zip) → **SETUP.html** |
 | İçerik / Media | Kepler, PNG, JPEG, WebP | Custom casts, timelines, footage, CAD, Three.js, HyperFrames |
+| Plan / Storyboard | 3–120 s · 32,000 characters · JSON | Editable shots, timing, continuity and assembly |
 | Çıktı / Export | 3–15 s · MP4 or WebM depending on browser | MP4, WebM and ProRes MOV |
 | Devam et / Continue | **Projeyi kaydet** → **Proje aç** | **Sahneler → Aç** · **Stories → Open** |
+
+Choose **Plan a multi-shot film → Save plan** to keep a timed brief and edited prompts. In Studio choose **Generate with AI → Open saved plan**. Review each imported shot and select local clips or references again. Keep this JSON private if the brief is confidential.
 
 Start records in real time. Frame rate and duration may vary with browser performance. Save the project **before closing the tab**. Its `.mfstory.json` file embeds your image. Open it in Studio for frame-by-frame rendering. Studio edits and custom worlds stay in Studio.
 
@@ -36,7 +41,7 @@ The first run downloads local dependencies and checks the installation. Run the 
 - **Direct a scene** with a Turkish or English brief. Select a world or a saved cut, preview the plan, then adjust the layers. The parser applies supported edits to existing artwork. Reuse the same world version across prompts. Dictation is optional and your browser may process speech online.
 - **Edit a video** with your own footage. [Trim, reframe, adjust speed, grade, mix audio and add a title](docs/film.md). Download MP4, WebM or ProRes MOV. **Exports** also converts prior renders and keeps the original.
 - **Try a documentary** with the included [Yellowstone footage](examples/winter/README.md) from NPS / Neal Herbert. [Watch the 15-second example](https://github.com/musakorler/motion-foundry/releases/download/v0.4.0/Motion-Foundry-Yellowstone.mp4). Check the [field guide](docs/cinema.md) for dated camera, interview, sound, ethics and delivery notes.
-- **Generate with AI** previews a prompt and up to six reference frames. Optional paid Gemini Omni requires [eligible access](https://aistudio.google.com/docs/terms), your own API key and confirmation per request. Synthetic results may differ between shots. Verify identity and facts. See [connection instructions](docs/first.md).
+- **Generate with AI → Preview plan** builds a local shot list with camera, light, sound, effects and cut cues. Choose existing MP4 exports or opt into a paid batch on [Gemini Omni or Wan 2.6](docs/providers.md). Each new clip may be billed separately. Check eligibility, price and permissions first. The final cut runs locally at 24, 25, 30 or 60 fps. 4K delivery uses upscaling. Review identity, physical motion and factual accuracy yourself.
 
 **Türkçe** · [İlk kurulum ve deneme](docs/first.tr.md) · [Kendi videonu düzenle](docs/film.tr.md) · [Belgesel çekim rehberi](docs/cinema.tr.md)
 
@@ -101,7 +106,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-## Public preview 0.5.0
+## Public preview 0.6.0
 
 Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
 
