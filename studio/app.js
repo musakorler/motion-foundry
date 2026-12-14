@@ -23,7 +23,7 @@ const choices = {
 };
 const keys = [...Object.keys(textLimits), ...Object.keys(ranges), ...Object.keys(colors), ...Object.keys(choices), 'audio'];
 const tr = {
-  'Back to Studio':'Stüdyoya dön', 'Voice library':'Ses kütüphanesi', 'Skip to settings':'Ayarlara geç',
+  'Back to Studio':'Stüdyoya dön', 'Skip to settings':'Ayarlara geç',
   'Color presets':'Hazır renkler', Clay:'Kil', Inkstone:'Mürekkep', Pine:'Çam', Mist:'Sis',
   'Motion graphics':'Hareketli grafikler', 'Edit output settings':'Çıktı ayarlarını değiştir',
   'Stories':'Sahneler', 'Choose a profile':'Profil seç', 'Duplicate profile':'Profili çoğalt', 'Switch language':'Dili değiştir',

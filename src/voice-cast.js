@@ -1,9 +1,8 @@
 // Separate voice identities, isolated dry speakers and optional external phone
 // boundaries. A project never selects an executable, model path or remote URL.
-import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {accessSync,closeSync,constants,ftruncateSync,lstatSync,mkdtempSync,openSync,readdirSync,readFileSync,rmSync,writeFileSync,writeSync} from 'node:fs';
-import {dirname,isAbsolute,join,resolve} from 'node:path';
+import {closeSync,ftruncateSync,lstatSync,mkdtempSync,openSync,readFileSync,rmSync,writeFileSync,writeSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {slug,read} from './projects.js';
 import {assertClaims} from './claim-guard.js';
@@ -12,74 +11,21 @@ import {checkDialogueFile,dialogueSchema,openDialogue,recordedLineSchema,renderD
  turkishVisemes,wavNameSchema,waveHeader} from './dialogue.js';
 
 const rate=48000,MiB=1024**2;
-const alias=z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,79}$/);
 const phone=z.strictObject({
  phone:z.string().max(3).refine(p=>p==='sil'||turkishVisemes.has(p.toLocaleLowerCase('tr')),'Use a Turkish phone or sil.'),
  startSample:z.int().min(0).max(120*rate),endSample:z.int().positive().max(120*rate)
 });
 // Apply the existing Turkish grammar without trimming the caller's bytes.
 const text=z.string().max(300).refine(s=>!/[\r\n]/.test(s)&&recordedLineSchema.shape.text.safeParse(s).success,'Use a plain Turkish transcript.');
-const digest=z.string().regex(/^[0-9a-f]{64}$/);
-const neural=recordedLineSchema.omit({wav:true}).extend({text,voice:alias,visible:z.boolean().optional(),
- modelSha256:digest.optional(),configSha256:digest.optional()});
 const recorded=recordedLineSchema.extend({text,speaker:slug,visible:z.boolean().optional(),
  phonemes:z.array(phone).min(1).max(600).optional()});
-export const voiceCastSchema=dialogueSchema.extend({lines:z.array(neural).min(1).max(64)});
-const fileSchema=voiceCastSchema.extend({
- lines:z.array(z.union([recorded,neural])).min(1).max(64),
+export const voiceCastSchema=dialogueSchema.extend({
+ lines:z.array(recorded).min(1).max(64),
  room:wavNameSchema.optional(),roomGain:z.number().min(0).max(1).optional()
 });
-
-function host(){
- const exe=process.env.MOTION_PIPER_BIN,root=process.env.MOTION_PIPER_DIR;
- if([exe,root].some(p=>!p||!isAbsolute(p)||/^[/\\]{2}/.test(p))||!lstatSync(exe)?.isFile()||!lstatSync(root)?.isDirectory())
-  throw Error('Configure a local Piper executable and model directory.');
- accessSync(exe,constants.X_OK);
- return {exe,root};
-}
-async function model(root,voice){
- const file=join(root,voice+'.onnx'),config=file+'.json';
- checkDialogueFile(file,512*MiB);checkDialogueFile(config,2*MiB);
- const spec=read(config);
- const language=spec.language?.code??spec.espeak?.voice;
- if(!/^tr([_-]tr)?$/i.test(language)||spec.num_speakers!==1)throw Error('Expected a single-speaker Turkish model.');
- return {file,config,voice,modelSha256:await checksum(file),configSha256:await checksum(config)};
-}
 export async function voiceCastStatus(){
- const voices=[],skipped=[];
- try{
-  const {root}=host();
-  const names=readdirSync(root).filter(n=>n.endsWith('.onnx')&&alias.safeParse(n.slice(0,-5)).success).sort();
-  for(const filename of names.slice(0,32)){
-   const name=filename.slice(0,-5);
-   try{
-    const {voice,modelSha256,configSha256}=await model(root,name);
-    voices.push({voice,modelSha256,configSha256});
-   }catch{skipped.push(name)}
-  }
-  return {available:!!voices.length,voices,distinctModels:new Set(voices.map(v=>v.modelSha256)).size,skipped,
-   truncated:names.length>32,review:'Local model files only. No inference, licensing or speaker quality check performed.'};
- }catch{
-  return {available:false,voices:[],distinctModels:0,review:'Piper unavailable. Configure MOTION_PIPER_BIN and MOTION_PIPER_DIR or use authorized dry recordings via CLI.'};
- }
-}
-
-// Use explicit local model paths. The transcript travels via stdin, never an
-// option or command. Restrict inherited settings to local process necessities.
-async function speak(exe,dir,voice,text){
- const wav=join(dir,'piper.wav');
- const env=Object.fromEntries(['PATH','HOME','LANG','LC_ALL','TMPDIR','TEMP','TMP','SystemRoot','USERPROFILE']
-  .filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
- env.PYTHONUTF8='1';
- await new Promise((ok,fail)=>{
-  const reject=()=>fail(Error('Local Piper failed for '+voice.voice+'. Check the executable and local voice. No fallback used.'));
-  const child=execFile(exe,['--model',voice.file,'--config',voice.config,'--output_file',wav],
-   {cwd:dir,env,windowsHide:true,timeout:60000,maxBuffer:MiB},err=>err?reject():ok());
-  child.stdin?.on('error',()=>child.kill());
-  child.stdin?.end(text+'\n','utf8');
- });
- checkDialogueFile(wav,64*MiB);
- return wav;
+ return {available:false,voices:[],distinctModels:0,mode:'recordings-only',
+  review:'Use the CLI with authorized WAV recordings. Confirm the source, rights and performance before mixing.'};
 }
 
 // Phone positions are half-open sample ranges relative to this exact dry
@@ -119,29 +65,14 @@ function bind(roles,l,identity,properties){
 }
 async function prepare(p){
  assertClaims({lines:p.lines});
- const roles=new Map(),models=new Map(),takes=new Map();
- let exe;
+ const roles=new Map(),takes=new Map();
  if(new Set(p.lines.map(l=>l.actor)).size>12)throw Error('Use at most 12 actors.');
  for(const l of p.lines){
-  if(l.wav){
-   bind(roles,l,'recording:'+l.speaker,{speaker:l.speaker,source:'recorded'});
-  }else{
-   if(!models.has(l.voice)){
-    try{
-     const h=host();exe=h.exe;
-     models.set(l.voice,await model(h.root,l.voice));
-    }catch{throw Error('Local Turkish Piper model unavailable for '+l.actor+'. Check voice-cast. No fallback used.')}
-   }
-   const {modelSha256,configSha256}=models.get(l.voice);
-   if((l.modelSha256&&l.modelSha256!==modelSha256)||(l.configSha256&&l.configSha256!==configSha256))
-    throw Error('Voice model or configuration changed for '+l.actor+'. Check the approved voice before continuing.');
-   bind(roles,l,'piper:'+modelSha256,{speaker:l.voice,source:'piper',modelSha256,configSha256});
-  }
+  bind(roles,l,'recording:'+l.speaker,{speaker:l.speaker,source:'recorded'});
  }
  const samples=p.frames*rate/p.fps;
  return {
   review:'Unverified speakers. Check distinct voices, pronunciation and lips in the picture. Timing is estimated unless supplied. No speaker identification or cloning.',
-  synthesize:(dir,l)=>speak(exe,dir,models.get(l.voice),l.text),
   capture(dir,l,mono,guide,step){
    const role=roles.get(l.actor),file=join(dir,role.stem);
    const pcm=Buffer.from(mono.buffer,mono.byteOffset,mono.byteLength);
@@ -170,10 +101,6 @@ async function prepare(p){
    return keys;
   },
   async finish(dir){
-   for(const m of models.values()){
-    if(await checksum(m.file)!==m.modelSha256||await checksum(m.config)!==m.configSha256)
-     throw Error('Voice files changed during the render. Review the configured voice before retrying.');
-   }
    const cast=[];
    for(const {identity,created,...role} of roles.values()){
     if(!created)throw Error('Missing dry audio for '+role.actor+'.');
@@ -184,14 +111,10 @@ async function prepare(p){
  };
 }
 
-export async function renderVoiceCast(ws,input){
- const p=voiceCastSchema.parse(input);
- return renderDialogueTracks(ws,p,undefined,await prepare(p));
-}
 export async function renderVoiceCastFile(ws,jsonPath){
  const path=resolve(jsonPath);
  checkDialogueFile(path,512*1024);
- const p=fileSchema.parse(read(path));
+ const p=voiceCastSchema.parse(read(path));
  return renderDialogueTracks(ws,p,dirname(path),await prepare(p));
 }
 export async function openVoiceStem(ws,id,actor){

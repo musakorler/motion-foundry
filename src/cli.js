@@ -1,4 +1,3 @@
-import {listReadyVoices,readyVoiceSchema,renderReadyVoice} from './ready-voices.js';
 import {mixNarration,measureLoudness,exportCaptions,mixSchema,captionsSchema,meterSchema} from './audio-post.js';
 import {performanceTerminal} from './performance-terminal.js';
 import {performanceStatus,perform} from './performance.js';
@@ -10,7 +9,7 @@ import {reviews} from './tool-review.js';
 import {preflightBrief} from './preflight.js';
 import {localModels,generateLocal} from './local-video.js';
 import {modelFiles} from './weights.js';
-import {voices,renderDialogueFile} from './dialogue.js';
+import {renderDialogueFile} from './dialogue.js';
 import {reviewVision} from './vision.js';
 import {inspectRig,preflightCinema} from './cinematic.js';
 import {cinemaGuide} from './director.js';
@@ -140,8 +139,6 @@ try{
    out(result);if(result.status==='blocked'||options.render&&!result.rendered)process.exitCode=2;
    break;
   }
-  case 'ready-voices':out(listReadyVoices());break;
-  case 'ready-voice':await confirm('render_ready_voice',readyVoiceSchema.parse(read(arg)),d=>renderReadyVoice(ws,d));break;
   case 'mix-narration':await confirm('mix_narration',mixSchema.parse(read(arg)),d=>mixNarration(ws,d));break;
   case 'loudness':out(await measureLoudness(ws,meterSchema.parse({id:arg})));break;
   case 'captions':await confirm('export_captions',captionsSchema.parse(read(arg)),d=>exportCaptions(ws,d));break;
@@ -158,7 +155,6 @@ try{
    out(result);if(!result.verified)process.exitCode=2;break;
   }
   case 'local-clip':await confirm('generate_local_clip',read(arg),d=>generateLocal(ws,d,progress));break;
-  case 'voices':out(await voices());break;
   case 'dialogue':await confirm('render_dialogue',read(arg),()=>renderDialogueFile(ws,arg));break;
   case 'rig':out(await inspectRig(ws,arg,rest[0]));break;
   case 'rig-check':out(await preflightCinema(ws,read(arg)));break;
@@ -221,7 +217,7 @@ try{
   }
   default:
    console.log('For tool review, first run the production command without flags. After user approval repeat unchanged with --approve-tools REVIEW_ID.');
-   console.log('npm run mf -- studio | performance-status | performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit movie.mp4 | --send-and-pay code] | ready-voices | ready-voice file.json | mix-narration file.json | loudness export-id | captions file.json | voice-cast [file.json] | voice-stem id actor first end | lip-model | lip-check shot.mp4 dry.wav | lip-sync shot.mp4 dry.wav --authorized | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json [--host-tools] | review-connector - [--approve-tools ID --allow-transfer [--allow-charge]] | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | performance-status | performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit movie.mp4 | --send-and-pay code] | mix-narration file.json | loudness export-id | captions file.json | voice-cast [file.json] | voice-stem id actor first end | lip-model | lip-check shot.mp4 dry.wav | lip-sync shot.mp4 dry.wav --authorized | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json |  dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json [--host-tools] | review-connector - [--approve-tools ID --allow-transfer [--allow-charge]] | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

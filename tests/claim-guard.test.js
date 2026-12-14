@@ -8,8 +8,8 @@ import {read,workspace} from '../src/projects.js';
 import {renderBrief} from '../src/chat.js';
 import {produce} from '../src/render.js';
 import {renderCinema,sampleFilm} from '../src/cinematic.js';
-import {renderDialogue,renderDialogueFile} from '../src/dialogue.js';
-import {renderVoiceCast,renderVoiceCastFile} from '../src/voice-cast.js';
+import {renderDialogueFile} from '../src/dialogue.js';
+import {renderVoiceCastFile} from '../src/voice-cast.js';
 import {editFilm} from '../src/film.js';
 import {validateClip,generateClip,models} from '../src/providers.js';
 import {generateLocal} from '../src/local-video.js';
@@ -68,11 +68,10 @@ test('Cinema goals and film titles are reviewed before source access, preserving
  assert.doesNotThrow(()=>assertClaims({title:"Türkçe film · Opaklık %90 [1] '",memory:tr,references:[{text:en}]}));
 });
 
-test('Dialogue and cast check speech before system voices, model configuration and recorded files',async t=>{
+test('Dialogue and cast check speech before reading recorded files',async t=>{
  const spoken={id:'cast',fps:24,frames:72,lines:[
   {actor:'ada',startFrame:0,endFrame:72,text:'Dünyanın en iyi binası.',voice:'Demo'}
  ]};
- for(const fn of [renderDialogue,renderVoiceCast])await assert.rejects(fn(unopened,spoken),blocked);
  const file=join(scratch(t),'lines.json');
  const {voice,...line}=spoken.lines[0];
  for(const fn of [renderDialogueFile,renderVoiceCastFile]){

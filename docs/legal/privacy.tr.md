@@ -1,6 +1,6 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Herkese açık önizleme 1.6.0 · 14 Aralık 2026 · Teknik bilgilendirme**
+**Herkese açık önizleme 1.6.1 · 14 Aralık 2026 · Teknik bilgilendirme**
 
 Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu adres doluysa başlatıcı boş bir yerel bağlantı noktası seçer. Terminalde yazan adresi kullanın. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 
@@ -82,6 +82,6 @@ Yerel diyalog ve oyuncu denemelerinde ses, ağız hareketi ve doğrulama dosyala
 
 ## Ses, altyazı ve asistanlar
 
-Hazır seslerin kurulumu sırasında npm üzerinden eSpeak NG indirilir. Sentez cihazda ayrı bir işlemde yapılır. Yazılan metin bu işleme standart girişten aktarılır. Üretilen WAV konuşmayı, SRT ve WebVTT ise altyazının açık metnini içerir. Dosyalar ve özetleri `exports` altında kalır. Tarayıcıdan indirdiğiniz kopyalar ayrıca İndirilenler klasöründe bulunabilir. Silmeden önce kullanmak istediğiniz kayıtları yedekleyin.
+Kurulum hazır ses veya konuşma modeli içermez. Yalnızca izinli kayıtları kullanın. Üretilen WAV konuşmayı, SRT ve WebVTT ise altyazının açık metnini içerir. Dosyalar ve özetleri `exports` altında kalır. Tarayıcıdan indirdiğiniz kopyalar ayrıca İndirilenler klasöründe bulunabilir. Silmeden önce kullanmak istediğiniz kayıtları yedekleyin.
 
-Asistan, o oturumda görülebilen araç adlarını planlama sırasında kullanabilir. Asistanın kendi sohbet geçmişi ve veri politikaları geçerlidir. Harici bir işlem için alıcı, içerik ve ücret onayını inceleyin. Antigravity seçilirse [kullanıcı düzeyindeki yapılandırma](../antigravity.md) aynı hesaptaki projelerde görünür. Hazır ses ekranı mikrofon izni istemez.
+Asistan, o oturumda görülebilen araç adlarını planlama sırasında kullanabilir. Asistanın kendi sohbet geçmişi ve veri politikaları geçerlidir. Harici bir işlem için alıcı, içerik ve ücret onayını inceleyin. Antigravity seçilirse [kullanıcı düzeyindeki yapılandırma](../antigravity.md) aynı hesaptaki projelerde görünür.

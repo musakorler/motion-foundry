@@ -7,13 +7,14 @@ import {exportId,mp4,probe,snapshot,source} from './assembly.js';
 import {checksum} from './quality.js';
 import {tools,run} from './runtime.js';
 import {assertClaims} from './claim-guard.js';
-import {openReadyVoice} from './ready-voices.js';
+import {openDialogue} from './dialogue.js';
 
 const ms=z.int().min(0).max(121000);
 const cue=z.strictObject({startMs:ms,endMs:ms,text:z.string().trim().min(1).max(180)
  .refine(s=>!/[<>\p{Cc}\p{Cf}\u2028\u2029]/u.test(s),'Use a single plain text line.')});
 export const captionsSchema=z.strictObject({id:exportId,cues:z.array(cue).min(1).max(240)});
-export const mixSchema=z.strictObject({id:exportId,voiceId:z.string().regex(/^voice-[a-f0-9]{32}$/),
+export const mixSchema=z.strictObject({id:exportId,dialogueId:z.string().regex(/^\d{8}T\d{9}Z-dialogue-[a-z][a-z0-9-]{0,39}-[0-9a-f]{8}$/),
+ wavHash:z.string().regex(/^[a-f0-9]{64}$/),
  startMs:ms.default(0),bedGain:z.number().min(0).max(1).default(.18)});
 export const meterSchema=z.strictObject({id:exportId});
 const options={windowsHide:true,timeout:180000,maxBuffer:2**20};
@@ -80,13 +81,14 @@ export async function exportCaptions(ws,input){
 
 export async function mixNarration(ws,input){
  const data=mixSchema.parse(input);
- const voice=await openReadyVoice(ws,data.voiceId);
+ const {wav:recording,report:take}=await openDialogue(ws,data.dialogueId);
+ if(data.wavHash!==take.wavHash)throw Error('Recording changed. Listen again before approval.');
  return withMovie(ws,data.id,async({dir,clip,ffmpeg,ffprobe})=>{
   if(clip.audioCount>1)throw Error('Choose a film with at most one audio track.');
-  if(voice.seconds+data.startMs/1000>clip.duration)throw Error('Narration does not fit. Shorten the line or move it earlier.');
+  if(take.frames/take.fps+data.startMs/1000>clip.duration)throw Error('Narration does not fit. Shorten the line or move it earlier.');
   const wav=join(dir,'narration.wav');
-  copyFileSync(voice.wav,wav);
-  if(await checksum(wav)!==voice.sha256)throw Error('Changed narration.');
+  copyFileSync(recording,wav);
+  if(await checksum(wav)!==take.wavHash)throw Error('Changed narration.');
   const id=key('narration'),result=join(dir,'result'),movie=join(result,'movie.mp4');
   mkdirSync(result,{mode:0o700});
   const samples=Math.round(clip.duration*48000);
@@ -110,10 +112,10 @@ export async function mixNarration(ws,input){
    v.width!==clip.width||v.height!==clip.height||Math.abs(fps-clip.fps)>.01)throw Error('Narration output timing mismatch.');
   const qa={hash:await checksum(movie),frames:+v.nb_read_frames,width:v.width,height:v.height,fps,duration,
    bytes:+format.size,codec:v.codec_name,sound:await meter(ffmpeg,movie),upscaled:clip.upscaled};
-  const report={id,passed:true,synthetic:true,world:clip.world,narration:{...data,videoHash:clip.hash,voiceHash:voice.sha256},qa};
+  const report={id,passed:true,world:clip.world,narration:{...data,videoHash:clip.hash,voiceHash:take.wavHash},qa};
   save(join(result,'report.json'),JSON.stringify(report,null,2)+'\n');
   renameSync(result,join(ws.exports,id));
   return {id,file:join(ws.exports,id,'movie.mp4'),url:'/exports/'+id+'/movie.mp4',qa,
-   review:'Synthetic narration. Check pronunciation, sync and balance before delivery.'};
+   review:'Recorded narration. Verify permission, sync and balance before delivery.'};
  });
 }

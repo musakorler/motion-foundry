@@ -15,10 +15,7 @@ const reasons={
  esbuild:['Yerel sahne kodunu paketler.','Bundles local scene code.'],
  ffmpeg:['Görüntü ve sesi kurgular, çıktıyı kodlar.','Edits and encodes picture and sound.'],
  ffprobe:['Süreyi ve medya özelliklerini kontrol eder.','Checks duration and media streams.'],
- espeak:['Hazır Türkçe ve İngilizce seslerle yerel kılavuz kaydı üretir.','Reads Turkish or English text with a synthetic guide voice locally.'],
  captions:['Zamanlanmış metni iki altyazı dosyasına dönüştürür.','Writes timed captions in two sidecar formats.'],
- voice:['Türkçe zamanlama için kılavuz ses üretir.','Creates a Turkish timing guide.'],
- piper:['Türkçe karakter sesleri üretir.','Synthesizes Turkish character voices.'],
  lipsync:['Konuşan yüzü izinli ses kaydına uyarlar.','Aligns a speaking face with authorized audio.'],
  vace:['Referanslarla yerel video adayı oluşturur.','Creates a local candidate with references.'],
  comfyui:['Yerel modeli çalıştırır. İstem ve kareler yerel geçmişte kalabilir.','Runs the model locally. Prompts and frames may persist in local history.'],
@@ -57,11 +54,9 @@ export function actionTools(action,data){
   case 'render_project':case 'render_episode':return projectTools(data.project);
   case 'render_story':return engines('story');
   case 'render_massing':case 'render_cinema':return engines('three');
-  case 'render_ready_voice':return ['espeak'];
   case 'mix_narration':return [];
   case 'export_captions':return ['captions'];
-  case 'render_voice_cast':return data.lines.some(x=>x.voice)?['piper']:[];
-  case 'render_dialogue':return data.lines.some(x=>x.voice)?['voice']:[];
+  case 'render_voice_cast':case 'render_dialogue':return [];
   case 'generate_local_clip':return engines('wan');
   case 'repair_shots':case 'assemble_clips':return [];
   default:throw Error('No tool selection for '+action);
@@ -79,7 +74,6 @@ export async function selectTools(plan,brief,inspect=inspectTools){
   if(mods.has('three')||mods.has('cinema')||mods.has('cad'))ids.push('three');
   if(mods.has('cinema')||mods.has('cad'))ids.push(...browser);
   if(mods.has('performance'))ids.push('vace');
-  if(mods.has('voice'))ids.push(mods.has('performance')&&language==='tr'?'piper':'espeak');
  }else if(plan.mode==='story')ids.push(...engines('story'));
  else if(plan.mode==='film'){
   if(plan.settings.title)ids.push('chrome','puppeteer');
@@ -87,33 +81,26 @@ export async function selectTools(plan,brief,inspect=inspectTools){
   for(const shot of plan.preflight.shots){
    const needs=new Set(shot.requires);
    const tools=engines(shot.engine);
-   if(needs.has('dialogue')&&language==='tr'){
-    const cast=needs.has('photoreal')||/\b(?:farkli ses\w*|piper)\b/.test(direction);
-    tools.push(cast?'piper':'voice');
-   }
    if(needs.has('lipSync')&&needs.has('photoreal'))tools.push('lipsync');
    add(shot.index,tools);
   }
  }
  const narration=/\b(?:voice[ -]?overs?|narration|seslendir\w*|dis ses\w*|sesli anlatim\w*|(?:kadin|erkek) sesi\w*)\b/.test(direction);
- if(narration&&!ids.includes('piper')&&!ids.includes('lipsync')&&!plan.modules?.includes('source-audio'))ids.push('espeak');
  if(/\b(?:altyazi\w*|subtitles?|captions?|srt|webvtt)\b/.test(direction))ids.push('captions');
  const blockers=[...(plan.blockers??Object.values(plan.preflight?.actions??{}))];
  const raw=clean(unquoted(brief.prompt));
  const excluded=distinct([...ids,...encode]).filter(id=>{
-  const name=id==='espeak'?'espeak(?:[ -]ng)?':id==='three'?'three[.]?js':id;
+  const name=id==='three'?'three[.]?js':id;
   const mention=new RegExp('\\b'+name+'\\b');
   return mention.test(raw)&&!mention.test(direction);
  });
  if(excluded.length)blockers.push((language==='tr'?'Bu plan kullanmak istemediğiniz bir aracı gerektiriyor. ':'This plan needs an excluded tool. ')+excluded.join(', '));
  const noDownloads=excluded.length>0||/\b(?:indirme(?:yin)?|kurma(?:yin)?|kurulum (?:yapma|istemiyorum)|indirmeden|do not (?:install|download)|no (?:installs?|downloads?)|without (?:installing|downloading))\b/.test(raw);
  const proposal=await describe(ids,language,{shots,blockers,inspect,noDownloads});
- if(ids.includes('espeak')){
-  const tr=/\b(?:turkce|turkish)\b/.test(direction),en=/\b(?:ingilizce|english)\b/.test(direction);
-  const female=/\b(?:kadin|female)\b/.test(direction),male=/\b(?:erkek|male)\b/.test(direction);
-  const languages=tr||en?[...(tr?['tr']:[]),...(en?['en']:[])]:[language];
-  proposal.narration={presets:languages.flatMap(code=>(female===male?['female','male']:[female?'female':'male']).map(g=>code+'-'+g)),
-   synthetic:true,steps:['render_ready_voice','mix_narration','measure_loudness'],requiresSeparateReview:true};
+ if((narration||plan.modules?.includes('voice')||plan.preflight?.shots.some(s=>s.requires.includes('dialogue')))&&!plan.modules?.includes('source-audio')){
+  proposal.narration={source:'recording',requiresRightsCheck:true,requiresListeningApproval:true,
+   note:language==='tr'?'Ses kaynağını ve kullanım iznini doğrulayın. Kaydı dinleyip onaylamadan videoya eklemeyin.':
+    'Verify the source and permission. Listen to the recording and approve it before mixing.'};
  }
  if(ids.includes('captions'))proposal.captions={tool:'export_captions',requiresTimedText:true};
  if(plan.modules?.includes('custom-transition')){

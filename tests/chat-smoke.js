@@ -80,12 +80,7 @@ try{
   resolution:'720p',fps:24,duration:3,prompt:'Başlık “Işık ve Form”.'});
  assert.equal(pavilion.story.title,'Işık ve Form');
  assert.equal(pavilion.qa.frames,72);
- const voices=await c.callTool({name:'list_ready_voices',arguments:{}});
- assert.ok(!voices.isError);
- const library=JSON.parse(voices.content[0].text);
- assert.ok(library.available);
- assert.equal(library.voices.length,4);
- console.log('MCP · Pavilion and offline voice library available from isolated installation');
+ console.log('MCP · Pavilion verified from isolated installation');
  const story={mode:'story',language:'tr',world:'kepler',aspect:'16:9',resolution:'1080p',fps:60,
   prompt:'Mira sağa ilerlesin.',duration:3};
  const preview=await c.callTool({name:'plan_brief',arguments:story});

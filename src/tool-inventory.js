@@ -5,9 +5,6 @@ import {accessSync,constants,existsSync,statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {root,tools} from './runtime.js';
-import {listReadyVoices} from './ready-voices.js';
-import {voices} from './dialogue.js';
-import {voiceCastStatus} from './voice-cast.js';
 import {lipSyncStatus} from './lip-sync.js';
 import {vaceStatus} from './vace.js';
 import {localModels} from './local-video.js';
@@ -19,8 +16,8 @@ import remotion from '../engines/remotion/package.json' with {type:'json'};
 const names={
  hyperframes:'HyperFrames',gsap:'GSAP',three:'Three.js',puppeteer:'Puppeteer Core',esbuild:'esbuild',
  chrome:'Chrome / Chromium',ffmpeg:'FFmpeg',ffprobe:'FFprobe',blender:'Blender',remotion:'Remotion',
- espeak:'eSpeak NG · WASM',captions:'SubRip / WebVTT',
- voice:'Türkçe / Turkish TTS',piper:'Piper',lipsync:'LatentSync 1.6',vace:'Wan VACE',
+ captions:'SubRip / WebVTT',
+ lipsync:'LatentSync 1.6',vace:'Wan VACE',
  comfyui:'ComfyUI',wan:'Wan 2.1'
 };
 const files={
@@ -96,22 +93,6 @@ function wanStatus(info,t,model){
 }
 
 async function localAI(id,t){
- if(id==='voice'){
-  const list=await voices({systemOnly:true});
-  if(list.length)return ready(list[0].engine);
-  return blocked(t('Türkçe sistem sesi doğrulanamadı. Yüklü sesleri kontrol edin veya izinli WAV kullanın.',
-   'No verified Turkish system voice. Check installed voices or use authorized WAV.'));
- }
- if(id==='piper'){
-  const s=await voiceCastStatus();
-  if(s.available)return ready(t('Farklı Türkçe ses modeli sayısı ','Distinct Turkish voice models ')+s.distinctModels);
-  if(!s.skipped)return blocked(t('MOTION_PIPER_BIN ve MOTION_PIPER_DIR ayarlarını ve erişimi kontrol edin.',
-   'Check MOTION_PIPER_BIN, MOTION_PIPER_DIR and permissions.'));
-  if(s.skipped.length)return blocked(t('Türkçe .onnx ve .onnx.json çiftlerini kontrol edin.',
-   'Check the Turkish .onnx and .onnx.json pairs.'));
-  return blocked(t('Tanımlı dizinde Türkçe ses modeli bulunamadı.','No Turkish voice found in the configured directory.'),
-   {component:'Piper tr_TR (.onnx + .onnx.json)',source:'https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR'});
- }
  const lip=id==='lipsync';
  if(process.platform==='darwin')return blocked(t('Bu işlem CUDA gerektiriyor. macOS desteklenmiyor.',
   'This adapter requires CUDA, unavailable on macOS.'));
@@ -136,9 +117,6 @@ export async function inspectTools(ids,language='tr',model){
  let runtime,video;
  async function inspect(id){
   if(id==='captions')return ready();
-  if(id==='espeak')return listReadyVoices().available?ready(t('Dört sentetik kılavuz ses','Four synthetic guide voices')):
-   blocked(t('Çevrimdışı ses bileşeni eksik veya değişmiş.','Voice engine missing or changed.'),
-    {component:'espeak-ng@'+manifest.dependencies['espeak-ng'],source:npmSource('espeak-ng'),terms:'https://www.gnu.org/licenses/gpl-3.0.html'});
   if(files[id]){
    const [pkg,...list]=files[id];
    if(list.every(file=>check(join(installed,pkg,file)))&&(id!=='esbuild'||esbuildBinary()))return ready();

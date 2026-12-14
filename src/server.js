@@ -1,5 +1,3 @@
-import {listReadyVoices,readyVoiceSchema,renderReadyVoice,openReadyVoice} from './ready-voices.js';
-import {mixNarration,mixSchema} from './audio-post.js';
 import {compareStories,library,saveStory,readStory,importStory,renderStory} from './stories.js';
 import {getWorld,createWorld} from './worlds.js';
 import {renderCad} from './cad.js';
@@ -91,8 +89,6 @@ export async function serve(ws,port=4318,providerKey){
  let js,promoArt;
  let busy=false,stage='';
  const allowed=new Map([['/',['welcome.html','text/html']],['/studio',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
- for(const [ext,type] of [['html','text/html'],['js','text/javascript'],['css','text/css']])
-  allowed.set('/voices.'+ext,['voices.'+ext,type]);
  allowed.set('/cad',['cad.html','text/html']);
  allowed.set('/cad.js',['cad.js','text/javascript']);
  allowed.set('/cad.css',['cad.css','text/css']);
@@ -123,14 +119,6 @@ export async function serve(ws,port=4318,providerKey){
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
     if(path==='/kepler.jpg'||path==='/winter.jpg')return stream(join(root,'studio',path.slice(1)),req,res,'image/jpeg');
-    if(path==='/api/voices')return json(listReadyVoices());
-    const sample=/^\/voice-samples\/((?:tr|en)-(?:female|male))\.wav$/.exec(path);
-    if(sample)return stream(join(root,'examples','voices',sample[1]+'.wav'),req,res,'audio/wav');
-    const track=/^\/voice-exports\/(voice-[a-f0-9]{32})\.wav$/.exec(path);
-    if(track){
-     try{return stream((await openReadyVoice(ws,track[1])).wav,req,res,'audio/wav')}
-     catch{return json({error:'Voice unavailable.'},404)}
-    }
     if(path==='/api/session')return json({token,cloud:available.some(m=>m.configured),models:available,maxSourceSeconds});
     if(path==='/api/cinema')return json(guide);
     if(path==='/api/deliveries')return json(deliveries(ws));
@@ -183,23 +171,6 @@ export async function serve(ws,port=4318,providerKey){
     let data;
     try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
     catch{return json({error:'Invalid JSON'},400)}
-    if(path==='/api/voice'||path==='/api/mix'){
-     const synth=path==='/api/voice';
-     const parsed=(synth?readyVoiceSchema:mixSchema).safeParse(data?.input);
-     if(!parsed.success||!['tr','en'].includes(data.language))return json({error:'invalid_input'},400);
-     const {language,reviewId}=data,action=synth?'render_ready_voice':'mix_narration';
-     if(reviewId===undefined)return json(await review.check(action,parsed.data,undefined,language));
-     if(typeof reviewId!=='string'||!reviewId)return json({error:'review_required'},403);
-     return await locked(async()=>{
-      try{
-       const output=await review.run(action,parsed.data,reviewId,synth?
-        d=>renderReadyVoice(ws,d):d=>mixNarration(ws,d),language);
-       if(!output.id)throw Error();
-       return synth?{id:output.id,url:'/voice-exports/'+output.id+'.wav',seconds:output.seconds}:
-        {id:output.id,url:output.url,sound:output.qa.sound};
-      }catch{throw Error(synth?'voice_failed':'mix_failed')}
-     });
-    }
     if(path==='/api/brief')return json(await review.brief(data));
     if(path==='/api/tool-review'||path==='/api/render-approved'){
      const {project,language,reviewId}=data;

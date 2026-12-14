@@ -95,23 +95,6 @@ test('ComfyUI probes share one pair of loopback GETs and suggest only missing, c
  assert.equal(fetch.mock.callCount(),0);
 });
 
-test('Piper distinguishes unconfigured, empty and provisioned voice directories without running the executable',async t=>{
- const dir=scratch(t),exe=join(dir,'unused'),mark=join(dir,'executed');
- setting(t,'MOTION_PIPER_BIN',undefined);
- setting(t,'MOTION_PIPER_DIR',dir);
- assert.equal((await inspectTools(['piper']))[0].download,undefined);
- fs.writeFileSync(exe,'#!/bin/sh\ntouch "'+mark+'"\n',{mode:0o700});
- setting(t,'MOTION_PIPER_BIN',exe);
- const [empty]=await inspectTools(['piper']);
- assert.equal(empty.available,false);
- assert.match(empty.download.component,/tr_TR/);
- fs.writeFileSync(join(dir,'local.onnx'),'fixture');
- fs.writeFileSync(join(dir,'local.onnx.json'),JSON.stringify({language:{code:'tr_TR'},num_speakers:1}));
- const [found]=await inspectTools(['piper']);
- assert.equal(found.available,true);
- assert.equal(fs.existsSync(mark),false);
-});
-
 test('no Python or untrusted PATH executables run during inventory',async t=>{
  const dir=scratch(t),mark=join(dir,'executed');
  const file=join(dir,process.platform==='win32'?'espeak-ng.exe':'espeak-ng');
@@ -126,7 +109,7 @@ test('no Python or untrusted PATH executables run during inventory',async t=>{
   fs.writeFileSync(join(dir,d,f),'fixture');
  }
  fs.writeFileSync(join(dir,'model_index.json'),'{"_class_name":"WanVACEPipeline"}');
- const [vace,lip]=await inspectTools(['vace','lipsync','voice'],'en');
+ const [vace,lip]=await inspectTools(['vace','lipsync'],'en');
  if(process.platform==='darwin'){
   assert.ok(!vace.available&&!lip.available);
   assert.match(vace.issue,/CUDA/);

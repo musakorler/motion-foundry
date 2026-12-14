@@ -189,6 +189,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
   ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
   ['1.3.0','599bf24ab032da7cd0a9b1ee491659382fd8bc8100ffc6762de643e1d5212435'],
+  ['1.6.0','a2ad1e9cd82e36532a1ed37b25d894fbec2c47144f3d3d6d5ce163bc7392c7dc'],
   ['1.5.0','a46a87b25232a1b1cfee7256248f1e58ba7472bcf1efe7d05a07116f7b232bdf'],
   ['1.4.0','3ca968f0b41c8a94e982e2b52aa6f0715ffba58ac5077e3d251d051b75754650'],
   ['1.2.1','a248c4838f04647cb49e8aa652a9672ffda7564c0153cd64d6789e7de3d6bef9']
@@ -206,9 +207,10 @@ test('Generated legacy skills match released text and require an explicit upgrad
   assert.match(current,/validate_project/);
   assert.match(current,/firstFrame and endFrameExclusive/);
   assert.ok(current.includes('promo.json')&&current.includes('promo.md'));
-  for(const tool of ['preflight_brief','local_models','inspect_rig','dialogue_voices','render_dialogue',
-   'cinema_check','review_vision','generate_local_clip','performance_status','voice_cast_status',
-   'render_voice_cast','performance.md','voice-cast','lip-model'])assert.ok(current.includes(tool),tool);
+  assert.doesNotMatch(current,/ready_voice|render_dialogue|dialogue_voices|render_voice_cast|voice_cast_status/);
+  for(const tool of ['toolPlan.openMontage','mix_narration','wavHash','preflight_brief','local_models','inspect_rig',
+   'cinema_check','review_vision','generate_local_clip','performance_status',
+   'performance.md','voice-cast','lip-model'])assert.ok(current.includes(tool),tool);
   assert.match(current,/performance project\.json --render only when the user explicitly requests local rendering/);
   for(const safeguard of ['--mode local','--interactive','user’s own terminal','--send-and-pay TOKEN',
    'explicit user approval for that exact paid preview','Never retry a paid request automatically','Never ask for, display, or paste an API key'])

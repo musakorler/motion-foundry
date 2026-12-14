@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} f
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {workspace} from '../src/projects.js';
-import {dialogueSchema,renderDialogue,renderDialogueFile,openDialogue} from '../src/dialogue.js';
+import {dialogueSchema,renderDialogueFile,openDialogue} from '../src/dialogue.js';
 
 const line={actor:'deniz',startFrame:4,endFrame:32,text:'Pamuk, çiçek!',wav:'kuru ses.wav'};
 const manifest={id:'demo',frames:48,fps:24,lines:[line]};
@@ -31,21 +31,14 @@ function tone(file,kind='line'){
  writeFileSync(file,b);
 }
 
-test('MCP speech is data-only and rejects filenames, arbitrary voices as commands, markup and invalid timelines',async t=>{
- const {ws}=lab(t);
- const valid={...manifest,lines:[speech]};
- assert.equal(dialogueSchema.safeParse(valid).success,true);
- for(const edit of [{room:'room.wav'},{lines:[line]},...[
-  {voice:'-v remote;exec'},{voice:'../say'},{command:'echo'},{text:'[[rate 500]]'}, {text:'<voice>hello</voice>'},
-  {pitch:4},{wpm:500},{emotion:'random'},{wav:'line.wav'},{actor:'../../script'},{text:' '},{text:'…'}
- ].map(parts=>({lines:[{...speech,...parts}]}))]){
-  assert.equal(dialogueSchema.safeParse({...valid,...edit}).success,false);
+test('recordings reject speech synthesis fields, markup and invalid timelines',async t=>{
+ const {render,wav}=lab(t);
+ tone(wav);
+ for(const candidate of [speech,{...line,voice:'test'},{...line,pitch:2},{...line,wav:'../bad.wav'},{...line,text:'<voice>hello</voice>'}])
+  assert.equal(dialogueSchema.safeParse({...manifest,lines:[candidate]}).success,false);
+ for(const lines of [[line,line],[{...line,endFrame:50}],[{...line,startFrame:33}]]){
+  await assert.rejects(render({...manifest,lines}),/frame range|Overlapping/);
  }
- for(const edit of [{frames:3000},{frames:8},{lines:[speech,speech]},
-  {lines:[speech,{...speech,startFrame:24,endFrame:48,voice:'Other'}]}]){
-  await assert.rejects(renderDialogue(ws,{...valid,...edit}),/exceed|frame range|Overlapping|one voice/);
- }
- assert.deepEqual(readdirSync(ws.exports),[]);
 });
 
 test('CLI accepts only adjacent regular WAV files and cleans a failed render',async t=>{

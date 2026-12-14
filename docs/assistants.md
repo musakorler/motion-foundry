@@ -2,11 +2,11 @@
 
 [MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.0)
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.1)
 
 ## Install from source
 
-The 1.6.0 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
+The 1.6.1 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
 
 To build the installer yourself, run `npm run pack:agent` in a trusted checkout. It packages the current commit. Run `npx --yes --package=file:./mf.tgz motion-foundry codex` in that folder. For Claude Code use `claude` in place of `codex`. For an existing installation, [follow the upgrade steps](#upgrade-an-existing-installation). The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
 
@@ -17,13 +17,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
@@ -63,7 +63,7 @@ Official client references include [Codex MCP](https://developers.openai.com/cod
 
 ## Local film production
 
-The [local production guide](local-production.md#local-production) covers `preflight_brief`, `local_models`, `inspect_rig`, `cinema_check`, `dialogue_voices`, `render_dialogue`, `review_vision` and `generate_local_clip`. The single HTML editor does not include these tools. Actor clips require a supplied rig. Model downloads are separate and require explicit action. Only use a trusted local service.
+The [local production guide](local-production.md#local-production) covers `preflight_brief`, `local_models`, `inspect_rig`, `cinema_check`, `review_vision` and `generate_local_clip`. The single HTML editor does not include these tools. Actor clips require a supplied rig. Model downloads are separate and require explicit action. Only use a trusted local service.
 
 ## Upgrade an existing installation
 
@@ -99,7 +99,7 @@ Use the Node entry directly. npm can print status lines that interfere with MCP.
 
 Try “List Motion Foundry profiles. Use the stack profile to draft a six-second portrait title in Turkish. Save it under a new ID, render one local video, then report its path and technical checks.” A new folder does not inherit history from another copy.
 
-The server offers 46 tools including [list_ready_voices, render_ready_voice, mix_narration, measure_loudness, export_captions](sound.md), `plan_brief`, `review_connector`, list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
+The server offers 40 tools including [mix_narration, measure_loudness, export_captions](sound.md), `plan_brief`, `review_connector`, list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
 
 ## Stories
 
