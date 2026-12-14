@@ -2,7 +2,7 @@ import {planShots} from '../src/storyboard.js';
 import {board,sampleBrief} from '../studio/board.js';
 import {createStory} from '../engines/story.js';
 import {interpret} from '../src/intent.js';
-import {episode,initial,loadPhoto,resume,sizes} from './scene.js';
+import {episode,initial,loadPhoto,resume,sizes,validDuration} from './scene.js';
 import {recordingFormat,record} from './record.js';
 
 const $=id=>document.getElementById(id);
@@ -28,6 +28,8 @@ const labels={
 };
 const example=()=>t('Dikey, 6 saniye, yakınlaş, “Yeni bir sinyal”','Portrait, 6 seconds, zoom in, “A new signal”');
 const other=()=>t('Süre, kadraj, kamera, müzik ve tırnak içinde başlık. Boş bırakırsan örneği uygular.','Use duration, aspect, camera, music or a quoted title. Leave blank to apply the example.');
+const durationError=()=>t('3–15 aralığında tam saniye gir. Örneğin 4 saniye.','Use whole seconds (3–15), for example 4 seconds.');
+const canExport=()=>validDuration(current?.duration)&&current.duration===Number($('duration').value);
 const titleOf=n=>n==='1'?t('İlk sinyal','First signal'):n==='2'?t('Yakın temas','Close encounter'):t('Bir an','A moment');
 function failure(message){
  $('alert').textContent=message;$('alert').hidden=false;$('alert').scrollIntoView({block:'nearest'});
@@ -46,7 +48,7 @@ function setLabels(){
  $('scrub').setAttribute('aria-label',t('Zaman çizelgesi','Timeline'));
  $('close').setAttribute('aria-label',t('Kapat','Close'));
  $('preview').setAttribute('aria-label',t('Sahne önizlemesi','Scene preview'));
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.2.0/docs/'+t('first.tr.md','first.md');
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.2.1/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }
@@ -83,8 +85,10 @@ function play(){
 }
 function changed(dirty=true){
  if(!scene)return;
+ const controls=values();
+ if(!validDuration(controls.duration))return failure(durationError());
  stop();hideError();
- current=episode(world,values());
+ current=episode(world,controls);
  if(dirty)unsaved=true;
  $('scrub').max=current.duration;$('end').textContent=stamp(current.duration);
  $('technical').textContent=current.width+' × '+current.height+'  ·  '+current.duration+' s  ·  24 fps'+t(' hedef',' target');
@@ -107,21 +111,25 @@ const defaults=p=>({preset:p,title:titleOf(p),kicker:p==='3'?'':('K E P L E R   
 const mayLeave=()=>!unsaved||confirm(t('Kaydedilmemiş değişiklikler var. Sahne değiştirilsin mi?','Discard unsaved scene changes?'));
 function command(){
  const text=$('idea').value.trim()||example();
- try{
-  const v=interpret({mode:'story',prompt:text,language:tr?'tr':'en',aspect:'auto',world:'kepler'});
-  if((v.duration&&v.duration>15)||v.title.length>52||(v.aspect&&!Object.hasOwn(sizes,v.aspect)))throw Error();
-  const move=v.zoom===1?'in':v.zoom===-1?'out':v.direction===1?'right':v.direction===-1?'left':null;
-  const list=[];
-  for(const [name,value] of Object.entries({move,title:v.title,duration:v.duration,ratio:v.aspect})){
-   if(!value)continue;
-   $(name).value=value;list.push($(name).selectedOptions?.[0]?.text||value);
-  }
-  if(v.sound!==undefined){$('audio').checked=v.sound;list.push(v.sound?t('Müzikli','Music'):t('Sessiz','Silent'))}
-  if(list.length)changed();
-  $('feedback').textContent=list.length?t('Uygulandı · ','Applied · ')+list.join(' · '):t('Komut tanınmadı. ','Unrecognized direction. ')+other();
- }catch{
-  $('feedback').textContent=t('3–15 saniye, listeden bir kadraj ve en çok 52 karakterlik bir başlık kullan.','Use 3–15 seconds, a listed aspect and a title up to 52 characters.');
+ let v;
+ try{v=interpret({mode:'story',prompt:text,language:tr?'tr':'en',aspect:'auto',world:'kepler'})}
+ catch{$('feedback').textContent=durationError();return}
+ // Story mode reads unsigned times. Only inspect unquoted text for a minus sign.
+ if((v.duration!=null&&!validDuration(v.duration))||/(?:^|[\s,:;=(])[-‐‑‒–—−]\s*\d/.test(v.s)){
+  $('feedback').textContent=durationError();return;
  }
+ if(v.title.length>52||(v.aspect&&!Object.hasOwn(sizes,v.aspect))){
+  $('feedback').textContent=t('Listeden bir kadraj ve en çok 52 karakterlik bir başlık kullan.','Use a listed aspect and a title up to 52 characters.');return;
+ }
+ const move=v.zoom===1?'in':v.zoom===-1?'out':v.direction===1?'right':v.direction===-1?'left':null;
+ const list=[];
+ for(const [name,value] of Object.entries({move,title:v.title,duration:v.duration,ratio:v.aspect})){
+  if(!value)continue;
+  $(name).value=value;list.push($(name).selectedOptions?.[0]?.text||value);
+ }
+ if(v.sound!==undefined){$('audio').checked=v.sound;list.push(v.sound?t('Müzikli','Music'):t('Sessiz','Silent'))}
+ if(list.length)changed();
+ $('feedback').textContent=list.length?t('Uygulandı · ','Applied · ')+list.join(' · '):t('Komut tanınmadı. ','Unrecognized direction. ')+other();
 }
 function clearOutput(){
  if(media){$('movie').pause();$('movie').removeAttribute('src');$('movie').load();URL.revokeObjectURL(media);media=null}
@@ -129,6 +137,7 @@ function clearOutput(){
 }
 async function exportMovie(){
  if(recording)return;
+ if(!canExport())return failure(durationError());
  stop();lock(true);hideError();clearOutput();
  const take=current,ab=new AbortController();
  recording=ab;$('progress').value=0;
@@ -156,6 +165,7 @@ async function exportMovie(){
  }
 }
 function save(){
+ if(!canExport())return failure(durationError());
  const file=new Blob([JSON.stringify({world,episode:current})],{type:'application/json'});
  const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=current.id+'.mfstory.json';
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),45000);unsaved=false;

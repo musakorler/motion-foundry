@@ -1,5 +1,6 @@
 // Pure local planning. No credentials, network calls, provider settings or UI state.
 import {clean,interpret,silentAudio,unquoted} from './intent.js';
+import {requestsBlackCut} from './black-cut.js';
 
 const totalParts=(n,parts,i)=>Math.floor(n/parts)+(i<n%parts?1:0);
 const fail=message=>{throw Error(message)};
@@ -17,6 +18,26 @@ function notesStart(source,after){
   }
  }
  return source.length;
+}
+
+// In a conversational brief, a shot can be followed by film-wide notes
+// on the same line. Move only complete, recognizable trailing instructions.
+// Mask quotes for boundary detection but keep the author's original text.
+function splitNotes(description){
+ const boundaries=[...unquoted(description).matchAll(/(?<=[.!?;])\s|\r?\n/g)].map(m=>m.index);
+ const action=[],notes=[];
+ let start=0;
+ for(const end of [...boundaries,description.length]){
+  const original=description.slice(start,end);
+  const sentence=clean(original).trim().replace(/[.!?;]+$/,'').replace(/\s+/g,' ');
+  const sync=/^(?:(?:turkce )?dudak senkronu(?: istiyorum| olsun| gerekli)?|(?:use |i want )?(?:turkish )?lip[ -]?sync)$/.test(sentence);
+  const continuity=/^(?:(?:oyuncularin|karakterlerin) yuzleri ayni (?:kalsin|olsun|kalmali)|keep (?:the )?(?:actors['’]? )?faces consistent)$/.test(sentence);
+  const delivery=/^(?:(?:once )?her (?:cekimde|planda|sahnede) .+ kontrol et|model indirme|do not download (?:any )?models)$/.test(sentence);
+  if(start&&(sync||continuity||delivery))notes.push(original);
+  else action.push(original);
+  start=end;
+ }
+ return {description:action.join('').trim(),notes:notes.join('').trim()};
 }
 
 // Make room for heading-only shots between the timed shots. Keep source offsets
@@ -38,7 +59,8 @@ function labels(source,ranges){
  const named=candidates.filter(m=>m.named);
  const start=named[0]?.at??ranges[0]?.at??candidates[0]?.at;
  const end=notesStart(source,named.at(-1)?.at??start);
- const productionNotes=source.slice(end).trim();
+ const notes=[];
+ const headedNotes=source.slice(end).trim();
  source=source.slice(0,end).replace(/(?:\r?\n[ \t]*[━─=_*-]{3,}[ \t]*)+\s*$/,'');
  ranges=ranges.filter(r=>r.at<end);
  const explicit=candidates.filter(m=>m.at<end&&(m.named||
@@ -62,8 +84,12 @@ function labels(source,ranges){
   const body=range&&range.at>=until?
    [source.slice(until,range.at).replace(/[\s[(|]+$/,''),source.slice(range.until,end).replace(/^[\])]+/,'').trim()].filter(Boolean).join(' '):
    source.slice(until,end);
-  return {description:trimLabel(body),range};
+  const split=splitNotes(trimLabel(body));
+  if(split.notes)notes.push(split.notes);
+  return {description:split.description,range};
  });
+ if(headedNotes)notes.push(headedNotes);
+ const productionNotes=notes.join('\n');
  return {context:markers.length?source.slice(0,markers[0].at).replace(/[\s[(#*]+$/,''):'',shots,productionNotes};
 }
 
@@ -90,7 +116,9 @@ function divide(text,count){
 function layout(source,p,t,warnings,manual,fps){
  if(p.ranges.length>40)fail(t('Bir planda en fazla 40 sahne olabilir.','Plan at most 40 scenes at a time.'));
  const {shots,context,productionNotes}=labels(source,p.ranges);
- const writtenCount=p.s.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)[ -]*(?:sahne(?:lik)?|scenes?|shots?)\b/)?.[1];
+ const requested=p.s.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)[ \t-]*((?:esit(?: sureli)?|equal(?:[ -]length| duration)?)[ \t-]+)?(?:sahne(?:ye|lik)?|plan(?:a|lik)?|cekim(?:e|lik)?|scenes?|shots?)\b/);
+ const writtenCount=requested?.[1];
+ const equal=!!requested?.[2]||/\b(?:esit (?:sure\w*|uzunluk\w*|bol|ayir)|sure(?:ler|leri)? esit|equal (?:durations?|lengths?|time)|(?:split|divide\w*|distribute\w*) (?:equally|evenly)|(?:equally|evenly) (?:split|divide\w*|timed))\b/.test(p.s);
  const count=Number(({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
   bir:1,iki:2,uc:3,dort:4,bes:5,alti:6,yedi:7,sekiz:8,dokuz:9,on:10})[writtenCount]??writtenCount);
  const lastTimed=shots.findLastIndex(s=>s.range);
@@ -120,8 +148,11 @@ function layout(source,p,t,warnings,manual,fps){
   if(Math.abs(raw-n)>1e-6)warnings.push(t('Kesme zamanları en yakın kareye hizalandı.','Cut times were aligned to the nearest frame.'));
   return n;
  };
- // Preserve the established whole-second split for untimed material.
- const part=(span,n,i)=>span%fps===0?totalParts(span/fps,n,i)*fps:totalParts(span,n,i);
+ // For equal shots round cumulative cuts, so an indivisible remainder
+ // never shifts a cut more than half a frame. Keep ordinary inferred cuts
+ // on whole seconds when possible.
+ const part=(span,n,i)=>equal?Math.round(span*(i+1)/n)-Math.round(span*i/n):
+  span%fps===0?totalParts(span/fps,n,i)*fps:totalParts(span,n,i);
  const result=[];
  let cursor=0,pending=[];
  function add(description,span){
@@ -362,24 +393,30 @@ function lens(text){
  }
 }
 
+// Shared parsing and validation. A story can inherit its canvas and frame rate.
+export function deliveryHints(b,s,t,warnings=[]){
+ const rate=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps\b|frames per second|kare\s*\/\s*(?:sn|saniye|s)\b)/)?.[1]??
+  s.match(/\b(?:kare hizi|frame rate|fps)[ \t]*[:=]?[ \t]*(\d+(?:[.,]\d+)?)\b(?!\s*:)/)?.[1];
+ const hint=Number(rate?.replace(',','.'));
+ const fps=b.fps??(rate?hint:undefined);
+ const size=s.match(/\b(\d{3,5})\s*[x×]\s*(\d{3,5})\b/);
+ const resolutionHint=/\b(?:4k|uhd|2160p)\b/.test(s)?'2160p':/\b(?:1080p|fhd|full hd)\b/.test(s)?'1080p':
+  /\b720p\b/.test(s)?'720p':size?Math.min(+size[1],+size[2])+'p':undefined;
+ const resolution=b.resolution??resolutionHint;
+ if(fps!=null&&![24,25,30,60].includes(fps))fail(t('Çıkış için 24, 25, 30 veya 60 fps seç.','Choose 24, 25, 30 or 60 fps for delivery.'));
+ if((resolution!=null&&!['720p','1080p','2160p'].includes(resolution))||(!b.resolution&&/\b(?:8k|4320p)\b/.test(s)))
+  fail(t('720p, 1080p veya 2160p seç.','Choose 720p, 1080p or 2160p.'));
+ if((rate&&fps!==hint)||(resolutionHint&&resolution!==resolutionHint))warnings.push(t('Seçtiğin çıkış ayarları metindeki ayarların yerini aldı.','The selected delivery controls override the written settings.'));
+ return {fps,resolution,size};
+}
+
 function specs(b,p,t,warnings){
  const {s}=p;
  if(new Set(p.totals).size>1&&b.duration==null)fail(t('Birden fazla toplam süre var. Tek bir süre seç.','Conflicting total durations. Choose one total length.'));
  if(b.duration!=null&&p.declared!=null&&b.duration!==p.declared)warnings.push(t('Seçilen süre metindeki sürenin yerini aldı.','The duration control overrides the written length.'));
- const rate=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps\b|frames per second|kare\s*\/\s*(?:sn|saniye|s)\b)/)?.[1]??
-  s.match(/\b(?:kare hizi|frame rate|fps)[ \t]*[:=]?[ \t]*(\d+(?:[.,]\d+)?)\b(?!\s*:)/)?.[1];
- const hint=Number(rate?.replace(',','.'));
- const fps=b.fps??(rate?hint:24);
- const size=s.match(/\b(\d{3,5})\s*[x×]\s*(\d{3,5})\b/);
- const resolutionHint=/\b(?:4k|uhd|2160p)\b/.test(s)?'2160p':/\b(?:1080p|fhd|full hd)\b/.test(s)?'1080p':
-  /\b720p\b/.test(s)?'720p':size?Math.min(+size[1],+size[2])+'p':undefined;
- const resolution=b.resolution??resolutionHint??'720p';
+ const {fps=24,resolution='720p',size}=deliveryHints(b,s,t,warnings);
  const aspect=p.aspect??(size&&+size[2]>+size[1]?'9:16':'16:9');
  if(!['16:9','9:16'].includes(aspect))fail(t('Yapay zekâ için 16:9 veya 9:16 seç.','Choose 16:9 or 9:16 for generated footage.'));
- if(![24,25,30,60].includes(fps))fail(t('Çıkış için 24, 25, 30 veya 60 fps seç.','Choose 24, 25, 30 or 60 fps for delivery.'));
- if(!['720p','1080p','2160p'].includes(resolution)||(!b.resolution&&/\b(?:8k|4320p)\b/.test(s)))
-  fail(t('720p, 1080p veya 2160p seç.','Choose 720p, 1080p or 2160p.'));
- if((rate&&fps!==hint)||(resolutionHint&&resolution!==resolutionHint))warnings.push(t('Seçtiğin çıkış ayarları metindeki ayarların yerini aldı.','The selected delivery controls override the written settings.'));
  if(size&&Math.abs(+size[1]/+size[2]-(aspect==='16:9'?16/9:9/16))>.01)warnings.push(t('Boyut ve oran farklı. Çıkış oranı '+aspect+' olacak.','Dimensions and ratio disagree. The final frame will use '+aspect+'.'));
  return {fps,resolution,aspect};
 }
@@ -455,7 +492,7 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
   if(index===shots.length&&/son karede (?:ani )?sessizlik|silence (?:on|at) the (?:last|final) frame/.test(clean(s+' '+productionNotes)))
    sound+=t(' Son karede sesi kes.','Cut audio on the last frame.');
   if(silentAudio(s)||silentAudio(context))sound=t('Ses kullanma.','Keep this shot silent.');
-  if(/cut to black|siyaha kes/.test(s))exit=t('Son hareketin ardından siyaha kes.','Cut to black after the last movement.');
+  if(requestsBlackCut(description))exit=t('Son hareketin ardından siyaha kes.','Cut to black after the last movement.');
   if(/documentary|belgesel/.test(p.s))vfx+=t(' Görüntüyü canlandırma olarak işaretle ve kaynağı doğrula.',' Label this as a reconstruction and verify the source.');
   const previous=scenes.at(-1);
   const continuity=memory+' · '+(previous?t('Önceki kesme — ','Prior cut — ')+previous.cues.at(-1).note:t('İlk karede ölçeği belirle.','Set scale in the opening frame.'));

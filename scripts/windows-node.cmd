@@ -6,6 +6,7 @@ set "tools=.motion\tools.nosync"
 set "private=%tools%\%stem%"
 set "system=%SystemRoot%\System32"
 if exist "%private%" goto existing
+if "%MOTION_PRIVATE_NODE%"=="1" goto download
 for %%N in (node.exe) do set "MF_NODE=%%~$PATH:N"
 if not defined MF_NODE set "MF_NODE=%ProgramFiles%\nodejs\node.exe"
 if not exist "%MF_NODE%" goto download

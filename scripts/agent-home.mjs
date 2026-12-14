@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '1cf5ca47e20b359ebbf9aa55a1781004a62538f9':[
+  'b3263273527b7a53eda5e4af61efed4379085b95351f200f2fce252daddf265f',
+  '3af274148f7dfba406b61b6dd1e834d83f71e5d7a42a9babc984292ddb8b0cd9',
+  'ce9a5072d1ad5ddba46a4850f2e4d325cb96a005a61bb27f5fea70923a6934cd',
+  '461a7467d8eb3bbdef57ee71876ce80a9565c533afe8cc5a315a7b7c095be3af'
+ ],
  '8e181fad2118bd6a6ff8f979b2fcd81f2cf01c13':[
   '5c22418a7b4055aefcc154f16ecf05a1235acf616cefa5693abc29bd864beed7',
   '5f393b290224cd9ec642195314159c21a6bd0bd28b55069270b268a410b29123',
@@ -116,12 +122,15 @@ function requireRelease(target){
  return JSON.parse(read(join(target,marker)));
 }
 
+export function isKnownReleaseMarker({commit,digest},known=previousReleases){
+ return Object.hasOwn(known,commit)&&known[commit].includes(digest);
+}
 export function upgradeRelease(source,target,commit,prepare,known=previousReleases){
  const saved=requireRelease(target);
  if(saved.commit===commit){materialize(source,target,commit);return null}
  function verify(){
   const current=requireRelease(target);
-  if(!Object.hasOwn(known,saved.commit)||!known[saved.commit].includes(saved.digest)||
+  if(!isKnownReleaseMarker(saved,known)||
      current.commit!==saved.commit||current.digest!==saved.digest||treeDigest(target,target,true)!==saved.digest)
    throw Error('Unknown or modified release. Keep this installation and back it up before reinstalling.');
  }

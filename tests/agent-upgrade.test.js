@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {installSkill,materialize,skillStatus,skillText,upgradeRelease} from '../scripts/agent-home.mjs';
+import {installSkill,isKnownReleaseMarker,materialize,skillStatus,skillText,upgradeRelease} from '../scripts/agent-home.mjs';
 
 const read=file=>readFileSync(file,'utf8');
 const from='a'.repeat(40),to='b'.repeat(40);
@@ -70,6 +70,33 @@ test('Edited code, added files, unrecognized releases and custom skills are neve
  writeFileSync(file,'my skill');
  assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
  assert.equal(read(file),'my skill');
+});
+test('1.2.0 recognizes both ignore-file names on POSIX and Windows but still verifies installed bytes',t=>{
+ const {root,source}=lab(t);
+ const commit='1cf5ca47e20b359ebbf9aa55a1781004a62538f9';
+ for(const digest of [
+  'b3263273527b7a53eda5e4af61efed4379085b95351f200f2fce252daddf265f',
+  '3af274148f7dfba406b61b6dd1e834d83f71e5d7a42a9babc984292ddb8b0cd9',
+  'ce9a5072d1ad5ddba46a4850f2e4d325cb96a005a61bb27f5fea70923a6934cd',
+  '461a7467d8eb3bbdef57ee71876ce80a9565c533afe8cc5a315a7b7c095be3af'
+ ]){
+  assert.ok(isKnownReleaseMarker({commit,digest}));
+  assert.ok(!isKnownReleaseMarker({commit:from,digest}));
+  writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({commit,digest}));
+  assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('must verify installed bytes first')),/Unknown or modified/);
+ }
+ assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
+ assert.equal(read(join(root,'projects','data')),'projects');
+});
+test('The 1.2.0 skill remains current and custom changes are preserved',t=>{
+ const {root,file,dir}=lab(t);
+ const template=skillText('mf-root').replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
+ assert.equal(createHash('sha256').update(template).digest('hex'),'a248c4838f04647cb49e8aa652a9672ffda7564c0153cd64d6789e7de3d6bef9');
+ writeFileSync(file,skillText(root));
+ assert.equal(installSkill(dir,root,true),'existing');
+ writeFileSync(file,skillText(root)+'custom');
+ assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
+ assert.equal(read(file),skillText(root)+'custom');
 });
 test('An authentic 1.0.0 marker cannot authorize a different source tree',t=>{
  const {root,source,file,dir}=lab(t);

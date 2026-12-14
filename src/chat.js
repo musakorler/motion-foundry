@@ -23,17 +23,7 @@ export const renderBriefSchema=briefSchema.extend({
 export function directBrief(ws,input){
  const brief=renderBriefSchema.parse(input);
  if(brief.mode==='promo'||brief.world==='none')throw Error('Select a story world for a story.');
- const plan=planBrief(ws,{...brief,mode:'story'});
- if(plan.format!=='mp4')throw Error('Local story export requires MP4.');
- const e=plan.episode;
- if(brief.fps)e.fps=brief.fps;
- if(brief.resolution){
-  const short=parseInt(brief.resolution,10),long=short*16/9;
-  if(e.width*9===e.height*16){e.width=long;e.height=short}
-  else if(e.height*9===e.width*16){e.height=long;e.width=short}
-  else throw Error('Set aspect to 16:9 or 9:16 for a resolution preset, or omit resolution.');
- }
- return plan;
+ return planBrief(ws,{...brief,mode:'story'});
 }
 
 function delivery(ws,result){

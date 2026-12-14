@@ -2,7 +2,7 @@
 // are interpreted. This is an editor for locked sources, not an image model.
 import {promoOptions} from './promo-schema.js';
 import {planPromo,routeBrief} from './promo.js';
-import {planShots} from './storyboard.js';
+import {planShots,deliveryHints} from './storyboard.js';
 import {clean,interpret} from './intent.js';
 import {z} from 'zod';
 import {join} from 'node:path';
@@ -68,8 +68,17 @@ function makeCut(ws,b,p,w,base){
  const kepler=w.assets.map(a=>a.builtin).join(',')==='sky,rover,bird';
  const old=base??(kepler?sample(w,1):null);
  const d=p.duration??old?.duration??(b.world==='winter'?15:8);
- const [width,height]=p.aspect?formats[p.aspect]:[old?.width??1280,old?.height??720];
- const layers=old?structuredClone(old.layers):b.world==='winter'?winterCut(w,tr,d,p.aspect):fresh(w,d,width,height);
+ const {fps,resolution,size}=deliveryHints(b,p.s,(a,b)=>tr?a:b);
+ const aspect=p.aspect??(size?(+size[2]>+size[1]?'9:16':'16:9'):null);
+ let [width,height]=aspect?formats[aspect]:[old?.width??1280,old?.height??720];
+ if(resolution){
+  const short=parseInt(resolution,10),long=short*16/9;
+  if(width*9===height*16)[width,height]=[long,short];
+  else if(height*9===width*16)[width,height]=[short,long];
+  else throw Error(tr?'Çözünürlük ön ayarı için 16:9 veya 9:16 seçin ya da ön ayarı kaldırın.':
+   'Set aspect to 16:9 or 9:16 for a resolution preset, or omit resolution.');
+ }
+ const layers=old?structuredClone(old.layers):b.world==='winter'?winterCut(w,tr,d,aspect):fresh(w,d,width,height);
  const names=new Map(w.assets.map(a=>[a.id,a]));
  const selected=w.assets.filter(a=>a.role!=='location'&&p.s.includes(clean(a.name))).map(a=>a.id);
  const changed=[];
@@ -119,7 +128,7 @@ function makeCut(ws,b,p,w,base){
   else layers.push(layer('text',title,.84,.125,0,d,[key(0,.5,.72,.9),key(d,.5,.68,1)]));
  }
  const e={id:'take-'+randomUUID().slice(0,12),title:(p.title||b.prompt).slice(0,70).trim(),world:w.hash,width,height,
-  duration:d,fps:old?.fps??(b.world==='winter'?30:24),audio:p.sound??old?.audio??true,background:old?.background??'#0b162a',layers};
+  duration:d,fps:fps??old?.fps??(b.world==='winter'?30:24),audio:p.sound??old?.audio??true,background:old?.background??'#0b162a',layers};
  return {episode:validateEpisode(e,w),targets:changed};
 }
 function fieldNotes(b,p,w){
@@ -164,6 +173,7 @@ export function planBrief(ws,input){
   result.format='mp4';return result;
  }
  if(!w)throw Error('Select a world first.');
+ if(p.format!=='mp4')throw Error(b.language==='tr'?'Yerel hikâye çıktısı için MP4 seçin.':'Local story export requires MP4.');
  const base=b.base?readStory(ws,b.base.id,b.base.revision):null;
  if(base&&base.world!==w.hash)throw Error('The chosen episode belongs to a different world.');
  const {episode,targets}=makeCut(ws,b,p,w,base);

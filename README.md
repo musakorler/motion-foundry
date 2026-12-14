@@ -1,6 +1,12 @@
 # Motion Foundry
 
-## 1.2.0 önizlemesi
+## 1.2.1 önizlemesi
+
+**Bu sürümde** Türkçe eşit plan istekleri karelere göre bölünür. Genel dudak senkronu isteği konuşulan çekime uygulanır. “Siyaha kesme” talimatı geçiş eklemez. Hikâye planı ve çıktı aynı boyut ve kare hızını kullanır.
+
+Tek dosyalı editörde 3–15 arasında tam saniye seçin. Geçersiz süre önceki ayarlarınızı korur. Studio, üretimden önce seçilen MP4 kaynaklarını denetler. 121 saniyeyi aşan kaynakları önce Film’de kırpın.
+
+[Windows’ta ZIP ile kurulum](docs/sohbet.md#windows) · [Windows setup and troubleshooting](docs/setup.md#windows) · [Otomatik testler](https://github.com/musakorler/motion-foundry/actions/workflows/windows-ffmpeg.yml)
 
 **[Kare hassasiyetinde kurgu](docs/local-production.md)** · Örneğin 5 saniyelik bir filmde 1,25, 2,75 ve 4,00 saniyede kesme yapabilirsiniz. 24 fps seçtiğinizde dört çekim sırasıyla 30, 36, 30 ve 24 kare sürer. Asistan konuşma ve dudak senkronu gereksinimlerini çekim bazında gösterir. Fotogerçekçi oyunculuk için uygun model veya kullanım izniniz olan video gerekir.
 
@@ -20,15 +26,15 @@ Kendi bilgisayarında **Codex** veya **Claude Code** aç. Aşağıdaki satırlar
 
 **Codex**
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz codex
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/mf.tgz codex
 ```
 
 **Claude Code**
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz claude
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/mf.tgz claude
 ```
 
-**0.7.0, 0.8.0, 1.0.0, 1.1.0 veya 1.2.0-dev.1 kullanıyorsan** üretimleri durdur, projelerini yedekle ve yukarıdaki komutun sonuna `--upgrade` ekle. [Güncelleme ayrıntıları](docs/sohbet.md)
+**0.7.0, 0.8.0, 1.0.0, 1.1.0, 1.2.0 veya 1.2.0-dev.1 kullanıyorsan** üretimleri durdur, projelerini yedekle ve yukarıdaki komutun sonuna `--upgrade` ekle. [Güncelleme ayrıntıları](docs/sohbet.md)
 
 **Oyunculu film üretimi** · [Otomatik, yerel ve bulut üretimi](docs/performance.md) · [Ayrı Türkçe sesler](docs/voice-cast.md) · [Dudak senkronu](docs/lip-sync.md)
 
@@ -61,19 +67,19 @@ The assistant install does not bundle model weights. Use an authorized rig and r
 **English** · In local Codex or Claude Code, ask the assistant to run the corresponding `npx` command below. It installs the selected user's skill and local MCP tools, checks them and renders a three-second sample. Your assistant may request permission. [Read the installation, recovery and removal guide](docs/assistants.md) · [Türkçe kurulum ve kaldırma](docs/sohbet.md).
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/mf.tgz codex
 ```
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/mf.tgz claude
 ```
 
 ## Tarayıcı seçenekleri · Browser editors
 
-**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry-v1.2.0.zip)
+**[Kurulumsuz dene · Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry.html)**　·　[Türkçe ilk adımlar](docs/first.tr.md)　·　[English guide](docs/first.md)　·　[Full Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry-v1.2.1.zip)
 
 **İlk videon için** yukarıdaki HTML dosyasını indir ve bilgisayarında güncel Chrome veya Safari ile aç. **Başlık** alanını değiştir, **Videoyu oluştur** düğmesine bas, sekmeyi açık tut ve **Videoyu indir** ile kaydet. ZIP indirdiysen aynı araç **START.html** içinde. Mac’te `.command` dosyası açman veya güvenlik ayarlarını değiştirmen gerekmiyor.
 
-**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
+**Try the editor in one file.** [Download Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry.html), open it in your desktop browser and choose **EN**. Edit the title, play a scene or add a photo. Choose **Create video**, keep the tab visible and select **Download video**. No installation, server, sign-in or cloud key required.
 
 **Çok sahneli film planla** ile 32.000 karaktere ve 120 saniyeye kadar bir senaryo gir. [Altı sahnelik örneği dene](docs/first.tr.md). **Planı indir** ile kaydet ve tam Studio’da **Yapay zekâ → Kaydedilmiş planı aç** ile istemleri gözden geçir. Klipleri bulutta üretmek veya kendi MP4 çıktılarını birleştirmek için tam Studio’yu kullan. [Model, veri ve ücret bilgileri](docs/providers.md).
 
@@ -81,7 +87,7 @@ npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/
 
 | | Start · tek dosya | Studio · yerel kurulum |
 | --- | --- | --- |
-| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry-v1.2.0.zip) → **SETUP.html** |
+| İlk adım / Start | [HTML dosyasını indir](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry.html) | [ZIP’i indir](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry-v1.2.1.zip) → **SETUP.html** |
 | İçerik / Media | Kepler, PNG, JPEG, WebP | Custom casts, timelines, footage, CAD, Three.js, HyperFrames |
 | Plan / Storyboard | 3–120 s · 32,000 characters · JSON | Editable shots, timing, continuity and assembly |
 | Çıktı / Export | 3–15 s · MP4 or WebM depending on browser | MP4, WebM and ProRes MOV |
@@ -175,7 +181,7 @@ Choose **CAD ↗** in Studio. Start with the synthetic L-shaped plan or open an 
 
 Generated files and connection settings are ignored by Git. Keep backups of personal work. Video and audio are checked technically. Human review remains essential for storytelling and claims.
 
-## Public preview 1.2.0
+## Public preview 1.2.1
 
 Individuals and organizations can download, run and customize this software locally to make their own videos. See the [local-use license](LICENSE.md) for the scope. Redistribution, resale of the software and hosted service rights are outside this permission. Separate terms apply to third-party tools. No account or checkout is required for this preview.
 

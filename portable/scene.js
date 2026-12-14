@@ -2,6 +2,7 @@ import {sample} from '../src/demos.js';
 
 export const initial=__KEPLER__;
 export const sizes={'16:9':[1280,720],'9:16':[720,1280],'1:1':[900,900],'4:5':[864,1080]};
+export const validDuration=d=>Number.isInteger(d)&&d>=3&&d<=15;
 const key=(time,x=.5,y=.5,scale=1,opacity=1)=>({time,x,y,scale,opacity,rotation:0});
 const asset=(id,keys,duration)=>({kind:'asset',value:id,width:1,height:1,start:0,end:duration,keys,ease:'smooth',color:'#ffffff'});
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -83,7 +84,7 @@ export async function resume(file){
  const {world,episode:e}=JSON.parse(await file.text());
  const [,preset,move]=/^start-([123])-(natural|left|right|in|out)-[0-9a-f]{12}$/.exec(e.id)||[];
  const ratio=Object.keys(sizes).find(r=>sizes[r][0]===e.width&&sizes[r][1]===e.height);
- if(!ratio||!preset||!Number.isInteger(e.duration)||e.duration<3||e.duration>15||typeof e.audio!=='boolean'||
+ if(!ratio||!preset||!validDuration(e.duration)||typeof e.audio!=='boolean'||
   !Array.isArray(e.layers)||e.layers.length>6)throw Error('Studio');
  let locked=initial;
  if(preset==='3'){

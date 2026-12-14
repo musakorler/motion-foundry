@@ -11,7 +11,7 @@ Motion Foundry is a public preview under a [local-use license](../LICENSE.md). T
 - [ZWCAD](https://www.zwsoft.com/product/zwcad) is a separate product of ZWSOFT. This project includes its own experimental LISP exporter. No CAD software, third-party SDK, endorsement or certified compatibility is included.
 - [Git](https://git-scm.com/downloads) is used for version control. A ZIP checkout can run without Git. Coding clients and their account subscriptions are separate.
 
-## Optional services in 1.2.0
+## Optional services in 1.2.1
 
 - [Seedance via fal](https://fal.ai/models/bytedance/seedance-2.0/reference-to-video/api) handles explicitly approved reference video requests. See [privacy](legal/overview.md) and [usage](performance.md).
 - Separate local environments may use [Wan VACE](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers), [Diffusers](https://github.com/huggingface/diffusers), [LatentSync](https://github.com/bytedance/LatentSync), [Piper](https://github.com/OHF-Voice/piper1-gpl) and individually licensed checkpoints. The release includes adapters. Check each tool, model and voice license for your intended use before installing them.
