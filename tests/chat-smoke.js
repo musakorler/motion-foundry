@@ -14,7 +14,7 @@ const base=realpathSync(mkdtempSync(join(tmpdir(),'Motion Foundry chat ')));
 const checkout=join(base,'Local installation');
 const c=new Client({name:'chat-smoke',version:'1.0.0'});
 try{
- for(const item of ['package.json','src','templates','examples','scripts','engines','studio']){
+ for(const item of ['package.json','src','templates','examples','scripts','engines','portable','studio']){
   cpSync(join(root,item),join(checkout,item),{recursive:true,filter:source=>!source.endsWith('node_modules')});
  }
  symlinkSync(join(root,'node_modules'),join(checkout,'node_modules'),process.platform==='win32'?'junction':'dir');
@@ -76,6 +76,16 @@ try{
  const files=JSON.parse(history.content[0].text).map(r=>r.file);
  assert.deepEqual(files,[next.file,edit.file,b.file,a.file]);
  console.log('MCP and CLI · verified ordered cuts, absolute paths, QA and source hashes');
+ const pavilion=await call('render_brief',{mode:'story',language:'tr',world:'pavilion',aspect:'16:9',
+  resolution:'720p',fps:24,duration:3,prompt:'Başlık “Işık ve Form”.'});
+ assert.equal(pavilion.story.title,'Işık ve Form');
+ assert.equal(pavilion.qa.frames,72);
+ const voices=await c.callTool({name:'list_ready_voices',arguments:{}});
+ assert.ok(!voices.isError);
+ const library=JSON.parse(voices.content[0].text);
+ assert.ok(library.available);
+ assert.equal(library.voices.length,4);
+ console.log('MCP · Pavilion and offline voice library available from isolated installation');
  const story={mode:'story',language:'tr',world:'kepler',aspect:'16:9',resolution:'1080p',fps:60,
   prompt:'Mira sağa ilerlesin.',duration:3};
  const preview=await c.callTool({name:'plan_brief',arguments:story});
