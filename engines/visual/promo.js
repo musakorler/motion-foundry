@@ -168,8 +168,8 @@ function wind(c, s) {
   const roof = high.map(([x, y]) => iso(x, y, height))
   function traces(front) {
     c.save()
-    for (let i = 0; i < 25; i++) {
-      const u = i / 24
+    for (let i = 0; i < 19; i++) {
+      const u = i / 18
       const offset = Math.sin(seed + i * 5.89)
       const phase = fract(.29 * t + .409 * i + seed)
       const y = 108 + u * 518
@@ -183,15 +183,15 @@ function wind(c, s) {
           7 * Math.sin(x * .012 - t + offset) +
           wake * 29 * Math.sin(x * .024 - 2.7 * t + u * 11)]
       }
-      const a = front ? blend(blue, ink, .26) : blue
+      const a = front ? blend(blue, ink, .42) : blend(blue, ink, .13)
       const pts = Array.from({ length: 76 }, (_, j) => sample(5 + j * 13.2))
-      c.globalAlpha = front ? .56 : .42
-      path(c, pts, null, gradient(c, [5, 0], [995, 0], [a+'00', a, a, a, a+'00']), i % 3 ? 1.4 : 2.1)
+      c.globalAlpha = front ? .73 : .55
+      path(c, pts, null, gradient(c, [5, 0], [995, 0], [a+'00', a, a, a, a+'00']), i % 3 ? 2.1 : 3.2)
       const x = 1000 * phase
       c.globalAlpha = clamp(Math.min(phase, 1 - phase) * 9)
       const stroke = front ? blend(accent, ink, .39) : thin
-      path(c, Array.from({ length: 9 }, (_, j) => sample(x - (8 - j) * 4)), null, stroke, 2.5)
-      disc(c, ...sample(x), 3.4, front ? accent : blue, stroke, 1)
+      path(c, Array.from({ length: 9 }, (_, j) => sample(x - (8 - j) * 5)), null, stroke, 3.6)
+      disc(c, ...sample(x), 4.5, front ? accent : blue, stroke, 1.4)
     }
     c.restore()
   }
@@ -447,7 +447,19 @@ function lettering(c,p,scene,s,wide) {
   if (!isEnd) {
     const y = top - u*(wide ? .042 : .022)
     c.fillStyle = accent
-    c.fillRect(x,y,u*(.055 + .073*entry),u*.008)
+    const length = u*(.055 + .073*entry)
+    c.fillRect(x,y,length,u*.008)
+    // Label matched views without changing the script or authored single shots.
+    const base = scene.kind.replace(/3d$/, '')
+    const spatial = base !== scene.kind
+    const other = spatial ? base : base+'3d'
+    if ((base === 'wind' || base === 'daylight') &&
+        !/\b[23][bd]\b/i.test(headline+' '+detail) &&
+        p.promo.scenes.some(shot => shot.kind === other && shot.headline === headline)) {
+      const label = (spatial ? '3' : '2') + (p.promo.language === 'tr' ? 'B' : 'D')
+      const mark = fit(c,label,u*.1,u*.043,u*.037,700)
+      textBlock(c,mark,x+length+u*.02,y+u*.004-mark.height*.5,ink,1,0,'left')
+    }
   }
   textBlock(c,heading,x,top,ink,entry,strength*.8,align)
   textBlock(c,fine,x,top+heading.height+gap,blend(ink,paper,.14),entry-.056,strength,align)

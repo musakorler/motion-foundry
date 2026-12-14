@@ -115,7 +115,7 @@ function labels(){
   'promo-brand-label':t('Marka','Brand'),'promo-title-label':t('Başlık','Title'),
   'promo-subtitle-label':t('Alt başlık','Subtitle'),'promo-endcard-label':t('Kapanış metni','Closing line'),
   'promo-extra-label':t('Sahneler, grafik ve kaynak video','Scenes, chart and source video'),
-  'promo-points-label':t('Her sahne için bir satır yaz. Açıklama isteğe bağlı.','Enter one line per scene. Details are optional.'),
+  'promo-points-label':t('Her sahne için bir satır yaz. 2B ve 3B sahneleri otomatik eşleştirmek için boş bırak.','Enter one line per scene. Leave blank for automatic 2D and 3D pairs.'),
   'promo-values-label':t('Sütun grafiği için 2–5 satır gir. Binlik ayırıcı kullanma.','For a bar chart enter 2–5 lines. Omit thousands separators.'),
   'promo-footage-label':t('İzinli yerel videonun arşiv kimliği','Approved local video archive ID'),
   importPlan:t('Kaydedilmiş planı aç','Open saved plan'),cadence:t('Teslim kare hızı','Delivery fps'),delivery:t('Teslim çözünürlüğü','Delivery resolution'),
