@@ -25,8 +25,9 @@ try{
  p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status())});
  p.on('request',r=>{if(r.url().endsWith('/api/generate'))errors.push('Unexpected generation request')});
  const home=async()=>{
-  await p.goto(url,{waitUntil:'networkidle0'});
-  await p.waitForFunction(()=>document.getElementById('heading').textContent);
+  await p.goto(url,{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.getElementById('heading').textContent&&
+   document.getElementById('frame').naturalWidth>250);
   if(await p.$eval('#lang',e=>e.textContent)==='TR')await p.click('#lang');
  };
  const desktop={width:1360,height:895};
