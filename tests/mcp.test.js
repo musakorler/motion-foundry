@@ -10,16 +10,24 @@ test('stdio handshake, listing, reading and validation',async()=>{
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,41);
+  assert.equal(tools.length,46);
   assert.ok(tools.find(t=>t.name==='plan_brief').inputSchema.properties.hostTools);
   assert.ok(tools.find(t=>t.name==='review_connector').inputSchema.properties.allowTransfer);
-  for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots','render_voice_cast','render_dialogue','generate_local_clip']){
+  for(const name of ['render_ready_voice','export_captions','mix_narration','render_brief','assemble_clips','render_cinema','repair_shots','render_voice_cast','render_dialogue','generate_local_clip']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
    assert.equal(t.annotations.openWorldHint,false);
    assert.equal(t.inputSchema.additionalProperties,false);
   }
   const call=(name,args)=>c.callTool({name,arguments:args});
+  const inventory=JSON.parse((await call('list_ready_voices',{})).content[0].text);
+  assert.equal(inventory.voices.length,4);
+  const readout={voice:'en-female',text:'The light changes.'};
+  const preview=JSON.parse((await call('render_ready_voice',readout)).content[0].text);
+  assert.equal(preview.rendered,false);
+  assert.ok(preview.toolPlan.reviewId);
+  assert.ok((await call('render_ready_voice',{...readout,text:'Changed',approvedReview:preview.toolPlan.reviewId})).isError);
+  assert.ok((await call('measure_loudness',{id:'../video'})).isError);
   const hostTools=[{server:'narration',tool:'create_voiceover'}];
   const idea={language:'en',prompt:'Create a voiceover for a 6-second title video.',hostTools};
   const livePlan=JSON.parse((await call('plan_brief',idea)).content[0].text);

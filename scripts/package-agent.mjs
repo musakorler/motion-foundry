@@ -1,5 +1,6 @@
 // Package only a committed tree. The outer package has no dependencies or install
 // hooks. npx runs the explicit command, then npm ci installs the inner lock once.
+import {checkPublic} from './check-public.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -9,6 +10,7 @@ const out=resolve(process.argv[2]||'mf.tgz');
 const cwd=resolve(import.meta.dirname,'..');
 const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
 const commit=git('rev-parse','HEAD');
+checkPublic(commit);
 const {version,engines}=JSON.parse(git('show',commit+':package.json'));
 const bin='app/scripts/install-agent.mjs';
 for(const f of [bin.slice(4),'scripts/agent-register.mjs','scripts/agent-check.mjs','src/chat.js','package-lock.json']){

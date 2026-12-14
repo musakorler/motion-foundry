@@ -2,19 +2,19 @@
 
 [MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
 
-[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.5.0) · [Gizlilik](legal/privacy.tr.md)
+[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.0) · [Gizlilik](legal/privacy.tr.md)
 
 Kendi bilgisayarınızda oturum açtığınız **Codex** veya **Claude Code** içinde çalışın. Bu yöntem yerel komut çalıştırma ve kullanıcı düzeyinde araç ekleme izni gerektirir. ChatGPT’nin sıradan web sohbeti yerel Codex ayarlarınızı okumaz. İş hesabınızda araçları yöneticiniz sınırlayabilir.
 
 ## Windows
 
-İlk kurulum için [Studio ZIP paketini](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry-v1.5.0.zip) kalıcı bir klasöre çıkarın. Klasörde Dosya Gezgini adres çubuğuna `cmd` yazın ve Enter’a basın. Claude Code için `Install.cmd -Agent claude`, Codex için `Install.cmd -Agent codex` çalıştırın. Kurulumdan sonra klasörü taşımayın. Önceki npx kurulumunu güncellemek için aşağıdaki güncelleme adımlarını izleyin.
+İlk kurulum için [Studio ZIP paketini](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip) kalıcı bir klasöre çıkarın. Klasörde Dosya Gezgini adres çubuğuna `cmd` yazın ve Enter’a basın. Claude Code için `Install.cmd -Agent claude`, Codex için `Install.cmd -Agent codex` çalıştırın. Kurulumdan sonra klasörü taşımayın. Önceki npx kurulumunu güncellemek için aşağıdaki güncelleme adımlarını izleyin.
 
 Windows x64’te uygun Node.js ve npm yoksa kurulum nodejs.org üzerinden yerel bir kopya indirir ve SHA-256 değerini doğrular. npx paket indirilmeden sertifika hatası verirse ZIP yolunu kullanabilirsiniz. Sorun devam ederse ağ yöneticinizden sertifika zincirini denetlemesini isteyin. TLS doğrulamasını açık tutun.
 
 ## Kaynak kopyasından kurulum
 
-1.5.0 önizlemesi [Tanıtım](promo.md) akışını içerir. Yayımlanmış paketi kullanmak için aşağıdaki tek satırlık komutu seçin.
+1.6.0 önizlemesi [Tanıtım](promo.md) akışını içerir. Yayımlanmış paketi kullanmak için aşağıdaki tek satırlık komutu seçin.
 
 Paketi kendiniz hazırlamak için güvendiğiniz bir Git kopyasında `npm run pack:agent` ile son commit’i paketleyin. Aynı klasörde `npx --yes --package=file:./mf.tgz motion-foundry codex` komutunu çalıştırın. Claude Code için `codex` yerine `claude` yazın. Mevcut kurulum için [güncelleme adımlarını](#mevcut-kurulumu-güncelleme) izleyin. Kurulum, önceki kodun ve becerinin doğruluğunu kontrol eder. Yeni sohbette `plan_brief` aracının `promo` modunu sunduğunu doğrulayın.
 
@@ -27,13 +27,13 @@ Kullandığınız aracın altındaki **tek satırı** sohbete yapıştırın. İ
 ### Codex
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/mf.tgz codex
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz codex
 ```
 
 ### Claude Code
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/mf.tgz claude
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz claude
 ```
 
 Bu sürümün kaynak kodu GitHub paketinden kalıcı klasöre kopyalanır. Temel kurulum Three.js, HyperFrames, FFmpeg ve FFprobe içerir. Yerel testler yapılır ve MCP üzerinden üç saniyelik bir Kepler videosu üretilir. Kurulum, seçtiğiniz asistana bir kişisel beceri ve yerel araç kaydı ekler. Ücretli üretim veya yayın başlatmaz. Başka bir bilgisayarda ayrıca kurmalısınız.

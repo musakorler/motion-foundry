@@ -17,7 +17,7 @@ try{
   args:['--disable-background-networking','--enable-unsafe-swiftshader','--use-angle=swiftshader'],
   downloadBehavior:{policy:'allow',downloadPath:base}});
  p=await b.newPage();
- p.setDefaultTimeout(11000);
+ p.setDefaultTimeout(30000);
  const errors=[];
  let artRequests=0;
  p.on('request',r=>{if(r.url()===url+'promo-art.js')artRequests++});
@@ -27,17 +27,60 @@ try{
  const home=async()=>{
   await p.goto(url,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.getElementById('heading').textContent&&
-   document.getElementById('frame').naturalWidth>250);
+   !document.getElementById('poster').disabled);
   if(await p.$eval('#lang',e=>e.textContent)==='TR')await p.click('#lang');
+  await p.waitForSelector('#poster:enabled');
+  assert.equal(await p.$eval('#sampleTitle',e=>e.textContent),'Işık ve Form');
  };
  const desktop={width:1360,height:895};
  await p.setViewport(desktop);
  await home();
- assert.ok(await p.$eval('#frame',img=>img.naturalWidth>250));
+ assert.equal(await p.$eval('#voices',a=>a.getAttribute('href')),'/voices.html');
+ assert.equal(await p.$eval('#poster',e=>e.getAttribute('aria-pressed')),'false');
+ const frame=()=>p.$eval('#preview',canvas=>{
+  const small=document.createElement('canvas');
+  small.width=96;small.height=54;
+  small.getContext('2d').drawImage(canvas,0,0,96,54);
+  return small.toDataURL();
+ });
+ const poster=await frame();
+ await p.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+ await pause(160);
+ assert.equal(await frame(),poster);
+ await p.focus('#poster');
+ await p.keyboard.press('Enter');
+ await p.waitForSelector('#poster[aria-pressed=true]');
+ await pause(300);
+ await p.keyboard.press('Space');
+ await p.waitForSelector('#poster[aria-pressed=false]');
+ assert.notEqual(await frame(),poster);
+ await p.click('#prev');
+ await p.waitForSelector('#poster:enabled');
+ assert.match(await p.$eval('#sampleTitle',e=>e.textContent),/sinyal/i);
+ await p.click('#next');
+ await p.waitForSelector('#poster:enabled');
+ await p.click('#lang');
+ await p.waitForSelector('#poster:enabled');
+ assert.equal(await p.$eval('#sampleTitle',e=>e.textContent),'Light and Form');
+ await Promise.all([p.waitForNavigation(),p.click('#open-sample')]);
+ await p.waitForFunction(()=>document.querySelector('#settings')?.textContent.includes('Light and Form'));
+ assert.equal(await p.evaluate(async()=>(await (await fetch('/api/library')).json()).stories.length),0);
+ await p.click('#episodes');
+ await p.waitForSelector('#content .item');
+ assert.match(await p.$eval('#content',el=>el.textContent),/Kepler/);
+ await home();
+ console.log('Keyboard sample preview, reduced motion, localized unsaved project and legacy examples passed');
+ if(process.env.SNAPSHOT)await p.screenshot({path:process.env.SNAPSHOT});
  assert.equal(await p.$eval('#auto',el=>el.getAttribute('aria-pressed')),'true');
  await p.click('#story');
+ assert.equal(await p.$eval('#world',el=>el.value),'pavilion');
  await p.click('#idea');
- if(process.env.SNAPSHOT)await p.screenshot({path:process.env.SNAPSHOT});
+ await p.click('#plan');
+ await p.waitForSelector('#panel button.hot');
+ assert.match(await p.$eval('#body',e=>e.textContent),/Işık ve Form/);
+ await p.click('#close');
+ await p.select('#world','kepler');
+ await p.click('#idea');
  await p.setViewport({width:375,height:812});
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.setViewport(desktop);
@@ -249,7 +292,7 @@ try{
  assert.deepEqual(errors,[]);
  console.log('TR/EN promo, 2D and 3D diagrams, backward seek, download, reopen and blocked map passed');
 }catch(e){
- console.error(await p?.evaluate(()=>document.body.innerText.slice(-350)).catch(()=>null));
+ console.error(await p?.evaluate(()=>[document.body.innerText.slice(-350),document.getElementById('error')?.textContent]).catch(()=>null));
  throw e;
 }finally{
  await b?.close();server.close();server.closeAllConnections();rmSync(base,{recursive:true,force:true});

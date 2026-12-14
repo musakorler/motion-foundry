@@ -1,6 +1,6 @@
 # Using the Motion Foundry public preview
 
-**1.2.0 · 13 December 2026 · English summary**
+**1.6.0 · 14 December 2026 · English summary**
 
 The [public preview license](../../LICENSE.md) sets the permissions for the original software. The Turkish guides cover [usage](terms.tr.md), [data handling and deletion](privacy.tr.md) and [decisions before commercial sales](release.tr.md).
 
@@ -65,3 +65,7 @@ This summary describes the preview's technical behavior. A formal controller not
 ## Optional local production tools
 
 Local preflight reads service and node metadata from ComfyUI on IPv4 loopback without sending the brief. A requested local generation sends a prompt to the configured local instance, where output PNGs and history may persist. Trust and review that instance and its extensions. The optional CLI download contacts Hugging Face for selected weights. Review their terms before use. Speech, rig data and render reports stay in local exports. Actor renders attempt local Apple Vision sampling on supported Macs. Samples are temporary. Reports retain measurements. Use only authorized assets. [Storage and limitations](../local-production.md#local-production).
+
+## Voice files and chat hosts
+
+The base install retrieves the pinned eSpeak NG dependency from npm. Guide speech runs locally. Scripts reach the separate worker through standard input. The WAV file contains the spoken words, and caption files contain readable text. Review `exports`, downloads, backups and assistant history separately. The host may retain prompts and tool results under its own policies. [Antigravity setup](../antigravity.md) is optional and changes user-scoped settings. See [MCP review](../mcp-discovery.md).

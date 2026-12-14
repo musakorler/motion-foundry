@@ -2,16 +2,16 @@ import {clean,unquoted} from './intent.js';
 
 // Drop only named constraints. "No actors, with narration" still needs voice.
 // Quoted text remains untouched in the brief but never selects a tool.
-const tools=/cad|dwg|dxf|glb|gltf|bim|ifc|blender|three\.?js|remotion|hyperframes|gsap|comfyui|wan|vace|piper|ffmpeg|ffprobe/;
+const tools=/cad|dwg|dxf|glb|gltf|bim|ifc|blender|three\.?js|remotion|hyperframes|gsap|comfyui|wan|vace|piper|espeak(?:[ -]ng)?|ffmpeg|ffprobe/;
 const tr=[
  /(?:(?:gercek|canli|konusan) )?(?:oyuncu(?:lar)?|insan(?:lar)?)/,
- /muzik|seslendirme|konusma|diyalog|replik|dis ses|sesli anlatim|anlatici|dudak senkronu?/,
+ /altyazi|muzik|seslendirme|konusma|diyalog|replik|dis ses|sesli anlatim|anlatici|dudak senkronu?/,
  /(?:gercek |stok |arsiv )?(?:cekim|goruntu|proje gorsel)\w*|harita|drone|fotogercekci|yapay zeka/,
  /ruzgar\w*|gun(?:es)? isigi\w*|(?:renkli )?(?:3[db]|uc boyutlu)(?: (?:model|animasyon))?/,tools
 ].map(x=>x.source).join('|');
 const en=[
  /(?:live |real |human )?(?:actors?|actress(?:es)?|humans?|people)|talking heads?/,
- /music|voice[ -]?overs?|narration|narrators?|(?:spoken )?(?:speech|dialogue)|lip[ -]?sync/,
+ /captions?|subtitles?|music|voice[ -]?overs?|narration|narrators?|(?:spoken )?(?:speech|dialogue)|lip[ -]?sync/,
  /(?:stock |real |live |archival )?footage|live[ -]action|map|drone|wind|daylight|sunlight|3d|photo[ -]?real(?:istic)?/,tools
 ].map(x=>x.source).join('|');
 const subjects=(choices,separator)=>{

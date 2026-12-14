@@ -5,6 +5,7 @@ import {accessSync,constants,existsSync,statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {root,tools} from './runtime.js';
+import {listReadyVoices} from './ready-voices.js';
 import {voices} from './dialogue.js';
 import {voiceCastStatus} from './voice-cast.js';
 import {lipSyncStatus} from './lip-sync.js';
@@ -18,6 +19,7 @@ import remotion from '../engines/remotion/package.json' with {type:'json'};
 const names={
  hyperframes:'HyperFrames',gsap:'GSAP',three:'Three.js',puppeteer:'Puppeteer Core',esbuild:'esbuild',
  chrome:'Chrome / Chromium',ffmpeg:'FFmpeg',ffprobe:'FFprobe',blender:'Blender',remotion:'Remotion',
+ espeak:'eSpeak NG · WASM',captions:'SubRip / WebVTT',
  voice:'Türkçe / Turkish TTS',piper:'Piper',lipsync:'LatentSync 1.6',vace:'Wan VACE',
  comfyui:'ComfyUI',wan:'Wan 2.1'
 };
@@ -133,6 +135,10 @@ export async function inspectTools(ids,language='tr',model){
   throw Error(t('Bilinmeyen Wan modeli.','Unknown Wan model.'));
  let runtime,video;
  async function inspect(id){
+  if(id==='captions')return ready();
+  if(id==='espeak')return listReadyVoices().available?ready(t('Dört sentetik kılavuz ses','Four synthetic guide voices')):
+   blocked(t('Çevrimdışı ses bileşeni eksik veya değişmiş.','Voice engine missing or changed.'),
+    {component:'espeak-ng@'+manifest.dependencies['espeak-ng'],source:npmSource('espeak-ng'),terms:'https://www.gnu.org/licenses/gpl-3.0.html'});
   if(files[id]){
    const [pkg,...list]=files[id];
    if(list.every(file=>check(join(installed,pkg,file)))&&(id!=='esbuild'||esbuildBinary()))return ready();

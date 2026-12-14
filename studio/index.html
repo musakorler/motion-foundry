@@ -29,10 +29,10 @@
   </svg>
 
   <header>
-    <div class="mast"><a href="/" aria-label="Home" class="cad-link">←</a>
+    <a class="mast" href="/" data-tip="Back to Studio">
       <svg aria-hidden="true" viewBox="0 0 36 32" width="33" height="30" fill="currentColor"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>
       <strong>Motion Foundry</strong>
-    </div>
+    </a>
     <div class="chooser">
       <span id="dirty" hidden></span>
       <select id="profiles" data-tip="Choose a profile" disabled></select>
@@ -46,6 +46,7 @@
     </div>
   </header>
 
+  <a href="#settings" class="skip" data-t="Skip to settings"></a>
   <main>
     <section id="workbench">
       <div class="toolbar">
@@ -56,21 +57,21 @@
           <a class="cad-link" href="/cad" target="_blank" rel="noopener">CAD ↗</a>
         </nav>
         <div class="meta">
-          <span id="dimensions"></span>
+          <button id="dimensions" data-tip="Edit output settings"></button>
           <button class="tool" id="fullscreen" data-tip="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
         </div>
       </div>
 
       <div id="viewer">
         <div class="screen">
-          <canvas id="film" data-tip="Play or pause"></canvas>
+          <canvas id="film" role="button" tabindex="0" aria-pressed="false" data-tip="Play or pause"></canvas>
           <div class="placeholder" id="notice" role="status" data-t="Connecting to studio…"></div>
         </div>
         <div id="controls">
           <div class="transport">
             <div class="player">
               <button id="prev" class="tool" data-tip="Previous frame"><svg class="icon flip"><use href="#step"/></svg></button>
-              <button id="play" class="tool" data-tip="Play or pause"><svg class="icon"><use href="#play-icon"/></svg></button>
+              <button id="play" class="tool" aria-pressed="false" data-tip="Play or pause"><svg class="icon"><use href="#play-icon"/></svg></button>
               <button id="next" class="tool" data-tip="Next frame"><svg class="icon"><use href="#step"/></svg></button>
               <button id="loop" class="tool" data-tip="Loop" aria-pressed="true"><svg class="icon"><use href="#repeat"/></svg></button>
             </div>
@@ -88,13 +89,14 @@
     </section>
 
     <aside>
+      <h1 class="inspector" data-t="Motion graphics"></h1>
       <nav class="tabs">
         <button data-tab="design" data-t="Design" aria-pressed="true"></button>
         <button data-tab="motion" data-t="Motion" aria-pressed="false"></button>
         <button data-tab="output" data-t="Output" aria-pressed="false"></button>
         <button data-tab="profile" data-t="Profile" aria-pressed="false"></button>
       </nav>
-      <form id="settings" autocomplete="off">
+      <form id="settings" tabindex="-1" autocomplete="off">
         <fieldset id="fields" disabled>
           <div id="design" class="panel">
             <section>
@@ -116,6 +118,7 @@
             </section>
             <section>
               <h2 data-t="Palette"></h2>
+              <div id="swatches" role="group" data-tip="Color presets"></div>
               <div id="colors" class="row"></div>
               <p id="contrast" hidden data-t="Use more contrast between canvas and ink."></p>
             </section>
@@ -191,6 +194,7 @@
             <section>
               <label class="split"><span data-t="Include soundtrack"></span><input name="audio" type="checkbox"></label>
               <p data-t="Preview is silent. Sound is added during export."></p>
+              <p><a class="cad-link" href="/voices.html" target="_blank" rel="noopener"><span data-t="Voice library"></span> ↗</a></p>
             </section>
             <section>
               <h2 data-t="Render engine"></h2>
@@ -224,7 +228,7 @@
     <span id="message" role="status"></span>
     <button class="tool" id="dismiss" data-tip="Dismiss"><svg class="icon"><use href="#close"/></svg></button>
   </div>
-  <dialog id="watch">
+  <dialog id="watch" aria-labelledby="watch-title">
     <div class="split"><strong id="watch-title"></strong><button class="tool" id="close-player" data-tip="Close"><svg class="icon"><use href="#close"/></svg></button></div>
     <video controls playsinline preload="metadata"></video>
     <div class="files">

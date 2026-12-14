@@ -27,10 +27,12 @@ export async function checkAgent(){
  try{
   await client.connect(transport);
   const {tools}=await client.listTools();
-  for(const name of ['review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
+  for(const name of ['list_ready_voices','render_ready_voice','mix_narration','measure_loudness','export_captions','review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
    'cinema_check','dialogue_voices','render_dialogue','review_vision','generate_local_clip',
    'performance_status','voice_cast_status','render_voice_cast'])
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
+  const voices=await call('list_ready_voices');
+  if(!voices.available||voices.voices.length!==4)throw Error('Local voice engine check failed.');
   const {engines}=await call('list_profiles');
   if(!engines.three||!engines.hyperframes)throw Error('Missing video engines. Run npm run doctor.');
   const plan=await call('plan_brief',read(join(root,'examples','promo.json')));
@@ -44,7 +46,7 @@ export async function checkAgent(){
     !['three','gsap','hyperframes'].every(mod=>comparison.modules.includes(mod)))
    throw Error('The installed server did not plan the local 2D and 3D comparison.');
   await call('validate_project',{project:comparison.project});
-  const marker=join(root,'.motion','agent-demo.json');
+  const marker=join(root,'.motion','agent-demo-pavilion.json');
   let sample;
   if(existsSync(marker)){
    try{sample=await verified(read(marker).id)}catch{ /* Missing or edited demo. Preserve it and make a fresh sample. */ }

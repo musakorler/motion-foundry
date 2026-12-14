@@ -170,7 +170,7 @@ export function planPromo(ws,b,p){
   need(/\b(cad|dxf|dwg|bim|ifc)\b/.test(requirements)?'cad':'cinema','3B planı ilgili yerel motorda hazırlayın ve çekimi bağlayın.','Prepare the 3D shot in the appropriate local engine and attach it.');
  if(/\b(?:parsel\w*|harita\w*|uydu\w*|kadastro\w*|drone|satellite|aerial|map|parcel|fotogercekci\w*|photorealis\w*|live action|gercek (?:cekim|goruntu)\w*|referans video\w*|footage)\b/.test(requirements)&&!pic)
   need('footage','İzinli, tam kadraj görüntüyü bağlayın. Konum ve sınır çizgileri kaynaktan gelmeli.','Supply authorized full-frame footage, including any required map boundaries.');
- if(wantsVoice&&!sourceAudio)need('voice','Seslendirmeyi içeren onaylı bir kaynak bağlayın. Müzik tek başına anlatımı karşılamaz.','Attach a source with the requested voice. A score cannot supply narration.');
+ if(wantsVoice&&!sourceAudio)need('voice','Hazır ses için metni ve görsel kurguyu ayrı onaylayın, ardından mix_narration ile birleştirin veya sesli kaynak bağlayın.','Review a guide voice and a picture edit separately, then run mix_narration or attach a narrated source.');
  if(sourceAudio&&(!audio||!pic))block('Kaynak sesi için görüntü ve ses açık olmalı.','Source audio needs footage and sound enabled.');
  if(pic){
   mods.add('footage');

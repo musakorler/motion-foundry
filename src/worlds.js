@@ -22,7 +22,7 @@ const image=z.strictObject({...common,data:z.string().max(4*Math.ceil(maxImage/3
 const videoSide=z.int().min(1).max(4096);
 const video=z.strictObject({...common,clip:z.string().max(4*Math.ceil(maxClip/3)+32),
   videoWidth:videoSide,videoHeight:videoSide});
-const original=z.strictObject({...common,builtin:z.enum(['sky','rover','bird'])});
+const original=z.strictObject({...common,builtin:z.enum(['sky','rover','bird','pavilion'])});
 const fields={name,notes:z.string().max(2000).regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/),
   assets:z.array(z.union([image,original,video])).max(24)};
 const draftSchema=z.strictObject(fields);
@@ -151,7 +151,7 @@ function clipRatio(a,budget){
 }
 
 function assetRatio(a,budget){
-  if(a.builtin)return a.builtin==='sky'?16/9:1;
+  if(a.builtin)return a.builtin==='sky'||a.builtin==='pavilion'?16/9:1;
   if('clip' in a)return clipRatio(a,budget);
   const prefix=/^data:image\/(png|jpeg|webp);base64,/.exec(a.data);
   check(prefix,'Embed a local PNG, JPEG or WebP file.');
@@ -176,9 +176,11 @@ function checked(input,stored){
     check((!stored&&a.ratio===undefined)||a.ratio===ratio,'Asset aspect ratio does not match the source.');
     a.ratio=ratio;
   }
-  const art=assets.some(a=>a.builtin)
-    ?hash(readFileSync(new URL('../engines/visual/observatory.js',import.meta.url),'utf8').replace(/\r\n/g,'\n'))
-    :null;
+  // Existing observatory-only worlds retain their original digest.
+  const sources=new Set(assets.filter(a=>a.builtin).map(a=>a.builtin==='pavilion'?'pavilion':'observatory'));
+  const artwork=[...sources].sort().map(file=>
+    readFileSync(new URL('../engines/visual/'+file+'.js',import.meta.url),'utf8').replace(/\r\n/g,'\n'));
+  const art=artwork.length?hash(artwork.join('\0')):null;
   const world={name,notes,assets:assets.map(({ratio,...asset})=>({...asset,ratio}))};
   const digest=hash(JSON.stringify({version:1,art,...world}));
   check(!stored||digest===parsed.data.hash,'World integrity check failed. Restore the pinned assets and matching artwork.');
@@ -249,5 +251,12 @@ export function demoWorld(ws){
       {id:'rover',name:'Mira',role:'character',builtin:'rover'},
       {id:'bird',name:'Piko',role:'character',builtin:'bird'}
     ]
+  });
+}
+
+export function pavilionWorld(ws){
+  return createWorld(ws,{
+    name:'Pavilion',notes:'Coastal arcade. A study in light and form.',
+    assets:[{id:'pavilion',name:'Pavilion',role:'location',builtin:'pavilion'}]
   });
 }

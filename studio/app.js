@@ -9,6 +9,12 @@ const watch = $('#watch');
 const projectMenu = $('#profiles');
 const engineNames = {three: 'Three.js', hyperframes: 'HyperFrames', remotion: 'Remotion', blender: 'Blender'};
 const colors = {background:'Canvas', ink:'Ink', accent:'Accent'};
+const palettes = {
+  Clay:['#f4ebda','#232522','#c34b26'],
+  Inkstone:['#16181c','#f6f1e8','#ffab79'],
+  Pine:['#0e3431','#fff9ed','#d7eb91'],
+  Mist:['#d8e4f6','#17253b','#2d55e0']
+};
 const textLimits = {id:40, brand:32, title:70, subtitle:110, endcard:48, memory:800};
 const ranges = {width:[320,3840], height:[320,3840], duration:[3,120], intensity:[0,1], seed:[1,999999]};
 const choices = {
@@ -17,6 +23,9 @@ const choices = {
 };
 const keys = [...Object.keys(textLimits), ...Object.keys(ranges), ...Object.keys(colors), ...Object.keys(choices), 'audio'];
 const tr = {
+  'Back to Studio':'Stüdyoya dön', 'Voice library':'Ses kütüphanesi', 'Skip to settings':'Ayarlara geç',
+  'Color presets':'Hazır renkler', Clay:'Kil', Inkstone:'Mürekkep', Pine:'Çam', Mist:'Sis',
+  'Motion graphics':'Hareketli grafikler', 'Edit output settings':'Çıktı ayarlarını değiştir',
   'Stories':'Sahneler', 'Choose a profile':'Profil seç', 'Duplicate profile':'Profili çoğalt', 'Switch language':'Dili değiştir',
   'Save profile':'Profili kaydet', Save:'Kaydet', 'Export MP4':'MP4 üret', Preview:'Önizleme', Exports:'Videolar',
   'Full screen':'Tam ekran', 'Play or pause':'Oynat veya duraklat', 'Connecting to studio…':'Stüdyoya bağlanılıyor…',
@@ -67,6 +76,25 @@ function element(tag, text, className) {
   if (text != null) node.textContent = text;
   if (className) node.className = className;
   return node;
+}
+
+for (const [name, values] of Object.entries(palettes)) {
+  const button = element('button');
+  button.type = 'button';
+  button.dataset.tip = name;
+  for (const color of values) {
+    const swatch = element('span');
+    swatch.style.backgroundColor = color;
+    button.append(swatch);
+  }
+  button.onclick = () => {
+    Object.keys(colors).forEach((key,i) => {
+      field(key).value = values[i];
+      $('#hex-' + key).value = values[i];
+    });
+    changed();
+  };
+  $('#swatches').append(button);
 }
 
 for (const [key, name] of Object.entries(colors)) {
@@ -126,6 +154,10 @@ $('#lang').onclick = () => {
   lang = lang === 'tr' ? 'en' : 'tr';
   try { localStorage.setItem('mf.lang', lang); } catch {}
   translate();
+  if (state?.unsavedStudy) {
+    Object.assign(state.unsavedStudy, study());
+    if (!dirty && draft?.id === state.unsavedStudy.id) installProject(state.unsavedStudy);
+  }
 };
 function message(text, error = false, sticky = false) {
   clearTimeout(toastTimer);
@@ -166,6 +198,10 @@ function setGallery(show) {
   $('#archive').setAttribute('aria-pressed', show);
   if (!show && draft) fitPreview();
 }
+$('#dimensions').onclick = () => {
+  openTab('output');
+  field('width').focus();
+};
 $('#edit').onclick = () => setGallery(false);
 $('#archive').onclick = () => setGallery(true);
 
@@ -347,6 +383,11 @@ function metadata() {
   const {width,height,duration,fps,engine} = draft;
   $('#contrast').hidden = !insufficientContrast(draft);
   $('#dimensions').textContent = width + ' × ' + height;
+  $('#dimensions').setAttribute('aria-label', t('Edit output settings')+' · '+$('#dimensions').textContent);
+  for (const button of all('#swatches button')) {
+    const preset = palettes[button.dataset.tip];
+    button.setAttribute('aria-pressed', Object.keys(colors).every((k,i) => draft[k].toLowerCase() === preset[i]));
+  }
   $('#format').textContent = [engineNames[engine], fps+' fps', duration + seconds()].join('  ·  ');
   $('#viewer').classList.toggle('portrait', height > width);
   $('#proxy').hidden = engine !== 'blender';
@@ -437,6 +478,7 @@ function showFrame(n) {
   frame = Math.max(0,Math.min(count()-1,n));
   lastRatio = frame / count();
   seek.value = frame;
+  seek.setAttribute('aria-valuetext', timecode(frame));
   $('#now').textContent = timecode(frame);
   $('#timeline').style.setProperty('--x',frame / (count()-1) * 100 + '%');
   try { scene.draw(frame/draft.fps); }
@@ -452,8 +494,13 @@ function advance(now) {
   if (n >= 0 && n !== frame) showFrame(n);
   if (playing) animation = requestAnimationFrame(advance);
 }
+function setPlaying(value) {
+  playing = value;
+  $('#play').setAttribute('aria-pressed',String(value));
+  canvas.setAttribute('aria-pressed',String(value));
+}
 function pause() {
-  playing = false;
+  setPlaying(false);
   cancelAnimationFrame(animation);
   $('#play use').setAttribute('href', '#play-icon');
 }
@@ -463,7 +510,7 @@ function togglePlay() {
   if (initialPoster || frame === count()-1) showFrame(0);
   initialPoster = false;
   playStart = performance.now() - frame*1000/draft.fps;
-  playing = true;
+  setPlaying(true);
   $('#play use').setAttribute('href', '#pause-icon');
   animation = requestAnimationFrame(advance);
 }
@@ -488,6 +535,11 @@ document.addEventListener('keydown', event => {
   if (event.metaKey || event.ctrlKey) {
     if (event.key.toLowerCase() === 's') { event.preventDefault(); $('#save-btn').click(); }
     if (event.key === 'Enter') { event.preventDefault(); $('#render').click(); }
+    return;
+  }
+  if (event.target === canvas && event.key === 'Enter') {
+    event.preventDefault();
+    togglePlay();
     return;
   }
   if (event.target.closest('input,textarea,select,button,a') || $('#viewer').hidden) return;
@@ -561,8 +613,25 @@ function gallery() {
     container.append(b);
   }
 }
+// The introductory project lives only in this tab until explicitly saved.
+// Never replace a stored profile or depend on the user's default template.
+function study() {
+  return {
+    id: 'relief', brand: 'STUDIO   /   01',
+    title: lang === 'tr' ? 'Sesin biçimi' : 'Shape of sound',
+    subtitle: lang === 'tr' ? 'Ritmin üç boyutlu bir yorumu.' : 'A study in rhythm and form.',
+    endcard: 'Motion Foundry', width:1280, height:720, fps:30, duration:8,
+    background:palettes.Clay[0], ink:palettes.Clay[1], accent:palettes.Clay[2],
+    style:'wave', camera:'front', motion:'smooth', intensity:.81, seed:23,
+    audio:true, memory:'', engine:'three'
+  };
+}
 async function refresh() {
   state = await api('state');
+  if (!state.profiles.some(p => p.id === 'relief')) {
+    state.unsavedStudy = study();
+    state.profiles.unshift(state.unsavedStudy);
+  }
   gallery();
   if (draft) chooseProfile(draft.id);
   updateControls();
@@ -571,7 +640,7 @@ async function save() {
   if (!draft || pending) return;
   try {
     const project = validated();
-    if (state.profiles.some(p => p.id === project.id) && (dirty || project.id !== sourceId)) {
+    if (state.profiles.some(p => p !== state.unsavedStudy && p.id === project.id) && (dirty || project.id !== sourceId)) {
       if (!confirm(t('Replace the saved profile?') + ' (' + project.id + ')')) return;
     }
     pending = true;
@@ -629,7 +698,8 @@ async function start() {
   try {
     if (location.protocol === 'file:') throw Error(t('Open this page through the local studio server.'));
     await refresh();
-    installProject(state.project.promo?state.profiles.find(p=>!p.promo):state.project);
+    const current = state.active && !state.project.promo ? state.project : state.profiles.find(p=>!p.promo);
+    installProject(current);
     poll();
   } catch (error) {
     $('#notice').hidden = false;

@@ -3,35 +3,37 @@ import {planShots} from '../src/storyboard.js';
 import {board,sampleBrief} from '../studio/board.js';
 import {createStory} from '../engines/story.js';
 import {interpret} from '../src/intent.js';
-import {episode,initial,loadPhoto,resume,sizes,validDuration} from './scene.js';
+import {pavilionTitle,pavilionLabel} from './pavilion.js';
+import {episode,initial,pavilion,loadPhoto,resume,sizes,validDuration} from './scene.js';
 import {recordingFormat,record} from './record.js';
 
 const $=id=>document.getElementById(id);
-let tr=true,playing=0,frame=1,current,scene,original,world=initial,preset='1',recording=null,media=null,unsaved=false;
+let tr=true,playing=0,frame=1,current,scene,original,coast,world=pavilion,preset='4',filmTimer,recording=null,media=null,unsaved=false;
 const t=(turkish,english)=>tr?turkish:english;
 const labels={
  planner:['Çok sahneli film planla','Plan a multi-shot film'],capacity:['3–120 sn · 32.000 karakter','3–120 s · 32,000 characters'],
  planHelp:['Bu dosyada çekim planını ücretsiz hazırla ve JSON olarak indir. Video kaydı ana ekranda 3–15 saniyedir. Montaj ve isteğe bağlı ücretli üretim için tam Studio’da Yapay zekâ → Kaydedilmiş planı aç seçeneğini kullan.','Plan locally and save a JSON shot list. The main screen records 3–15 s. For assembly or optional paid generation, use Generate with AI → Open saved plan in the full Studio.'],
  brief:['Fikrini veya zaman kodlu senaryonu yaz','Enter an idea or a timed script'],back:['Kapat','Close'],sample:['Örnek senaryo','Sample script'],plan:['Planı göster →','Preview plan →'],
  open:['Proje aç','Open project'],save:['Projeyi kaydet','Save project'],studio:['Tam stüdyo ↗','Full studio ↗'],
- offline:['Çevrimdışı çalışır','Works offline'],heading:['İlk sahneni oluştur','Create your first scene'],
+ offline:['ÇEVRİMDIŞI','OFFLINE'],heading:['Sahne editörü','Scene editor'],
+ skip:['Sahne ayarlarına geç','Skip to scene controls'],source:['Sahne seç','Choose scene'],
  add:['Görsel ekle','Add image'],guide:['Hızlı komut','Quick direction'],apply:['Uygula','Apply'],
  panel:['Sahne ayarları','Scene controls'],reset:['Sıfırla','Reset'],title:['Başlık','Title'],kicker:['Üst yazı','Eyebrow'],
  ratio:['Kadraj','Aspect'],duration:['Süre','Duration'],movement:['Kamera hareketi','Camera movement'],
  base:['Özgün hareket','Original motion'],left:['Sola kaydır','Slide left'],right:['Sağa kaydır','Slide right'],
  in:['Yakınlaş','Push in'],out:['Uzaklaş','Pull back'],music:['Çıktıya müzik ekle','Add music to export'],
- create:['Videoyu oluştur','Create video'],cancel:['İptal','Cancel'],ready:['Video hazır','Video ready'],download:['Videoyu indir','Download video'],
+ create:['Dışa aktar','Export video'],cancel:['İptal','Cancel'],ready:['Video hazır','Video ready'],download:['Videoyu indir','Download video'],
  license:['Lisans ↗','License ↗'],privacy:['Görseller bu cihazda işlenir. Çıkmadan önce projeni dosya olarak kaydet.','Images stay on this device. Save a project file before leaving.'],
  more:['Tam stüdyoya geç','Move to the full studio'],
- extra:['Bu sayfa tarayıcıda kısa animasyonlar üretir. Bir fotoğraf veya Kepler sahnesiyle başlayabilirsin. Tam sürümde kendi çekimlerini düzenleyebilir, yeni karakterler ekleyebilir ve ProRes MOV alabilirsin.','This page makes short browser animations with a photo or the Kepler cast. The full studio adds footage editing, custom characters and ProRes MOV.'],
+ extra:['Bu sayfa tarayıcıda kısa animasyonlar üretir. Mimari bir sahne, bir fotoğraf veya Kepler karakterleriyle başlayabilirsin. Tam sürümde kendi çekimlerini düzenleyebilir, yeni karakterler ekleyebilir ve ProRes MOV alabilirsin.','This page makes short browser animations with architecture, a photo or the Kepler cast. The full studio adds footage editing, custom characters and ProRes MOV.'],
  how:['Tam paket için ZIP’i çıkarıp SETUP.html dosyasını aç. Kurulum internet gerektirir. Burada kaydettiğin .mfstory.json dosyasını Sahneler → Aç ile içeri al.','Extract the full ZIP and open SETUP.html. Installation requires internet. Use Stories → Open to import the .mfstory.json file saved here.'],
  zip:['Tam paketi indir ↓','Download full ZIP ↓'],steps:['Kurulum adımları ↗','Installation guide ↗']
 };
-const example=()=>t('Dikey, 6 saniye, yakınlaş, “Yeni bir sinyal”','Portrait, 6 seconds, zoom in, “A new signal”');
+const example=()=>t('Dikey, 6 saniye, yakınlaş, “Deniz kıyısı”','Portrait, 6 seconds, zoom in, “At the water’s edge”');
 const other=()=>t('Süre, kadraj, kamera, müzik ve tırnak içinde başlık. Boş bırakırsan örneği uygular.','Use duration, aspect, camera, music or a quoted title. Leave blank to apply the example.');
 const durationError=()=>t('3–15 aralığında tam saniye gir. Örneğin 4 saniye.','Use whole seconds (3–15), for example 4 seconds.');
 const canExport=()=>validDuration(current?.duration)&&current.duration===Number($('duration').value);
-const titleOf=n=>n==='1'?t('İlk sinyal','First signal'):n==='2'?t('Yakın temas','Close encounter'):t('Bir an','A moment');
+const titleOf=n=>n==='4'?pavilionTitle(tr):n==='1'?t('İlk sinyal','First signal'):n==='2'?t('Yakın temas','Close encounter'):t('Bir an','A moment');
 function failure(message){
  $('alert').textContent=message;$('alert').hidden=false;$('alert').scrollIntoView({block:'nearest'});
 }
@@ -48,8 +50,11 @@ function setLabels(){
  $('duration').value=seconds||'6';
  $('scrub').setAttribute('aria-label',t('Zaman çizelgesi','Timeline'));
  $('close').setAttribute('aria-label',t('Kapat','Close'));
- $('preview').setAttribute('aria-label',t('Sahne önizlemesi','Scene preview'));
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.5.0/docs/'+t('first.tr.md','first.md');
+ $('lang').setAttribute('aria-label',t('Switch to English','Türkçeye geç'));
+ $('previous').setAttribute('aria-label',t('Önceki kare','Previous frame'));
+ $('next').setAttribute('aria-label',t('Sonraki kare','Next frame'));
+ for(const n of ['1','2','4'])$('s'+n).querySelector('span').textContent=titleOf(n);
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.6.0/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }
@@ -63,13 +68,16 @@ function values(){
  return {preset,move:$('move').value,ratio:$('ratio').value,duration:Number($('duration').value),
  audio:$('audio').checked,kicker:$('kicker').value.trim(),title:$('title').value.trim()};
 }
-function stamp(s){return '00:'+String(Math.floor(s)).padStart(2,'0')+'.'+Math.floor(s*10)%10}
+function stamp(s){
+ const frames=Math.floor(s*current.fps+1e-7);
+ return '00:'+String(Math.floor(frames/current.fps)).padStart(2,'0')+':'+String(frames%current.fps).padStart(2,'0');
+}
 function display(s){
  frame=Math.min(current.duration,Math.max(0,s));scene.draw($('preview'),current,frame);
  $('time').textContent=stamp(frame);$('scrub').value=frame;
 }
 function playerLabel(){
- $('play').textContent=playing?'Ⅱ':'▶';
+ $('play').classList.toggle('pause',!!playing);
  $('play').setAttribute('aria-label',playing?t('Duraklat','Pause'):t('Oynat','Play'));
 }
 function stop(){cancelAnimationFrame(playing);playing=0;playerLabel()}
@@ -84,6 +92,21 @@ function play(){
  }
  playing=requestAnimationFrame(tick);playerLabel();
 }
+// Render a lightweight seek strip only after edits settle. No autoplay and
+// no frame-by-frame live region announcements for keyboard/screen reader users.
+function filmstrip(){
+ const ctx=$('frames').getContext('2d'),take=current;
+ const tmp=document.createElement('canvas');
+ const width=Math.round(160*take.width/take.height),height=160;
+ const small={...take,width,height};
+ ctx.fillStyle='#121314';ctx.fillRect(0,0,1440,90);
+ for(let i=0;i<9;i++){
+  scene.draw(tmp,small,take.duration*(i+.5)/9);
+  const span=90*width/height;
+  ctx.drawImage(tmp,i*160+(160-span)/2,0,span,90);
+  ctx.fillStyle='#111213';ctx.fillRect(i*160,0,2,90);
+ }
+}
 function changed(dirty=true){
  if(!scene)return;
  const controls=values();
@@ -91,6 +114,10 @@ function changed(dirty=true){
  stop();hideError();
  current=episode(world,controls);
  if(dirty)unsaved=true;
+ clearTimeout(filmTimer);filmTimer=setTimeout(filmstrip,95);
+ const alt=preset==='4'?t('Kıyıdaki kemerli yapı, ilerleyen gölgeler ve suya yansıyan ışık','Arched pavilion on the coast, moving shadows and reflections on water'):
+  preset==='3'?t('Yüklediğin fotoğraf','Your photograph'):t('Kepler gözlemevi, Mira ve Piko','Kepler observatory, Mira and Piko');
+ $('preview').setAttribute('aria-label',[alt,controls.kicker,controls.title].filter(Boolean).join(' · '));
  $('scrub').max=current.duration;$('end').textContent=stamp(current.duration);
  $('technical').textContent=current.width+' × '+current.height+'  ·  '+current.duration+' s  ·  24 fps'+t(' hedef',' target');
  $('preview').width=current.width;$('preview').height=current.height;
@@ -99,21 +126,21 @@ function changed(dirty=true){
 async function choose(next,options,dirty){
  stop();lock(true);
  try{
-  const nextScene=next===initial?original:await createStory(next);
-  if(scene&&scene!==original)scene.dispose();
+  const nextScene=next===initial?original:next===pavilion?coast:await createStory(next);
+  if(scene&&scene!==original&&scene!==coast)scene.dispose();
   scene=nextScene;world=next;preset=options.preset;
   for(const field of ['title','kicker','ratio','move','duration'])$(field).value=options[field];
   $('audio').checked=options.audio;
-  for(const [i,btn] of Array.from(document.querySelectorAll('.shot')).entries())btn.setAttribute('aria-pressed',String(Number(preset)===i+1));
+  for(const btn of document.querySelectorAll('[data-preset]'))btn.setAttribute('aria-pressed',String(preset===btn.dataset.preset));
   $('idea').value='';$('feedback').textContent=other();unsaved=dirty;changed(false);
  }finally{lock(false)}
 }
-const defaults=p=>({preset:p,title:titleOf(p),kicker:p==='3'?'':('K E P L E R    /    0 '+p),duration:6,move:'natural',audio:!!recordingFormat(true),ratio:'16:9'});
+const defaults=p=>({preset:p,title:titleOf(p),kicker:p==='4'?pavilionLabel(tr):p==='3'?'':('K E P L E R    /    0 '+p),duration:6,move:'natural',audio:!!recordingFormat(true),ratio:'16:9'});
 const mayLeave=()=>!unsaved||confirm(t('Kaydedilmemiş değişiklikler var. Sahne değiştirilsin mi?','Discard unsaved scene changes?'));
 function command(){
  const text=$('idea').value.trim()||example();
  let v;
- try{v=interpret({mode:'story',prompt:text,language:tr?'tr':'en',aspect:'auto',world:'kepler'})}
+ try{v=interpret({mode:'story',prompt:text,language:tr?'tr':'en',aspect:'auto',world:preset==='4'?'pavilion':preset==='3'?'none':'kepler'})}
  catch{$('feedback').textContent=durationError();return}
  // Story mode reads unsigned times. Only inspect unquoted text for a minus sign.
  if((v.duration!=null&&!validDuration(v.duration))||/(?:^|[\s,:;=(])[-‐‑‒–—−]\s*\d/.test(v.s)){
@@ -146,7 +173,7 @@ async function exportMovie(){
  recording=ab;$('progress').value=0;
  $('progressLabel').textContent=t('Oluşturuluyor…','Recording…');
  $('making').hidden=false;$('result').hidden=false;
- $('result').scrollIntoView({block:'nearest'});
+ $('result').scrollIntoView({block:'nearest'});$('cancel').focus({preventScroll:true});
  try{
   const {format,blob}=await record({width:take.width,height:take.height,fps:take.fps,duration:take.duration,audio:take.audio,signal:ab.signal,
    async draw(canvas,s){
@@ -166,6 +193,7 @@ async function exportMovie(){
   else if(e.name!=='AbortError')failure(t('Kayıt tamamlanamadı. Sekmeyi önde tutarak veya müziği kapatarak tekrar dene. Projeni kaydedip tam stüdyoya da aktarabilirsin.','Recording failed. Keep this tab visible, try without music or save a project for the full studio.'));
  }finally{
   $('making').hidden=true;recording=null;lock(false);display(Math.min(1,take.duration/4));
+  ($('ready').hidden?$('create'):$('download')).focus({preventScroll:true});
  }
 }
 function save(){
@@ -187,18 +215,25 @@ async function load(input,photo){
  finally{lock(false)}
 }
 async function init(){
- setLabels();original=await createStory(initial);
- for(const n of ['1','2']){
+ setLabels();[original,coast]=await Promise.all([createStory(initial),createStory(pavilion)]);
+ $('showScenes').onclick=()=>{stop();$('samples').showModal()};
+ $('hideScenes').onclick=()=>$('samples').close();
+ for(const n of ['4','1','2']){
+  const target=n==='4'?pavilion:initial;
   const control=defaults(n),thumb=$('s'+n).querySelector('canvas');
   const tmp=document.createElement('canvas');
-  await original.frame(tmp,episode(initial,control),2.5);
+  await (n==='4'?coast:original).frame(tmp,episode(target,{...control,kicker:'',title:''}),2.5);
   thumb.getContext('2d').drawImage(tmp,0,0,thumb.width,thumb.height);
-  $('s'+n).onclick=()=>{if(mayLeave())choose(initial,defaults(n),false)};
+  $('s'+n).onclick=()=>{if(mayLeave()){$('samples').close();choose(target,defaults(n),false)}};
  }
- await choose(initial,defaults('1'),false);
+ await choose(pavilion,defaults('4'),false);
  $('lang').onclick=()=>{
   const isDefault=$('title').value===titleOf(preset);
-  tr=!tr;setLabels();if(isDefault){$('title').value=titleOf(preset);changed(false)}
+  const isLabel=preset==='4'&&$('kicker').value===pavilionLabel(tr);
+  tr=!tr;setLabels();
+  if(isDefault)$('title').value=titleOf(preset);
+  if(isLabel)$('kicker').value=pavilionLabel(tr);
+  changed(false);
  };
  $('boardOpen').onclick=()=>{
   stop();$('planner').showModal();$('longPrompt').focus();
@@ -216,6 +251,13 @@ async function init(){
  };
  $('help').onclick=()=>$('about').showModal();$('close').onclick=()=>$('about').close();
  $('play').onclick=play;$('scrub').oninput=()=>{stop();display(+$('scrub').value)};
+ for(const [name,by] of [['previous',-1],['next',1]])$(name).onclick=()=>{stop();display(frame+by/current.fps)};
+ $('scrub').onkeydown=e=>{
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();stop();display(frame+(e.key==='ArrowLeft'?-1:1)/current.fps);
+  }
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  $('reset').onclick=()=>{if(mayLeave())choose(world,defaults(preset),preset==='3')};
  for(const field of ['title','kicker','ratio','duration','move','audio'])$(field).oninput=()=>changed();
  $('photo').onclick=()=>$('imageInput').click();$('imageInput').onchange=()=>load($('imageInput'),true);

@@ -115,7 +115,7 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   if(action==='render_massing')planData(input);
   const copy=action==='render_story'?readStory(ws,input.id,input.revision):data;
   const lang=language??data.project?.promo?.language??'tr';
-  const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model});
+  const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model,encodeVideo:action!=='render_ready_voice'});
   screen(proposal,copy,lang);
   const key=fingerprint(action,data,proposal.tools);
   if(approvedReview){

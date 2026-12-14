@@ -1,3 +1,4 @@
+import {drawPavilion} from './visual/pavilion.js';
 import {drawOriginal} from './visual/observatory.js';
 import {videoLayer} from './footage.js';
 import {pose} from '../src/motion.js';
@@ -23,7 +24,9 @@ function asset(ctx,entry,t,w,h){
  ctx.translate(-width/2,-height/2);
  if(asset.builtin){
   ctx.scale(width,height);
-  ctx.beginPath();drawOriginal(ctx,asset.builtin,t);
+  ctx.beginPath();
+  if(asset.builtin==='pavilion')drawPavilion(ctx,t);
+  else drawOriginal(ctx,asset.builtin,t);
  }else if(entry.video){
   ctx.drawImage(entry.video.frame,0,0,width,height);
  }else{

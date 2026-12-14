@@ -10,27 +10,42 @@
 <style>@@CSS@@</style>
 </head>
 <body>
+<a id="skip" href="#title" data-i="skip"></a>
 <header><div class="bar">
-<div class="brand"><svg width="32" height="28" viewBox="0 0 36 32" fill="#ff8052" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg> Motion Foundry <small>START</small></div>
+<div class="brand"><svg width="32" height="28" viewBox="0 0 36 32" fill="#ffab79" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg> Motion Foundry</div>
+<p class="tag"><i></i><span data-i="offline"></span></p>
 <nav><button id="restore" data-i="open"></button><button id="save" data-i="save"></button><button id="help" data-i="studio"></button><button id="lang">EN</button></nav>
 </div></header>
 <main>
 <noscript>Bu dosyayı masaüstü Chrome veya Safari’de aç. / Open this file in desktop Chrome or Safari with JavaScript enabled.</noscript>
-<section class="intro"><div><p class="tag"><i></i><span data-i="offline"></span></p><h1 data-i="heading"></h1></div><span id="technical"></span></section>
-<div class="layout" id="workspace">
-<section class="monitor">
-<div class="stage"><canvas id="preview" width="1280" height="720"></canvas></div>
-<div class="player"><button id="play" class="orange">▶</button><output id="time">00:01</output><input id="scrub" type="range" min="0" max="6" step=".001" value="1"><output id="end">00:06</output></div>
-<div class="shots">
-<button id="s1" class="shot"><canvas width="280" height="158"></canvas><span>Kepler · 01</span></button>
-<button id="s2" class="shot"><canvas width="280" height="158"></canvas><span>Kepler · 02</span></button>
-<button id="photo" class="shot"><span class="upload">＋</span><span data-i="add"></span></button>
+<div id="workspace">
+<section class="intro">
+<h1 data-i="heading"></h1>
+<span class="hairline"></span>
+<div class="planner-action"><small data-i="capacity"></small><button id="boardOpen" data-i="planner"></button></div>
+</section>
+<div class="layout">
+<section class="monitor" aria-labelledby="source">
+<div class="stage"><canvas id="preview" width="1280" height="720" role="img"></canvas></div>
+<div class="player">
+<button id="play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 4 20 12 6 20Z"/><path d="M5 4H10V20H5Z M14 4H19V20H14Z"/></svg></button>
+<button id="previous"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 4H6V20H4Z M19 4 7 12 19 20Z"/></svg></button>
+<button id="next"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 4H20V20H18Z M5 4 17 12 5 20Z"/></svg></button>
+<span id="time">00:01</span><span aria-hidden="true">/</span><span id="end">00:06</span>
+<span id="technical"></span>
 </div>
-<div class="mf-top"><button id="boardOpen" data-i="planner"></button><small data-i="capacity"></small></div>
-<div class="prompt"><label for="idea" data-i="guide"></label><div><input id="idea" maxlength="180" autocomplete="off"><button id="apply" data-i="apply"></button></div><small id="feedback" role="status"></small></div>
+<div class="filmstrip">
+<canvas id="frames" width="1440" height="90" aria-hidden="true"></canvas>
+<input id="scrub" type="range" min="0" max="6" step=".001" value="1">
+</div>
+<div class="prompt"><label for="idea" data-i="guide"></label><div><input id="idea" maxlength="180" autocomplete="off" aria-describedby="feedback"><button id="apply" data-i="apply"></button></div><small id="feedback" role="status"></small></div>
 </section>
 <aside>
 <div class="between"><h2 data-i="panel"></h2><button id="reset" data-i="reset"></button></div>
+<div class="sources">
+<button id="showScenes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3H10V11H2Z M14 3H22V11H14Z M2 15H10V21H2Z M14 15H22V21H14Z"/></svg><span id="source" data-i="source"></span></button>
+<button id="photo" data-preset="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21 M3 12H21"/></svg><span data-i="add"></span></button>
+</div>
 <label><span data-i="title"></span><input id="title" maxlength="52" autocomplete="off"></label>
 <label><span data-i="kicker"></span><input id="kicker" maxlength="34" autocomplete="off"></label>
 <div class="pair">
@@ -39,15 +54,16 @@
 </div>
 <label><span data-i="movement"></span><select id="move"><option value="natural" data-i="base"></option><option value="in" data-i="in"></option><option value="out" data-i="out"></option><option value="left" data-i="left"></option><option value="right" data-i="right"></option></select></label>
 <label id="sound"><input type="checkbox" id="audio" checked><span data-i="music"></span></label>
-<button id="create" class="orange" data-i="create"></button>
+<button id="create" class="orange" aria-describedby="hint"><span data-i="create"></span>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19 M13 6L19 12L13 18"/></svg></button>
 <p class="hint" id="hint"></p>
-</aside></div>
+</aside></div></div>
 <section id="result" hidden>
-<div id="making" hidden><b id="progressLabel"></b><progress id="progress" max="1" value="0"></progress><button id="cancel" data-i="cancel"></button></div>
-<div id="ready" hidden><video id="movie" controls playsinline></video><div><h2 data-i="ready"></h2><p id="summary"></p><a class="orange" id="download" download data-i="download"></a></div></div>
+<div id="making" hidden><b id="progressLabel" role="status"></b><progress aria-labelledby="progressLabel" id="progress" max="1" value="0"></progress><button id="cancel" data-i="cancel"></button></div>
+<div id="ready" hidden role="region" aria-labelledby="success"><video id="movie" controls playsinline></video><div><h2 id="success" data-i="ready"></h2><p id="summary"></p><a class="orange" id="download" download data-i="download"></a></div></div>
 </section>
 <p id="alert" role="alert" hidden></p>
-<footer><span data-i="privacy"></span><a target="_blank" rel="noreferrer" href="https://github.com/musakorler/motion-foundry/blob/v1.5.0/LICENSE.md" data-i="license"></a><a target="_blank" rel="noreferrer" href="https://github.com/musakorler/motion-foundry">GitHub ↗</a><span>1.5.0</span></footer>
+<footer><span data-i="privacy"></span><a target="_blank" rel="noreferrer" href="https://github.com/musakorler/motion-foundry/blob/v1.6.0/LICENSE.md" data-i="license"></a><a target="_blank" rel="noreferrer" href="https://github.com/musakorler/motion-foundry">GitHub ↗</a><span>1.6.0</span></footer>
 </main>
 <dialog id="planner" class="mf-wide" aria-labelledby="boardName">
 <div class="mf-top"><h2 id="boardName" data-i="planner"></h2><button id="boardClose" data-i="back"></button></div>
@@ -57,10 +73,17 @@
 <p id="planError" class="mf-warning" role="alert" hidden></p>
 <div id="planOutput"></div>
 </dialog>
-<dialog id="about">
-<div class="between"><h2 data-i="more"></h2><button id="close">✕</button></div>
+<dialog id="samples" aria-labelledby="sampleHeading">
+<div class="between"><h2 id="sampleHeading" data-i="source"></h2><button id="hideScenes" data-i="back"></button></div>
+<div class="shots">
+<button id="s4" class="shot" data-preset="4"><canvas width="320" height="180" aria-hidden="true"></canvas><span></span></button>
+<button id="s1" class="shot" data-preset="1"><canvas width="320" height="180" aria-hidden="true"></canvas><span></span></button>
+<button id="s2" class="shot" data-preset="2"><canvas width="320" height="180" aria-hidden="true"></canvas><span></span></button>
+</div></dialog>
+<dialog id="about" aria-labelledby="moreTitle">
+<div class="between"><h2 id="moreTitle" data-i="more"></h2><button id="close">✕</button></div>
 <p data-i="extra"></p><p data-i="how"></p>
-<a class="orange" target="_blank" rel="noreferrer" href="https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry-v1.5.0.zip" data-i="zip"></a>
+<a class="orange" target="_blank" rel="noreferrer" href="https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip" data-i="zip"></a>
 <a id="guide" target="_blank" rel="noreferrer" data-i="steps"></a>
 </dialog>
 <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden>

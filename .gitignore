@@ -46,3 +46,27 @@ __pycache__/
 *.safetensors
 *.onnx
 *.pt
+
+# Personal recordings, timed scripts and assistant-specific settings
+*.wav
+*.m4a
+*.mp3
+*.flac
+*.srt
+*.vtt
+*.webm
+*.ogg
+*.p12
+*.pfx
+*.kdbx
+*.mobileprovision
+.npmrc
+*.tgz
+*.zip
+.agents/mcp_config.json
+.gemini/config/
+.claude/settings.local.json
+!/examples/voices/tr-female.wav
+!/examples/voices/tr-male.wav
+!/examples/voices/en-female.wav
+!/examples/voices/en-male.wav

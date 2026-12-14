@@ -1,17 +1,17 @@
 # Your first Motion Foundry video
 
-[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry-v1.5.0.zip)
+[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip)
 
 ## In Codex or Claude Code
 
-Use the [one-command setup](assistants.md) in a local coding session, then ask “Use Motion Foundry to create a six-second portrait Kepler animation with Mira moving right. Show me the MP4.” No browser panel is needed for this workflow.
+Use the [one-command setup](assistants.md) in a local coding session, then ask “Use Motion Foundry to create a six-second landscape Pavilion scene with moving shadows. Show me the MP4.” No browser panel is needed for this workflow.
 
 ## Try it without installing Studio
 
-Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry.html)** link. No account, terminal or extra software is required.
+Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html)** link. No account, terminal or extra software is required.
 
 1. Open the downloaded file in a current desktop Chrome or Safari browser. If you extracted the ZIP, open the same editor in `START.html`.
-2. Select Kepler or use a PNG, JPEG or WebP image you have permission to use. Change the title and motion. Pick a frame shape and a duration from 3 to 15 seconds, then play the preview.
+2. Try Light and Form, select another scene or use a PNG, JPEG or WebP image you have permission to use. Change the title and motion. Pick a frame shape and a duration from 3 to 15 seconds, then play the preview.
 3. Select **Create video**. Leave the tab in front until recording finishes. Select **Download video** to save an MP4 or WebM depending on browser support.
 4. Before closing the tab, select **Save project** to keep an editable copy. The file includes your image. After installing Studio, choose **Stories → Open** to import it.
 
@@ -21,7 +21,7 @@ If recording is unavailable, try another current desktop browser or open your sa
 
 ## 1. Run Studio locally
 
-[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry-v1.5.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
+[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
 
 | System | Open a terminal in the folder containing `SETUP.html` |
 | --- | --- |

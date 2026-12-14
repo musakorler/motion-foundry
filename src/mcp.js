@@ -1,3 +1,5 @@
+import {listReadyVoices,readyVoiceSchema,renderReadyVoice} from './ready-voices.js';
+import {mixNarration,measureLoudness,exportCaptions,mixSchema,captionsSchema,meterSchema} from './audio-post.js';
 import {performanceStatus} from './performance.js';
 import {voiceCastStatus,voiceCastSchema,renderVoiceCast} from './voice-cast.js';
 import {compareBrief} from './conform.js';
@@ -32,8 +34,8 @@ import {shots,shot} from './shots.js';
 // or assistant API keys to Chrome, encoders or any other child processes.
 for(const key of ['MOTION_GEMINI_KEY','MOTION_FAL_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY','FAL_KEY'])delete process.env[key];
 const ws=workspace(),review=reviews(ws);
-const production=new Set(['render_brief','render_project','render_episode','render_massing','render_story','render_cinema','repair_shots','render_voice_cast','render_dialogue','assemble_clips','generate_local_clip']);
-const server=new McpServer({name:'motion-foundry',version:'1.5.0'});
+const production=new Set(['render_ready_voice','mix_narration','export_captions','render_brief','render_project','render_episode','render_massing','render_story','render_cinema','repair_shots','render_voice_cast','render_dialogue','assemble_clips','generate_local_clip']);
+const server=new McpServer({name:'motion-foundry',version:'1.6.0'});
 function tool(name,description,inputSchema,readOnlyHint,fn){
  if(production.has(name)){
   const schema=inputSchema instanceof z.ZodObject?inputSchema:z.strictObject(inputSchema);
@@ -50,6 +52,11 @@ function tool(name,description,inputSchema,readOnlyHint,fn){
   }catch(e){return {isError:true,content:[{type:'text',text:e.message.slice(-1000)}]}}
  });
 }
+tool('list_ready_voices','List four local Turkish and English synthetic guide voices with sample paths and transcripts. No speech generation.',{},true,listReadyVoices);
+tool('render_ready_voice','Read approved plain text as an offline synthetic guide voice. Returns a new local WAV and voice export ID.',readyVoiceSchema,false,input=>renderReadyVoice(ws,input));
+tool('mix_narration','Add a verified guide voice export to a verified MP4. Start time is in milliseconds. Set bedGain to scale existing sound. Creates a new file.',mixSchema,false,input=>mixNarration(ws,input));
+tool('measure_loudness','Measure integrated loudness, range and true peak of one verified MP4 export. No output files.',meterSchema,true,input=>measureLoudness(ws,input));
+tool('export_captions','Write reviewed timed cues in milliseconds beside a verified film as new SRT and WebVTT sidecar files.',captionsSchema,false,input=>exportCaptions(ws,input));
 tool('performance_status','Inspect local VACE, voice and lip sync options. No uploads or billing. Use CLI performance for a private project and separate cloud review. Host credentials are unavailable to MCP.',{},true,performanceStatus);
 tool('voice_cast_status','List locally configured Turkish neural voices without sending text.',{},true,voiceCastStatus);
 tool('render_voice_cast','Create a time-aligned local voice cast with different installed Piper voices and isolated on-screen tracks. Requires user-authorized speech. No downloads or remote calls.',voiceCastSchema,false,input=>renderVoiceCast(ws,input));

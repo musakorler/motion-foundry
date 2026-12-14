@@ -1,6 +1,7 @@
+import {pavilionEpisode} from './pavilion.js';
 import {sample} from '../src/demos.js';
 
-export const initial=__KEPLER__;
+export const initial=__KEPLER__,pavilion=__PAVILION__;
 export const sizes={'16:9':[1280,720],'9:16':[720,1280],'1:1':[900,900],'4:5':[864,1080]};
 export const validDuration=d=>Number.isInteger(d)&&d>=3&&d<=15;
 const key=(time,x=.5,y=.5,scale=1,opacity=1)=>({time,x,y,scale,opacity,rotation:0});
@@ -39,6 +40,7 @@ export async function loadPhoto(file){
 }
 export function episode(world,{preset,move,ratio,duration:d,audio,kicker,title},id){
  const [width,height]=sizes[ratio],tall=height>=width;
+ if(preset==='4')return pavilionEpisode(world,{title,kicker,move,width,height,duration:d,audio,id:id||'start-4-'+move+'-'+rand()});
  const photo=preset==='3',layers=[];
  if(photo)layers.push(asset('photo',[key(0),key(d,.5,.5,1.075)],d));
  else{
@@ -82,11 +84,11 @@ export function episode(world,{preset,move,ratio,duration:d,audio,kicker,title},
 export async function resume(file){
  if(file.size>8*1024**2)throw Error('8 MiB');
  const {world,episode:e}=JSON.parse(await file.text());
- const [,preset,move]=/^start-([123])-(natural|left|right|in|out)-[0-9a-f]{12}$/.exec(e.id)||[];
+ const [,preset,move]=/^start-([1234])-(natural|left|right|in|out)-[0-9a-f]{12}$/.exec(e.id)||[];
  const ratio=Object.keys(sizes).find(r=>sizes[r][0]===e.width&&sizes[r][1]===e.height);
  if(!ratio||!preset||!validDuration(e.duration)||typeof e.audio!=='boolean'||
   !Array.isArray(e.layers)||e.layers.length>6)throw Error('Studio');
- let locked=initial;
+ let locked=preset==='4'?pavilion:initial;
  if(preset==='3'){
   const data=world.assets[0].data;
   if(typeof data!=='string'||data.length>6600000||!/^data:image\/jpeg;base64,[\w+/]+=*$/.test(data))throw Error('JPEG');
@@ -95,7 +97,7 @@ export async function resume(file){
  }
  if(locked.hash!==e.world||JSON.stringify(locked)!==JSON.stringify(world))throw Error('World');
  const text=color=>e.layers.find(l=>l.kind==='text'&&l.color===color)?.value||'';
- const controls={preset,move,ratio,duration:e.duration,audio:e.audio,kicker:text('#ffcb85'),title:text('#fff7e8')};
+ const controls={preset,move,ratio,duration:e.duration,audio:e.audio,kicker:text(preset==='4'?'#924328':'#ffcb85'),title:text(preset==='4'?'#202321':'#fff7e8')};
  if(controls.title.length>52||controls.kicker.length>34||JSON.stringify(episode(locked,controls,e.id))!==JSON.stringify(e))throw Error('Studio');
  return {world:locked,controls};
 }
