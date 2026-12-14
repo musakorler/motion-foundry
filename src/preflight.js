@@ -2,6 +2,7 @@ import {clean,unquoted} from './intent.js';
 import {positiveDirection,hasActor,hasSpeech,simulation} from './direction-cues.js';
 import {slug} from './projects.js';
 import {tools} from './runtime.js';
+import {reviewClaims} from './claim-review.js';
 import {planBrief,briefSchema} from './director.js';
 import {compareBrief} from './conform.js';
 import {preflightCinema,cinemaSchema} from './cinematic.js';
@@ -142,10 +143,13 @@ export async function assess(ws,brief,plan,scene,overrides){
  }
  const shots=routeShots(plan,env,overrides),blocking=unique(shots.flatMap(s=>s.blocking));
  const tr=brief.language==='tr';
+ const claims=reviewClaims([brief,scene],brief.language);
+ if(claims.blockers.length)blocking.push('needs-evidence');
  const status=blocking.length?'blocked':'review';
  const actions=Object.fromEntries(blocking.map(key=>[key,fixes[key]?.[tr?0:1]??
   (tr?'Motoru denetle · ':'Check engine · ')+key.replace('missing-','')]));
- return {status,actions,summary:blocking.length?
+ if(claims.blockers.length)actions['needs-evidence']=claims.blockers[0];
+ return {status,actions,claims,summary:blocking.length?
   (tr?'Yerel üretim için eksikler var. Çekimlere göre gerekenleri kontrol et.':'Local production has gaps. Check the requirements for each shot.'):
   (tr?'Ön kontrol tamamlandı. Önce kısa bir deneme çekimini incele.':'Preflight complete. Review a short test shot first.'),
   fps:plan.fps,frames:plan.fps*plan.duration,blocking,shots,assets:env.scene??null,sceneError:env.sceneError,

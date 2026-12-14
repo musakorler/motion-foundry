@@ -103,6 +103,23 @@ test('1.2.1 recognizes both ignore-file names on POSIX and Windows and verifies 
  }
  assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
 });
+test('1.4.0 recognizes both ignore-file names on POSIX and Windows and verifies installed bytes',t=>{
+ const {root,source}=lab(t);
+ const commit='32e175c0762a9251c4be758b608c805508df5269';
+ for(const digest of [
+  '81c2fe0ca4e0ec64e146eff74b104fdea04e1194249d209a53a17a5921243b02',
+  'f7a583715d571bec1098ee13692a0e209e67e8709fabd1d71a48feab2a3b358b',
+  '80a25c886e704f4b1a98e2f187273438c0978dcc4c78a4a4f1d4b936a69fd9a7',
+  '0ef923a8595aef813229d7dcc403c171293d09dfaab743729632c2dea9717f93'
+ ]){
+  assert.ok(isKnownReleaseMarker({commit,digest}));
+  assert.ok(!isKnownReleaseMarker({commit:from,digest}));
+  writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({commit,digest}));
+  assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('must verify installed bytes first')),/Unknown or modified/);
+ }
+ assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
+ assert.equal(read(join(root,'projects','data')),'projects');
+});
 test('Current skill covers both architecture pairs and preserves custom changes',t=>{
  const {root,file,dir}=lab(t);
  for(const token of ['architecture.json','daylight3d','wind3d','promo.depth','Three.js','GSAP'])assert.ok(skillText(root).includes(token),token);
@@ -172,6 +189,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
   ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
   ['1.3.0','599bf24ab032da7cd0a9b1ee491659382fd8bc8100ffc6762de643e1d5212435'],
+  ['1.4.0','3ca968f0b41c8a94e982e2b52aa6f0715ffba58ac5077e3d251d051b75754650'],
   ['1.2.1','a248c4838f04647cb49e8aa652a9672ffda7564c0153cd64d6789e7de3d6bef9']
  ]){
   const template=skillText('mf-root',version).replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
@@ -216,4 +234,12 @@ test('The new skill preserves release 1.3.0 and ships matching tool consent guid
  const section=guide.slice(guide.indexOf('## Tool choice'),guide.indexOf('See [tool review]')).trim();
  assert.ok(section.includes('approvedReview')&&section.includes('separate explicit download'));
  assert.ok(skillText('sample root').includes(section));
+});
+
+test('Repo and both managed chat clients ship identical live MCP and claims guidance',()=>{
+ const guide=read(new URL('../skills/motion-foundry/SKILL.md',import.meta.url)).replace(/\r\n/g,'\n');
+ const section=guide.slice(guide.indexOf('## Live MCP'),guide.indexOf('## Tool choice')).trim();
+ assert.ok(section.includes('review_connector')&&section.includes('hostTools')&&section.includes('primary sources'));
+ assert.ok(skillText('sample root').includes(section));
+ assert.ok(!skillText('sample root','1.4.0').includes(section));
 });

@@ -31,6 +31,13 @@ try{
  await page.waitForFunction(()=>document.getElementById('technical').textContent.includes('1280'));
  if(process.env.SNAPSHOT)await page.screenshot({path:process.env.SNAPSHOT,fullPage:true});
  assert.equal(await page.$eval('#title',e=>e.value),'İlk sinyal');
+ const setCopy=value=>page.$eval('#title',(el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},value);
+ await setCopy('%60 enerji tasarrufu');
+ await page.click('#create');
+ await page.waitForSelector('#alert:not([hidden])');
+ assert.match(await page.$eval('#alert',el=>el.textContent),/kaynak/);
+ assert.ok(await page.$eval('#making',el=>el.hidden));
+ await setCopy('İlk sinyal');
  await page.click('#boardOpen');await page.click('#boardSample');await page.click('#boardPreview');
  assert.equal(await page.$$eval('.mf-shot',a=>a.length),6);
  assert.match(await page.$eval('.mf-summary',e=>e.textContent),/30 s.*3840 × 2160.*24 fps.*720 kare/);

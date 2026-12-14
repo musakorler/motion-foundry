@@ -1,10 +1,12 @@
 # Connect an assistant
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.4.0)
+[MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
+
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.5.0)
 
 ## Install from source
 
-The 1.4.0 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
+The 1.5.0 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
 
 To build the installer yourself, run `npm run pack:agent` in a trusted checkout. It packages the current commit. Run `npx --yes --package=file:./mf.tgz motion-foundry codex` in that folder. For Claude Code use `claude` in place of `codex`. For an existing installation, [follow the upgrade steps](#upgrade-an-existing-installation). The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
 
@@ -15,13 +17,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.4.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.4.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
@@ -97,7 +99,7 @@ Use the Node entry directly. npm can print status lines that interfere with MCP.
 
 Try “List Motion Foundry profiles. Use the stack profile to draft a six-second portrait title in Turkish. Save it under a new ID, render one local video, then report its path and technical checks.” A new folder does not inherit history from another copy.
 
-The server exposes list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
+The server offers 41 tools including `plan_brief`, `review_connector`, list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
 
 ## Stories
 

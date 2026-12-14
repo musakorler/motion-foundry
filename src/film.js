@@ -6,6 +6,7 @@ import {join,relative,isAbsolute,sep,extname} from 'node:path';
 import {z} from 'zod';
 import {tools,run} from './runtime.js';
 import {saveJson} from './projects.js';
+import {assertClaims} from './claim-guard.js';
 import {checksum} from './quality.js';
 
 const formats={
@@ -263,6 +264,7 @@ async function encode(ws,file,info,p,rt,onStage){
 }
 export async function editFilm(ws,sourcePath,settings,onStage=()=>{}){
  const p=filmSettings.parse(settings);
+ assertClaims({title:p.title});
  const file=local(ws.state,sourcePath),rt=tools();
  onStage('Probe');
  const info=await probe(file,rt);

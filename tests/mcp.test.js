@@ -10,7 +10,9 @@ test('stdio handshake, listing, reading and validation',async()=>{
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,40);
+  assert.equal(tools.length,41);
+  assert.ok(tools.find(t=>t.name==='plan_brief').inputSchema.properties.hostTools);
+  assert.ok(tools.find(t=>t.name==='review_connector').inputSchema.properties.allowTransfer);
   for(const name of ['render_brief','assemble_clips','render_cinema','repair_shots','render_voice_cast','render_dialogue','generate_local_clip']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
@@ -18,6 +20,21 @@ test('stdio handshake, listing, reading and validation',async()=>{
    assert.equal(t.inputSchema.additionalProperties,false);
   }
   const call=(name,args)=>c.callTool({name,arguments:args});
+  const hostTools=[{server:'narration',tool:'create_voiceover'}];
+  const idea={language:'en',prompt:'Create a voiceover for a 6-second title video.',hostTools};
+  const livePlan=JSON.parse((await call('plan_brief',idea)).content[0].text);
+  assert.equal(livePlan.toolPlan.connectors.selected[0].tool,'create_voiceover');
+  assert.equal(livePlan.toolPlan.connectors.invoked,false);
+  assert.ok(!JSON.stringify(livePlan.project??{}).includes('hostTools'));
+  const request={...hostTools[0],recipient:'Narration studio',payloadSummary:'One approved line',
+   argumentsSha256:'a'.repeat(64),cost:'free'};
+  const proposed=JSON.parse((await call('review_connector',{...idea,request})).content[0].text);
+  assert.equal(proposed.status,'connector_approval_required');
+  const approved={...idea,request,approvedReview:proposed.reviewId,allowTransfer:true};
+  const handoff=JSON.parse((await call('review_connector',approved)).content[0].text);
+  assert.equal(handoff.status,'handoff_ready');
+  assert.equal(handoff.invoked,false);
+  assert.ok((await call('review_connector',approved)).isError);
   const scene=JSON.parse((await call('cinema_example',{})).content[0].text);
   const facts=JSON.parse((await call('validate_cinema',{scene})).content[0].text);
   assert.equal(facts.frames,144);

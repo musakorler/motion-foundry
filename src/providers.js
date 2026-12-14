@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {crc32} from 'node:zlib';
 import {z} from 'zod';
 import {tools,run} from './runtime.js';
+import {assertClaims} from './claim-guard.js';
 
 const google='https://generativelanguage.googleapis.com/v1beta';
 const omni='gemini-omni-1.2-flash',wan='wan/v2.6/text-to-video';
@@ -200,6 +201,7 @@ async function inspect(file,ffprobe,request,ffmpeg){
 }
 
 function prepare(request){
+ assertClaims({prompt:request.prompt});
  const model=models.find(m=>m.id===request.model);
  if(!model.resolutions.includes(request.resolution))throw Error('Choose a supported source resolution. No request was sent.');
  if(request.prompt.length>model.maxPrompt)throw Error('Shorten this shot to '+model.maxPrompt+' characters. No request was sent.');

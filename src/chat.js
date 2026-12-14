@@ -7,6 +7,7 @@ import {z} from 'zod';
 import {assemble,assemblySchema} from './assembly.js';
 import {routeBrief} from './promo.js';
 import {briefSchema,planBrief} from './director.js';
+import {assertClaims} from './claim-guard.js';
 import {acquire,produce} from './render.js';
 import {digest,renderStory,saveStory} from './stories.js';
 
@@ -33,6 +34,7 @@ function delivery(ws,result){
 
 export async function renderBrief(ws,input,onStage){
  const brief=renderBriefSchema.parse(input);
+ assertClaims(brief,brief.language);
  if(brief.mode==='promo'||(!brief.base&&brief.world==='none')){
   if(routeBrief({...brief,mode:brief.mode??'auto'})!=='promo')throw Error('Select a story world or an explicit promo brief.');
   const plan=planBrief(ws,{...brief,mode:'promo'});

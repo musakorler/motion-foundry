@@ -6,6 +6,7 @@ import {accessSync,closeSync,constants,ftruncateSync,lstatSync,mkdtempSync,openS
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {slug,read} from './projects.js';
+import {assertClaims} from './claim-guard.js';
 import {checksum} from './quality.js';
 import {checkDialogueFile,dialogueSchema,openDialogue,recordedLineSchema,renderDialogueTracks,
  turkishVisemes,wavNameSchema,waveHeader} from './dialogue.js';
@@ -117,6 +118,7 @@ function bind(roles,l,identity,properties){
  if(!role)roles.set(l.actor,{actor:l.actor,identity,...properties,stem:'dry-'+l.actor+'.wav',visibleLines:0});
 }
 async function prepare(p){
+ assertClaims({lines:p.lines});
  const roles=new Map(),models=new Map(),takes=new Map();
  let exe;
  if(new Set(p.lines.map(l=>l.actor)).size>12)throw Error('Use at most 12 actors.');

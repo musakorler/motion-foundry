@@ -4,6 +4,9 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {lstatSync,readFileSync,readdirSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {connectorPlan,connectorReview,grantFields} from './connectors.js';
+import {reviewClaims} from './claim-review.js';
+import {z} from 'zod';
 import {checkedPlan} from './preflight.js';
 import {briefSchema} from './director.js';
 import {planData} from './cad.js';
@@ -54,10 +57,27 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   }
   if(!record||!(record.expires>now())||!record.keys.includes(key))throw expired();
  }
- async function brief(input,approvedReview){
+ function connector(input,grant={}){
+  return connectorReview(input,z.strictObject(grantFields).parse(grant),{issue,consume,hash});
+ }
+ function screen(proposal,copy,language){
+  const claims=reviewClaims(copy,language);
+  proposal.claims=claims;
+  if(claims.blockers.length){
+   proposal.blockers=[...new Set([...claims.blockers,...proposal.blockers])];
+   proposal.status='needs_evidence';
+   proposal.canProceed=false;
+   proposal.question=claims.blockers[0];
+   proposal.downloadQuestion=null;
+  }
+ }
+ async function brief(input,approvedReview,catalog){
   const b=briefSchema.parse(input);
   const result=await checkedPlan(ws,b);
   const proposal=await selectTools(result,b,inspect);
+  // Never merge session metadata into the editable project or local consent.
+  proposal.connectors=connectorPlan(b,catalog);
+  screen(proposal,[b,result.project,result.episode,result.settings],b.language);
   const keys=[];
   if(proposal.canProceed&&['story','promo'].includes(result.mode)){
    keys.push(fingerprint('render_brief',b,proposal.tools));
@@ -74,6 +94,10 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
    result.status='blocked';
    result.project=null;
   }
+  if(proposal.claims.blockers.length){
+   result.status='blocked';
+   result.blockers=proposal.blockers;
+  }
   return {...result,toolPlan:proposal,rendered:false};
  }
  async function check(action,input,approvedReview,language){
@@ -89,9 +113,10 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
    if(data.status!=='ready')return data;
   }
   if(action==='render_massing')planData(input);
-  if(action==='render_story')readStory(ws,input.id,input.revision);
+  const copy=action==='render_story'?readStory(ws,input.id,input.revision):data;
   const lang=language??data.project?.promo?.language??'tr';
   const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model});
+  screen(proposal,copy,lang);
   const key=fingerprint(action,data,proposal.tools);
   if(approvedReview){
    consume(approvedReview,key);
@@ -105,5 +130,5 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   if(!approvedReview||!result.canProceed)return {status:result.status,rendered:false,toolPlan:result};
   return fn(input);
  }
- return {brief,check,run};
+ return {brief,check,run,connector};
 }

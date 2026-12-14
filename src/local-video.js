@@ -8,6 +8,7 @@ import {mkdtempSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
 import {z} from 'zod';
 import {acquire} from './render.js';
+import {assertClaims} from './claim-guard.js';
 import {run,tools} from './runtime.js';
 import {inspect} from './quality.js';
 import {png} from './worlds.js';
@@ -147,6 +148,7 @@ async function fetchFrames(job,prefix,dir,{length,width,height}){
 }
 export async function generateLocal(ws,input,progress=()=>{}){
  const p=localClipSchema.parse(input);
+ assertClaims({prompt:p.prompt});
  const info=await localModels(ws),m=info.models.find(row=>row.id===p.model);
  if(!info.online||!m.eligible)throw Error('Local video unavailable. Run models first. '+(info.online?m.blocks.join(', '):info.notice));
  const release=acquire(ws);

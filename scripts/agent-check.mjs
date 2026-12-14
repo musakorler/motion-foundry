@@ -27,7 +27,7 @@ export async function checkAgent(){
  try{
   await client.connect(transport);
   const {tools}=await client.listTools();
-  for(const name of ['render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
+  for(const name of ['review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
    'cinema_check','dialogue_voices','render_dialogue','review_vision','generate_local_clip',
    'performance_status','voice_cast_status','render_voice_cast'])
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
@@ -37,6 +37,7 @@ export async function checkAgent(){
   if(plan.mode!=='promo'||plan.status!=='ready'||plan.rendered!==false||
      plan.project?.engine!=='hyperframes'||plan.project.promo?.scenes?.length!==2)
    throw Error('The installed server did not prepare a local HyperFrames promo.');
+  if(plan.toolPlan?.connectors?.source!=='unavailable'||!plan.toolPlan.reviewId)throw Error('Check discovery and review support.');
   await call('validate_project',{project:plan.project});
   const comparison=await call('plan_brief',read(join(root,'examples','architecture.json')));
   if(comparison.status!=='ready'||comparison.project?.promo?.scenes?.map(s=>s.kind).join(',')!=='daylight,daylight3d,wind,wind3d'||

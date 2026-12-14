@@ -205,6 +205,16 @@ try{
  assert.equal(artRequests,1,'Reuse the loaded renderer across the session');
  assert.ok(promoRequests.every(r=>r.mode==='promo'&&r.world==='none'));
  await p.click('#auto');
+ await p.$eval('#prompt',el=>{el.value='“%60 enerji tasarrufu” yazılı 8 saniyelik tanıtım filmi hazırla.'});
+ const claims=await preview();
+ assert.equal(claims.toolPlan.status,'needs_evidence');
+ await p.waitForSelector('#panel[open] .mf-warning');
+ assert.match(await p.$eval('#panel',el=>el.textContent),/kaynak/);
+ assert.equal(await p.$('#promo-render'),null);
+ assert.equal(await p.$('#approve-promo'),null);
+ assert.equal(approved.length,0);
+ await p.click('#close');
+ console.log('Unsupported claims stop before preview or export');
  await p.click('#idea');
  const routed=await preview();
  assert.equal(promoRequests.at(-1).mode,'auto');

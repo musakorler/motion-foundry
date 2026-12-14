@@ -147,7 +147,9 @@ export function planPromo(ws,b,p){
  const fps=b.fps??Number(digits(s)??30);
  const count=paired?selected.length*2:(opt.points?.length??Math.max(1,selected.length-1))+1;
  const duration=p.duration??Math.min(120,movie?Math.floor(movie.duration):Infinity,Math.max(8,4*(count+(opt.endcard?1:0))));
- const audio=opt.audio??(!p.muted&&!/\b(?:muzik (?:olmasin|yok|istemiyorum|kullanma)|without music)\b/.test(s));
+ const music=/\b(?:muzik|music)\b/;
+ const excludedMusic=music.test(s)&&!music.test(requirements);
+ const audio=opt.audio??(!p.muted&&!excludedMusic&&!/\b(?:muzik (?:olmasin|yok|istemiyorum|kullanma)|without music)\b/.test(s));
  if(![24,25,30,60].includes(fps))block('24, 25, 30 veya 60 fps seçin.','Choose 24, 25, 30 or 60 fps.');
  const frames=s.match(/\b(\d+)\s*(?:kare(?!\s*\/)|frames(?!\s+per))\b/)?.[1];
  if(frames!==undefined&&Number(frames)!==duration*fps)
