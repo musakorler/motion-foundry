@@ -30,7 +30,7 @@
     "smoke:portable": "node tests/portable-smoke.js && node tests/record-smoke.js",
     "smoke:production": "node tests/production-smoke.js && node tests/assembly-smoke.js && node tests/production-sources-smoke.js",
     "smoke:home": "node tests/home-smoke.js",
-    "smoke:promo": "node tests/promo-native-smoke.js && node tests/promo-media-smoke.js",
+    "smoke:promo": "node tests/promo-native-smoke.js && node tests/promo-media-smoke.js && node tests/promo-3d-smoke.js",
     "smoke:film": "node tests/film-smoke.js",
     "smoke:stories": "node tests/story-smoke.js && node tests/footage-smoke.js",
     "connect": "node scripts/connect.js"

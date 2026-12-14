@@ -1,8 +1,8 @@
-import {drawPromo} from './promo-art.js'
+import {drawPromo,disposePromo} from './promo-art.js'
 
 // A visual monitor, not an encoded export. The editable project is read on
 // each draw, so changing a line never requires a second copy of the timeline.
-export function promoPreview(container,p,t){
+export function promoPreview(container,p,t,labelOf){
  const {scenes,footage}=p.promo
  const element=(tag,cls,text='')=>{
   const n=document.createElement(tag)
@@ -30,6 +30,9 @@ export function promoPreview(container,p,t){
  canvas.setAttribute('role','img')
  const ctx=canvas.getContext('2d',{alpha:false})
  stage.append(canvas)
+ const warning=element('p','promo-monitor-note')
+ warning.hidden=true
+ stage.append(warning)
  const bar=element('div','promo-monitor-controls')
  const play=element('button','promo-monitor-play')
  play.type='button'
@@ -59,9 +62,19 @@ export function promoPreview(container,p,t){
  function paint(value){
   frame=Math.min(frameCount-1,Math.max(0,Math.round(value)))
   const seconds=frame/p.fps
-  drawPromo(ctx,p,seconds)
+  try {
+   drawPromo(ctx,p,seconds)
+   canvas.hidden=false
+   warning.hidden=true
+  } catch(error) {
+   if(error.code!=='WEBGL_UNAVAILABLE')throw error
+   canvas.hidden=true
+   warning.hidden=false
+   warning.textContent=t('3B önizleme için WebGL 2 gerekli. Tarayıcıda grafik hızlandırmayı aç veya 2B seç.',
+    '3D preview requires WebGL 2. Enable browser graphics acceleration or select 2D.')
+  }
   const index=scenes.findIndex(scene=>frame<Math.round(scene.end*p.fps))
-  sceneName.textContent=t('Sahne ','Scene ')+(index+1)+' / '+scenes.length
+  sceneName.textContent=t('Sahne ','Scene ')+(index+1)+' / '+scenes.length+' · '+labelOf(scenes[index].kind)
   canvas.setAttribute('aria-label',scenes[index].headline||heading)
   scrub.value=String(frame)
   scrub.setAttribute('aria-valuetext',t('Kare ','Frame ')+frame+' · '+code(frame))
@@ -90,6 +103,7 @@ export function promoPreview(container,p,t){
   }
   request=requestAnimationFrame(tick)
  }
+ monitor.closest('dialog')?.addEventListener('close',()=>disposePromo(ctx),{once:true})
  scrub.oninput=()=>{stop();paint(scrub.valueAsNumber)}
  stop()
  paint(0)

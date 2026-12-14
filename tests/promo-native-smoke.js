@@ -80,6 +80,7 @@ try{
  assert.deepEqual(qa.reviewFrames,[{kind:'wind',frame:24},{kind:'daylight',frame:72}]);
  const composition=join(dirname(result.file),'hyperframes');
  assert.ok(!existsSync(join(composition,'assets','plate.mp4')));
+ assert.ok(!existsSync(join(composition,'assets','three.min.js')));
  assert.doesNotMatch(readFileSync(join(composition,'index.html'),'utf8'),/<video\b/i);
  const probe=await run(ffprobe,['-v','error','-show_streams','-show_format','-of','json',result.file]);
  const {streams,format}=JSON.parse(probe.stdout);

@@ -43,6 +43,12 @@ test('stdio handshake, listing, reading and validation',async()=>{
   assert.equal(promo.mode,'promo');
   assert.ok(promo.modules.includes('wind')&&promo.humanReviewRequired&&!promo.rendered);
   if(promo.project)assert.ok(!(await call('validate_project',{project:promo.project})).isError);
+  const pair=JSON.parse((await call('plan_brief',{mode:'promo',world:'none',language:'tr',prompt:'Cephede rüzgâr ve gün ışığı',promo:{depth:'three'}})).content[0].text);
+  assert.ok(pair.modules.includes('three')&&pair.modules.includes('gsap'));
+  if(pair.project){
+   assert.deepEqual(pair.project.promo.scenes.map(s=>s.kind),['wind3d','daylight3d']);
+   assert.ok(!(await call('validate_project',{project:pair.project})).isError);
+  }
   assert.ok((await call('render_brief',{language:'en',prompt:'Map promo with voiceover'})).isError);
   const board=JSON.parse((await call('plan_brief',{...brief,mode:'ai'})).content[0].text);
   assert.equal(board.settings.scenes[0].duration,8);

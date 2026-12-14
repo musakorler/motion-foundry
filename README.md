@@ -16,6 +16,8 @@ Tek dosyalı editörde 3–15 arasında tam saniye seçin. Geçersiz süre önce
 
 Studio’daki [Tanıtım](docs/promo.md) sekmesi konuyu, sahne metinlerini, ekran oranını ve süreyi kullanarak bir kurgu önerir. Önizlemede çizimleri, hareket hızını ve renkleri düzenleyebilirsiniz. Bir grafik için değerleri belirtin. Gerçek bir konum veya ürün görüntüsü gerekiyorsa izinli yerel MP4'ü seçin.
 
+Gün ışığı ve rüzgâr için **Mimari sahne** alanında Otomatik, 2B veya 3B seçin. [Dört sahnelik karşılaştırmayı](examples/architecture.json) Studio’da **Kayıtlı projeyi aç** ile deneyebilirsiniz. 3B önizleme WebGL 2 gerektirir. Çizimler temsilidir.
+
 Kurulu kaynak kopyasında `npm start -- --promo` komutuyla Studio’yu açın. Sohbetten kullanmak için aşağıdaki kurulum komutunu seçin. [Kurulum ve güncelleme kılavuzu](docs/sohbet.md)
 
 [English · HyperFrames promos](docs/promo.md#extending-the-local-workflow) · [Install or upgrade](docs/assistants.md)

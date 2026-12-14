@@ -3,6 +3,19 @@ import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs';
 import {build} from 'esbuild';
 import {run,hf,hyperEnv} from '../../src/runtime.js';
 
+// Ship Three as a separate, licensed vendor script like GSAP. This keeps
+// the seek-driven drawing code independently inspectable by HyperFrames.
+async function threeVendor(folder){
+ const lib=join(import.meta.dirname,'../../node_modules/three');
+ await build({entryPoints:[join(lib,'build/three.module.js')],bundle:true,minify:true,format:'iife',
+  globalName:'THREE',legalComments:'inline',outfile:join(folder,'assets/three.min.js')});
+ copyFileSync(join(lib,'LICENSE'),join(folder,'assets/three.LICENSE.txt'));
+ return {name:'three-global',setup(b){
+  b.onResolve({filter:/^three$/},()=>({path:'three',namespace:'vendor'}));
+  b.onLoad({filter:/.*/,namespace:'vendor'},()=>({contents:'module.exports = window.THREE;'}));
+ }};
+}
+
 export async function compose(folder,p,score,options){
  const {memory,...visual}=p;
  const {width,height,duration,fps}=p;
@@ -17,8 +30,13 @@ export async function compose(folder,p,score,options){
  }
  const video=!p.promo||p.promo.footage;
  const draw=p.promo?'drawPromo':'drawType';
+ // Keep native 2D projects self-contained and independent of WebGL.
+ const spatial=p.promo?.scenes.some(s=>s.kind==='wind3d'||s.kind==='daylight3d');
+ const art=spatial?'promo-3d':p.promo?'promo':'type';
  copyFileSync(join(hf,'../../dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js'),join(folder,'assets/gsap.min.js'));
- await build({entryPoints:[join(import.meta.dirname,p.promo?'../visual/promo.js':'../visual/type.js')],bundle:true,format:'iife',globalName:'TypeLayer',outfile:join(folder,'assets/scene.js')});
+ const plugins=spatial?[await threeVendor(folder)]:[];
+ await build({entryPoints:[join(import.meta.dirname,'../visual/'+art+'.js')],plugins,bundle:true,
+  format:'iife',globalName:'TypeLayer',outfile:join(folder,'assets/scene.js')});
  writeFileSync(join(folder,'assets/config.js'),'window.styleProfile = '+JSON.stringify(visual,null,2)+';\n');
  if(score)copyFileSync(score,join(folder,'assets/score.wav'));
  const dim='data-width="'+width+'" data-height="'+height+'" data-duration="'+duration+'"';
@@ -26,6 +44,7 @@ export async function compose(folder,p,score,options){
  writeFileSync(join(folder,'index.html'),[
  '<!doctype html><html><head><meta charset="utf-8"><title>Motion Foundry</title>',
  '<style>html,body,main{position:absolute;margin:0;inset:0;overflow:hidden;width:'+width+'px;height:'+height+'px;background:'+p.background+'}.plate,video{position:absolute;inset:0;width:100%;height:100%}.plate{z-index:2}</style>',
+ spatial?'<script src="assets/three.min.js"></script>':'',
  '<script src="assets/gsap.min.js"></script><script src="assets/scene.js"></script><script src="assets/config.js"></script></head><body>',
  '<main id="root" data-composition-id="main" data-start="0" data-fps="'+fps+'" '+dim+'>',
  video?'<video class="clip" id="backdrop" src="assets/plate.mp4" muted playsinline data-start="0" data-duration="'+duration+'" data-track-index="0"></video>':'',

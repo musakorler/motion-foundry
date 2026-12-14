@@ -6,6 +6,7 @@ import {localModels,generateLocal,localClipSchema} from './local-video.js';
 import {needsPerformance} from '../studio/wan-route.js';
 import {assemble,checkSources,maxSourceSeconds} from './assembly.js';
 import http from 'node:http';
+import {build} from 'esbuild';
 import {randomBytes} from 'node:crypto';
 import {createReadStream,statSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -84,7 +85,7 @@ export async function serve(ws,port=4318,providerKey){
  const keys=typeof providerKey==='string'?{MOTION_GEMINI_KEY:providerKey}:providerKey||{};
  const available=models.map(m=>({...m,configured:Boolean(keys[m.env]?.trim())}));
  const token=randomBytes(32).toString('hex');
- let js;
+ let js,promoArt;
  let busy=false,stage='';
  const allowed=new Map([['/',['welcome.html','text/html']],['/studio',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
  allowed.set('/cad',['cad.html','text/html']);
@@ -130,7 +131,9 @@ export async function serve(ws,port=4318,providerKey){
     if(path==='/sample.dxf')return stream(join(root,'examples/footprint.dxf'),req,res,'text/plain');
     if(path==='/api/status')return json({busy,stage});
     if(path==='/promo-art.js'){
-     res.setHeader('Content-Type','text/javascript');res.end(readFileSync(join(root,'engines/visual/promo.js')));return;
+     promoArt??=(await build({entryPoints:[join(root,'engines/visual/promo-3d.js')],
+      bundle:true,format:'esm',minify:true,write:false,legalComments:'inline'})).outputFiles[0].contents;
+     res.setHeader('Content-Type','text/javascript');res.end(promoArt);return;
     }
     if(path==='/scene.js'){js??=await bundle();res.setHeader('Content-Type','text/javascript');res.end(js);return}
     if(allowed.has(path)){

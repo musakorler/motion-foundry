@@ -4,9 +4,10 @@ const copy=n=>z.string().trim().max(n).regex(/^[^\u0000-\u001f\u007f]*$/);
 const color=z.string().regex(/^#[\da-f]{6}$/i);
 const clip=z.string().regex(/^[a-f0-9]{64}$/);
 const values=z.array(z.strictObject({label:copy(30).min(1),value:z.number().finite()})).min(2).max(5);
-const kind=z.enum(['type','wind','daylight','flow','bars','footage','close']);
+const kind=z.enum(['type','wind','daylight','wind3d','daylight3d','flow','bars','footage','close']);
 const words={headline:copy(70).min(1),detail:copy(110).default(''),values:values.optional()};
 export const promoOptions=z.strictObject({
+ depth:z.enum(['auto','flat','three']).describe('Choose inferred wind and daylight views. Explicit point kinds are preserved. Use wind/daylight for 2D or wind3d/daylight3d for 3D.').optional(),
  title:copy(70).min(1).optional(),brand:copy(32).optional(),subtitle:copy(110).optional(),endcard:copy(48).optional(),
  background:color.optional(),ink:color.optional(),accent:color.optional(),audio:z.boolean().optional(),
  motion:z.enum(['minimal','smooth','kinetic']).optional(),
