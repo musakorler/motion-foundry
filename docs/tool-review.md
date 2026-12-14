@@ -1,5 +1,7 @@
 # Fikrinizi yazın, araçları inceleyin
 
+[MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
+
 Codex’te `$motion-foundry`, Claude Code’da `/motion-foundry` ile başlayın. Studio’da **Otomatik** sekmesini kullanabilirsiniz. Örneğin şöyle yazın.
 
 > Bir mimari eskiz ofis binasına dönüşsün. Güneş içeri girsin. Kamera dışarı çıkınca rüzgârın binayı nasıl dolaştığını görelim. 18 saniye.

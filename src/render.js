@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {run,tools} from './runtime.js';
 import {validate,saveJson} from './projects.js';
+import {assertClaims} from './claim-guard.js';
 import {preparePromoTrack} from '../engines/hyperframes/promo.js';
 import {inspect} from './quality.js';
 import {score} from './music.js';
@@ -24,7 +25,14 @@ export function acquire(ws){
  writeFileSync(join(dir,'pid'),String(process.pid));
  return ()=>rmSync(dir,{recursive:true,force:true});
 }
+function checkedProject(project,story){
+ const p=validate(project);
+ assertClaims({project:p,layers:story?.episode.layers},p.promo?.language);
+ return p;
+}
 export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=null,story=null){
+ // Daily selection must remain inside the lock to avoid duplicate deliveries.
+ let p=dailyMode?null:checkedProject(project,story);
  const release=acquire(ws);
  let dir;
  try{
@@ -32,9 +40,10 @@ export async function produce(ws,project,onStage=()=>{},dailyMode=false,massing=
   if(dailyMode){
    const next=plan(ws,loadSeries(ws));
    if(next.status!=='ready')return next;
-   ({daily,project}=next);
+   daily=next.daily;
+   p=checkedProject(next.project,story);
   }
-  const p=validate(project),runtime=tools();
+  const runtime=tools();
   if(!runtime.engines[p.engine])throw Error('Engine not installed. Run npm run setup -- --full and npm run doctor');
   const stat=statfsSync(ws.exports);
   if(stat.bavail*stat.bsize<250e6)throw Error('Disk space is below 250 MB');

@@ -14,6 +14,7 @@ import {openDialogue,waveHeader} from './dialogue.js';
 import {tools,run} from './runtime.js';
 import {vaceStatus,synthesizeShot} from './vace.js';
 import {acquire} from './render.js';
+import {assertClaims} from './claim-guard.js';
 import {generateClip,models,validateClip} from './providers.js';
 import {mp4,probe,assemble,source} from './assembly.js';
 import {checksum,inspect} from './quality.js';
@@ -54,13 +55,18 @@ function localAsset(folder,ref){
  return bytes;
 }
 
-export function loadPerformance(ws,path){
+export function loadPerformance(ws,path,{forProduction=false}={}){
  const file=resolve(path),base=dirname(file);
  bounded(file,512*1024);
  const raw=read(file),p=manifest.parse(raw);
  // Planning trims whitespace. The source and approval retain every input character.
  if(raw.brief.prompt.length>32000)throw Error('Brief exceeds 32000 characters.');
  p.brief.prompt=raw.brief.prompt;
+ // Check all planned takes before opening references, starting local models
+ // or creating a payment preview. Existing footage remains auditable.
+ if(forProduction)assertClaims({
+  brief:p.brief,lines:p.lines,copy:[p.world,...p.actors.map(a=>a.look),...p.shots.map(s=>s.direction)]
+ },p.brief.language);
  const plan=planBrief(ws,p.brief).settings;
  if(!['16:9','9:16'].includes(plan.aspect)||plan.scenes.length!==p.shots.length||plan.duration>120)
   throw Error('Match each planned shot, aspect and duration.');
@@ -350,7 +356,7 @@ async function master(ws,job,stage,edit,info,dialogue){
 
 export async function perform(ws,file,{mode='auto',dialogue,key,render=false,approval,audit,progress=()=>{},fetchImpl}={}){
  if([render,approval!==undefined,audit!==undefined].filter(Boolean).length>1)throw Error('Choose one production action.');
- const job=loadPerformance(ws,file);
+ const job=loadPerformance(ws,file,{forProduction:!audit});
  if(audit)return auditPerformance(job,audit);
  const info=await inspectInputs(ws,job,{mode,dialogue,key});
  if(approval===undefined&&!render){

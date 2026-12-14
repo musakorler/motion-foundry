@@ -5,6 +5,7 @@ import {readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
 import {totalmem} from 'node:os';
 import {run,tools} from './runtime.js';
 import {saveJson} from './projects.js';
+import {assertClaims} from './claim-guard.js';
 const script=join(import.meta.dirname,'vace-worker.py');
 const host=()=>({model:process.env.MOTION_VACE_MODEL,python:process.env.MOTION_VACE_PYTHON});
 const absolute=s=>s&&isAbsolute(s)&&!/^[/\\]{2}/.test(s);
@@ -58,6 +59,7 @@ export async function vaceStatus({probe=true}={}){
   weightsVerified:false,inferenceVerified:false,nativeFps:16};
 }
 export async function synthesizeShot(dir,{refs,prompt,seed,duration,aspect,fps=16}){
+ assertClaims({prompt});
  const [width,height]=aspect==='16:9'?[832,480]:[480,832];
  for(const [i,bytes] of refs.entries())writeFileSync(join(dir,'ref-'+i+'.png'),bytes,{flag:'wx',mode:0o600});
  // VACE needs 4n+1 source frames. Generate enough native frames to cover

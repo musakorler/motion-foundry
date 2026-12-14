@@ -6,6 +6,7 @@ import {z} from 'zod';
 import {slug,read,saveJson} from './projects.js';
 import {run,tools} from './runtime.js';
 import {acquire} from './render.js';
+import {assertClaims} from './claim-guard.js';
 import {checksum} from './quality.js';
 
 const rate=48000,MiB=1024**2;
@@ -181,6 +182,7 @@ function saveMix(file,mix){
 
 async function render(ws,p,base,cast){
  validate(p);
+ assertClaims({lines:p.lines});
  const {ffmpeg}=tools();
  if(!ffmpeg)throw Error('Install FFmpeg before rendering dialogue.');
  const installed=!cast&&p.lines.some(l=>l.voice)?await voices():[];

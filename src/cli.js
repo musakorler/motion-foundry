@@ -21,7 +21,7 @@ import {reviewShots} from './shot-review.js';
 import {readPlan,renderCad} from './cad.js';
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
-import {copyFileSync,constants,mkdirSync} from 'node:fs';
+import {copyFileSync,constants,mkdirSync,readFileSync} from 'node:fs';
 import {root} from './runtime.js';
 import {workspace,read,parse,schema} from './projects.js';
 import {tools,diagnose,hf,hyperEnv} from './runtime.js';
@@ -102,7 +102,18 @@ try{
   case 'schema':out(schema());break;
   case 'save':out(ws.save(read(arg)));break;
   case 'stories':out(listStories(ws));break;
-  case 'brief':out(await review.brief(read(arg)));break;
+  case 'brief':{
+   if(rest.length&&!(rest.length===1&&rest[0]==='--host-tools'))throw Error('Use brief file.json [--host-tools < names.json]');
+   out(await review.brief(read(arg),undefined,rest.length?JSON.parse(readFileSync(0,'utf8')):undefined));break;
+  }
+  case 'review-connector':{
+   if(arg!=='-'||(rest.length&&!(rest[0]==='--approve-tools'&&rest[2]==='--allow-transfer'&&
+      (rest.length===3||rest.length===4&&rest[3]==='--allow-charge'))))
+    throw Error('Use review-connector - [--approve-tools ID --allow-transfer [--allow-charge]]');
+   const grant=rest.length?{approvedReview:rest[1],allowTransfer:true,...(rest[3]?{allowCharge:true}:{})}:{};
+   const result=review.connector(JSON.parse(readFileSync(0,'utf8')),grant);
+   out(result);if(result.status==='blocked')process.exitCode=2;break;
+  }
   case 'preflight':{
    const data=read(arg);
    const result=await preflightBrief(ws,data.brief?data:{brief:data,scene:rest[0]?read(rest[0]):undefined});
@@ -203,7 +214,7 @@ try{
   }
   default:
    console.log('For tool review, first run the production command without flags. After user approval repeat unchanged with --approve-tools REVIEW_ID.');
-   console.log('npm run mf -- studio | performance-status | performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit movie.mp4 | --send-and-pay code] | voice-cast [file.json] | voice-stem id actor first end | lip-model | lip-check shot.mp4 dry.wav | lip-sync shot.mp4 dry.wav --authorized | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
+   console.log('npm run mf -- studio | performance-status | performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit movie.mp4 | --send-and-pay code] | voice-cast [file.json] | voice-stem id actor first end | lip-model | lip-check shot.mp4 dry.wav | lip-sync shot.mp4 dry.wav --authorized | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json [--host-tools] | review-connector - [--approve-tools ID --allow-transfer [--allow-charge]] | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }
 }catch(e){console.error(e.message);process.exitCode=1}

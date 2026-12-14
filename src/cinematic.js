@@ -6,6 +6,7 @@ import {z} from 'zod';
 import {slug,saveJson,read} from './projects.js';
 import {tools,run,root} from './runtime.js';
 import {acquire} from './render.js';
+import {assertClaims} from './claim-guard.js';
 import {inspect,checksum} from './quality.js';
 import {exportId} from './assembly.js';
 import {actorSchema,validateActor,checkBindings} from './actors.js';
@@ -131,6 +132,7 @@ export async function preflightCinema(ws,input){
 
 export async function renderCinema(ws,input,progress=()=>{},onlyShot){
  const {film:p,world,width,height}=validateCinema(input);
+ assertClaims({title:p.title,shots:p.shots.map(({goal})=>({goal}))});
  if(onlyShot!==undefined&&(!Number.isInteger(onlyShot)||onlyShot<1||onlyShot>p.shots.length))throw Error('Use a valid shot number starting at 1.');
  const start=onlyShot?(p.shots[onlyShot-2]?.end??0):0;
  const end=onlyShot?p.shots[onlyShot-1].end:p.shots.at(-1).end;

@@ -16,7 +16,7 @@ try{
   '-f','lavfi','-i','sine=frequency=475:sample_rate=48000:duration=3','-c:v','libx264','-c:a','aac',input]);
  const original=await checksum(input);
  const base={start:.4,end:2.8,speed:1.5,aspect:'9:16',fit:'cover',size:'source',look:'warm',fade:true,
-  volume:.8,normalize:true,title:"Türkçe film · %90 [1] '",format:'mp4'};
+  volume:.8,normalize:true,title:"Türkçe film · Opaklık %90 [1] '",format:'mp4'};
  const pathOf=out=>join(ws.base,out.url);
  const mp4=await editFilm(ws,input,base);
  assert.equal(mp4.qa.audioCodec,'aac');

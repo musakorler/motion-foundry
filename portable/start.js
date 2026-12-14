@@ -1,3 +1,4 @@
+import {reviewClaims} from '../src/claim-review.js';
 import {planShots} from '../src/storyboard.js';
 import {board,sampleBrief} from '../studio/board.js';
 import {createStory} from '../engines/story.js';
@@ -48,7 +49,7 @@ function setLabels(){
  $('scrub').setAttribute('aria-label',t('Zaman çizelgesi','Timeline'));
  $('close').setAttribute('aria-label',t('Kapat','Close'));
  $('preview').setAttribute('aria-label',t('Sahne önizlemesi','Scene preview'));
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.4.0/docs/'+t('first.tr.md','first.md');
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.5.0/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }
@@ -138,6 +139,8 @@ function clearOutput(){
 async function exportMovie(){
  if(recording)return;
  if(!canExport())return failure(durationError());
+ const claims=reviewClaims(current,tr?'tr':'en');
+ if(claims.blockers.length)return failure(claims.blockers[0]);
  stop();lock(true);hideError();clearOutput();
  const take=current,ab=new AbortController();
  recording=ab;$('progress').value=0;

@@ -315,7 +315,7 @@ function toolSummary(plan,title=t('Üretim araçları','Production tools')){
  panel.append(list);
  if(plan.customWork)panel.append(make('p',plan.customWork,'mf-warning'));
  for(const message of plan.blockers||[])panel.append(make('p',message,'mf-warning'));
- if(plan.downloadsAllowedByBrief!==false&&items.some(item=>!item.available&&item.download)){
+ if(!plan.claims?.blockers?.length&&plan.downloadsAllowedByBrief!==false&&items.some(item=>!item.available&&item.download)){
   panel.append(make('p',t('İndirme için ayrıca izin gerekir. Stüdyo kurulum yapmaz. Motion Foundry sohbetinde eksik araçları ve kaynaklarını inceleyip yalnızca istediğin indirmeleri onayla. Ardından planı yeniden kontrol et.',
    'Downloads need separate permission. Studio cannot install software. Review missing tools and sources in Motion Foundry chat, approve only the downloads you want, then recheck the plan.'),'mf-warning'));
  }
@@ -511,6 +511,14 @@ async function plan(saved){
   if($('fps').value!=='auto')request.fps=+$('fps').value;
  }
  const result=await api('brief',request);
+ if(result.toolPlan?.claims?.status==='needs_evidence'){
+  open(t('İddiayı kontrol edin','Review the claim'));
+  body.append(toolSummary(result.toolPlan));
+  for(const item of result.toolPlan.claims.findings.slice(0,8)){
+   body.append(make('p',item.reason+' · '+item.text.slice(0,240),'mf-warning'));
+  }
+  return;
+ }
  const route=result.mode||mode;
  if(route==='promo')return promoPanel(result);
  if(route==='ai'&&saved?.scenes){
