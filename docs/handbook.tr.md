@@ -1,6 +1,6 @@
 # Motion Foundry kullanım kılavuzu
 
-[English](handbook.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Kurulum ayrıntıları](setup.md) · [ZWCAD ve bina modeli](cad.tr.md)
+[English](handbook.md) · [Altı video projesi](use-cases.tr.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Kurulum ayrıntıları](setup.md) · [ZWCAD ve bina modeli](cad.tr.md)
 
 **[Tek dosyalık aracı deneyin](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html)**. Bilgisayarınızda güncel Chrome veya Safari ile açın. Işık ve Form sahnesi veya kendi görselinizle 3–15 saniyelik bir video hazırlayın. Sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya alın. Daha sonra Studio’da **Sahneler → Aç** ile çalışmaya devam edebilirsiniz.
 

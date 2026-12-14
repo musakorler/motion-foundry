@@ -1,6 +1,6 @@
 # Motion Foundry user handbook
 
-[Türkçe](handbook.tr.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Installation details](setup.md) · [ZWCAD and building models](cad.md)
+[Türkçe](handbook.tr.md) · [Six video projects](use-cases.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Installation details](setup.md) · [ZWCAD and building models](cad.md)
 
 **[Try the single-file editor](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html)** in desktop Chrome or Safari. Create a 3–15 second video with Light and Form or your own image. Use **Save project** before closing the tab. In Studio, use **Stories → Open** to import that project.
 
