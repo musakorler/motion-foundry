@@ -83,6 +83,7 @@ function providerPattern(name){
  return new RegExp("\\b"+words+"(?:['’]?(?:da|de|ta|te|dan|den|tan|ten|daki|deki|taki|teki|yi|yu|i|u|la|le|yla|yle|in|un))?\\b",'g');
 }
 const prohibitions=/\b(?:local[ -]only|only (?:work |use )?local\w*|(?:work|render|generate|stay) locally|offline|on[ -]device only|(?:no|without|avoid|disable|do not use|don['’]t use) (?:any |the )?(?:remote|external|online|internet|uploads?|cloud|connectors?|mcps?)|(?:do not|don['’]t|never) (?:upload|send|connect)|(?:sadece|yalnizca|yalniz|tamamen|sirf) (?:yerel\w*|lokal\w*|bilgisayar\w*)|(?:yerel\w*|lokal\w*) (?:calis\w*|uret\w*|kal\w*|araclarla|olarak|yap\w*)|cevrimdisi|internetsiz|bulutsuz|(?:bulut\w*|harici\w*|dis (?:hizmet|servis|arac)\w*|uzak\w*|internet\w*|mcp\w*|eklenti\w*|disari\w*)(?: \w+){0,4} (?:kullanma\w*|gonderme\w*|istemiyo\w*|yok|yasak|olmasin|olmadan|baglanma\w*|cikma\w*|yukleme\w*))\b/;
+const privateDevice=/\b(?:(?:sadece|yalnizca|yalniz|sirf|tamamen) (?:kendi |benim |bu |benim kendi )?(?:bilgisayar|cihaz|makine|mac|pc|sistem)\w*|(?:veri\w*|dosya\w*|bilgi\w*|disari\w*|bulut\w*|harici\w*|mcp\w*)(?: \w+){0,5} (?:gonderilme|aktarilma|paylasilma|kullanilma|yuklenme|cikma|ilet(il)?me|paylasma|aktarma)\w*|(?:on |use |stay on )?(?:my |this )?(?:computer|device|machine|mac|pc) only|only (?:on |use )(?:my |this )?(?:computer|device|machine|mac|pc)|(?:keep|stay) (?:it |all |everything |the data )?(?:on (?:my |this )?(?:computer|device|machine|mac|pc)|local)|no (?:data )?(?:transfers?|sharing)|(?:data|files?) (?:must |should )?(?:never|not) (?:leave|be sent|be uploaded))\b/;
 const negativeBefore=/\b(?:no|never|without|avoid|exclude|except|not|do not|don['’]t)(?: using| use| include| add| create| generate| with| any| a| an| the){0,3}\s*$/;
 const negativeAfter=/^\s*(?:(?:da|de|ile|yi|yu)\s+)?(?:kullanma\w*|ekleme\w*|yapma\w*|uretme\w*|olusturma\w*|olmasin|olmadan|istemiyo\w*|yok|haric|yerine|degil|yasak|excluded|disabled)\b/;
 function excluded(text,index,word){
@@ -133,7 +134,7 @@ function needs(s,named,muted){
 export function chooseConnectors(brief,inventory){
  const result={selected:[],unmatched:[],localOnly:false};
  const raw=clean(unquoted(brief.prompt.replace(/^\s*>.*$/gm,' ').replace(/`[^`]*`|“[^”]*”|"[^"]*"|«[^»]*»/g,' '))).replace(/\s+/g,' ');
- if(brief.localOnly||brief.mode==='local'||prohibitions.test(raw))return {...result,localOnly:true};
+ if(brief.localOnly||brief.mode==='local'||prohibitions.test(raw)||privateDevice.test(raw))return {...result,localOnly:true};
  const candidates=inventory.map(identify).filter(Boolean);
  const providers=new Set([...known,...candidates.map(x=>x.provider)]);
  // Explicit MCP names can be absent. Do not reroute an unavailable named

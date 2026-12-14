@@ -10,6 +10,7 @@ export const catalogEntry=z.strictObject({server:name,tool:name});
 export const hostTools=z.array(z.union([catalogEntry,name.regex(/^mcp__.+?__.+$/)])).max(4096)
  .describe('Current host metadata only. List relevant callable {server,tool} pairs or fully qualified mcp__server__tool names. Never infer these from the brief, settings or media.');
 const cleanText=z.string().trim().min(1).max(420).refine(s=>!/[\p{Cc}\p{Cf}]|(?:password|secret|api[_ -]?key|bearer|access[_ -]?token)\s*[=: ]/iu.test(s));
+const freeOnly=/\b(?:ucretsiz\w*|bedava|(?:ucretli|parali|odemeli|ucret|odeme|para|kredi)(?: \w+){0,4} (?:olmasin|istemiyor\w*|kullanma\w*|kullanilma\w*|yapma\w*|harcama\w*|harcanma\w*|yok|yasak|verme\w*|kesilme\w*)|butce\w* (?:yok|sifir|0)|sifir butce|no (?:paid|charges?|cost|spending|budget|credits?)|without (?:paying|charges?|spending)|free (?:only|tools?|services?)|only (?:use )?free|(?:do not|don['’]t|never) (?:spend|charge|pay|use (?:any )?(?:paid|credits?))|zero budget)\b/;
 const charge=z.strictObject({maximum:z.number().finite().positive(),unit:z.string().regex(/^(?:[A-Z]{3}|credits)$/)});
 export const connectorSchema=z.strictObject({
  prompt:z.string().trim().min(1).max(32000),language:z.enum(['tr','en']),hostTools,
@@ -57,7 +58,7 @@ export function connectorReview(input,grant,{issue,consume,hash}){
  const blockers=[...claims.blockers];
  if(!match)blockers.push(t('Bu işlem güncel araç planında yok.','Action missing from the current host plan.'));
  if(request.cost==='unknown')blockers.push(t('İşlemin ücretini ve sınırını doğrulayın.','Verify cost and spending limit first.'));
- if(paid&&/\b(?:ucretsiz\w*|ucretli (?:olmasin|istemiyorum|kullanma)|odeme (?:yok|yapma)|para harcama|no (?:paid|charges?|cost|spending)|without (?:paying|charges?)|free (?:only|tools?|services?)|only free|do not (?:spend|pay)|zero budget)\b/.test(clean(unquoted(brief.prompt))))
+ if(paid&&freeOnly.test(clean(unquoted(brief.prompt)).replace(/\s+/g,' ')))
   blockers.push(t('Bu istek ücretli işleme izin vermiyor.','This brief excludes charges.'));
  const key=hash(['connector-v1',brief,request,inventoryOf(items),match?.capability]);
  const outcome={invoked:false,rendered:false,request,capability:match?.capability,blockers,claims,

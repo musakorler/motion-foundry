@@ -137,3 +137,26 @@ test('a changed schema invalidates the host handoff and a local-only brief avoid
  const r=await bridge.action(op);
  await assert.rejects(bridge.action(op,yes(r)),/definition changed/);
 });
+
+test('device and budget boundaries hold even when transfer or fee flags are supplied',t=>{
+ const r=reviews(lab(t));
+ const hostTools=['mcp__codex_apps__heygen_create_video_from_avatar'];
+ const req={...request,server:'codex_apps',tool:'heygen_create_video_from_avatar',cost:{maximum:4,unit:'credits'}};
+ for(const text of ['Sadece kendi bilgisayarımda çalış.','Dışarıya veri gönderilmesin.','Veri paylaşılmasın.','Use this device only.',
+  'Ücretli hiçbir şey kullanma.','Bütçem yok.','Para harcama.','No budget.','Only use free tools.']){
+  const data={prompt:'Sunuculu tanıtım videosu. '+text,language:'tr',hostTools,request:req};
+  const result=r.connector(data);
+  assert.equal(result.status,'blocked',text);
+  assert.ok(!result.reviewId);
+  assert.throws(()=>r.connector(data,{approvedReview:'0'.repeat(32),allowCharge:true,allowTransfer:true}));
+ }
+});
+test('grouped narration and music exclusions work in either order in local and MCP plans',async t=>{
+ const r=reviews(lab(t));
+ for(const ending of ['Müzik ve dış ses olmasın.','Dış ses ve müzik olmasın.','No voiceover or music.','Without music or narration.']){
+  const result=await r.brief({language:'tr',mode:'promo',prompt:'“Işık” başlıklı tanıtım videosu oluştur. '+ending},undefined,[provider]);
+  assert.ok(!result.modules.includes('voice'),ending);
+  assert.deepEqual(result.toolPlan.connectors.selected,[]);
+  if(result.project)assert.equal(result.project.audio,false,ending);
+ }
+});
