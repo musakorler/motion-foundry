@@ -18,6 +18,41 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  const [refs,files]=await Promise.all([frames(plan.world),api('deliveries')]);
  if(!modal.open)return;
  const local=files.filter(r=>r.format==='mp4');
+ const limit=session.maxSourceSeconds;
+ const trim=t(`Kaynağın tamamı en fazla ${limit} saniye olabilir. Film bölümünde gereken aralığı kırpıp yeni bir MP4 kaydet.`,
+  `The full source limit is ${limit} seconds. Trim the section you need in Film and save a new MP4.`);
+ const sourceErrors=make('p','','mf-status');sourceErrors.id='source-errors';sourceErrors.setAttribute('role','alert');
+ const long=new Set(local.filter(f=>Number.isFinite(f.duration)&&f.duration>limit).map(f=>f.id));
+ function sourceIssue({id,reason,duration}){
+  const message={
+   duration:duration+' s. '+trim,
+   size:t('Kaynak 512 MiB sınırını aşıyor. Daha küçük bir MP4 seç.','Source exceeds 512 MiB. Choose a smaller MP4.'),
+   changed:t('MP4 dışa aktarıldıktan sonra değişmiş. Doğrulanmış bir kopya seç.','MP4 changed after export. Choose a verified copy.'),
+   format:t('MP4 okunamadı veya desteklenmiyor. Tek görüntü kanallı SDR MP4 seç. H.264, HEVC, AV1 veya VP9, en fazla 4096 px ve 1–120 fps.',
+    'Unreadable or unsupported MP4. Choose one SDR video track in H.264, HEVC, AV1 or VP9, up to 4096 px and 1–120 fps.')
+  }[reason]||t('Kaynak eksik veya doğrulanamadı. Arşivden doğrulanmış bir MP4 seç.','Source missing or unverified. Choose a verified MP4 from Exports.');
+  return id+' · '+message;
+ }
+ async function checkSelected(ids){
+  // Only export IDs go to the local checker. Fail closed if it is unavailable
+  // or its response is incomplete, even when the user already ticked approval.
+  let check,failure;
+  try{check=await api('check-sources',{ids})}
+  catch(e){failure=e.message}
+  const issues=Array.isArray(check?.issues)?check.issues:null;
+  if(check?.ok===true&&issues?.length===0){
+   for(const row of rows)row.warning.hidden=true;
+   return true;
+  }
+  const messages=new Map((issues||[]).filter(i=>ids.includes(i?.id)).map(i=>[i.id,sourceIssue(i)]));
+  for(const row of rows){
+   const message=messages.get(row.clip.value);
+   if(message){row.warning.hidden=false;row.warning.textContent=message}
+  }
+  sourceErrors.textContent=[t('Kaynak kontrolü başarısız. Üretim başlamadı.','Source check failed. Production did not start.'),
+   failure,...messages.values()].filter(Boolean).join('\n');
+  return false;
+ }
  const refsBox=make('div','','thumbs');
  function addRef(r,checked){
   const label=make('label'),img=make('img');img.src=r.image;img.alt=r.name;
@@ -30,9 +65,18 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  // A successfully verified clip becomes a reusable local source immediately.
  for(const row of rows){
   const sel=row.clip=make('select');sel.add(new Option(t('Yeni klip üret','Generate new shot'),''));
-  for(const f of local)sel.add(new Option(f.id+' · '+Number(f.duration).toFixed(1)+' s',f.id));
+  for(const f of local){
+   const length=Number.isFinite(f.duration)?' · '+f.duration.toFixed(1)+' s':'';
+   sel.add(new Option((long.has(f.id)?'⚠ ':'')+f.id+length,f.id));
+  }
   row.route=make('small');
-  row.card.append(field(t('Kaynak · yeni klip veya yerel MP4','Source · new shot or local MP4'),sel),row.route);
+  const warning=row.warning=make('p','','mf-warning');warning.hidden=true;
+  sel.onchange=()=>{
+   sourceErrors.textContent='';
+   warning.hidden=!long.has(sel.value);
+   warning.textContent=warning.hidden?'':t('Rapordaki süre sınırı aşıyor. ','Reported duration exceeds the limit. ')+trim;
+  };
+  row.card.append(field(t('Kaynak · yeni klip veya yerel MP4','Source · new shot or local MP4'),sel),row.route,warning);
  }
  const mode=make('select');mode.id='generation-mode';
  for(const [id,label] of [
@@ -76,8 +120,8 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  const fullField=field(t('Sağlayıcıya yalnızca bu metin gider. Plan düzenlemelerini buraya aktar.','Only this text goes to the provider. Copy any shot edits here.'),full);
  const cloud=make('div','','mf-setup');
  cloud.append(field(t('Üretim modeli','Video model'),picker),field(t('Bulut klibi çözünürlüğü','Cloud clip resolution'),native),info,one,fullField,terms,keyLabel,test,access);
- const note=make('p',t('Üretim için bu sekmeyi açık tut. Her planda arşivden bir MP4 de seçebilirsin. Uzun klipler kesilir, kısa kliplerde son kare tutulur. Eksik ses yerine sessizlik eklenir.','Keep this tab open. Each shot can also use a local MP4 from Exports. Long clips are trimmed, short clips hold the last frame. Missing audio becomes silence.'));
- box.append(make('h3',t('Üretim ve montaj','Production and assembly')),note,cloud,summary,localApproval,approval,send,stop,status,results);body.append(box);
+ const note=make('p',t('Üretim için bu sekmeyi açık tut. Seçilen MP4 dosyaları üretimden önce denetlenir. Uzun klipler kesilir, kısa kliplerde son kare tutulur. Eksik ses yerine sessizlik eklenir.','Keep this tab open. Selected MP4s are checked before generation. Long clips are trimmed, short clips hold the last frame. Missing audio becomes silence.')+' '+trim);
+ box.append(make('h3',t('Üretim ve montaj','Production and assembly')),note,cloud,summary,localApproval,approval,sourceErrors,send,stop,status,results);body.append(box);
  let running=false,stopping=false,savedFull=null;
  summary.id='generation-summary';summary.setAttribute('aria-live','polite');
  const beforeLeave=e=>{if(running){e.preventDefault();e.returnValue=''}};
@@ -272,12 +316,21 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   if(running)return;
   const m=model(),{local,paid,images}=refresh();
   if(send.disabled)return;
-  if(paid.length&&!confirm(summary.textContent+'\n\n'+t('Yalnız ücretli planların metinleri ve seçilen kareler sağlayıcıya gönderilecek. Her çağrı ücretli olabilir. Başlat?','Send only the paid prompts and selected frames to this provider? Each request may incur charges. Start this batch?')))return;
+  const ids=[...new Set(rows.map(r=>r.clip.value).filter(Boolean))];
   const batch=[...local,...paid];
   consent.checked=localConsent.checked=false;stop.hidden=!batch.length;stop.disabled=false;stopping=false;lock(true);
+  sourceErrors.textContent='';
   let phase='';
   const timer=setInterval(async()=>{try{const s=await api('status');if(running&&s.stage)status.textContent=phase+' · '+s.stage}catch{}},2500);
   try{
+   if(ids.length){
+    phase=t('Yerel MP4 dosyaları kontrol ediliyor','Checking local MP4s');status.textContent=phase;
+    const valid=await checkSelected(ids);
+    status.textContent='';
+    if(!valid)return;
+    if(stopping){status.textContent=t('Üretim başlamadan durduruldu.','Stopped before production.');return}
+   }
+   if(paid.length&&!confirm(summary.textContent+'\n\n'+t('Yalnız ücretli planların metinleri ve seçilen kareler sağlayıcıya gönderilecek. Her çağrı ücretli olabilir. Başlat?','Send only the paid prompts and selected frames to this provider? Each request may incur charges. Start this batch?')))return;
    for(const row of batch){
     phase=row.whole?t('Tüm hikâye','Whole story'):t('Klip ','Shot ')+row.shot.index+' / '+rows.length;status.textContent=phase;
     const r=local.includes(row)?

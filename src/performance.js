@@ -6,7 +6,7 @@ import {dirname,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {workspace,read,saveJson,slug} from './projects.js';
 import {briefSchema,planBrief} from './director.js';
-import {clean,unquoted} from './intent.js';
+import {requestsBlackCut} from './black-cut.js';
 import {png} from './worlds.js';
 import {lipSyncStatus,renderLipSync} from './lip-sync.js';
 import {voiceCastStatus,openVoiceStem} from './voice-cast.js';
@@ -54,17 +54,6 @@ function localAsset(folder,ref){
  return bytes;
 }
 
-// A general fade, a quoted line or an earlier scene does not authorize a
-// blank frame. Require an affirmative cut tied to the final frame itself.
-function requestsFinalBlack(text){
- const direction=clean(unquoted(text.replace(/“[^”]*”|"[^"]*"/g,' '))).replace(/\s+/g,' ');
- return direction.split(/[.!?;]/).some(part=>{
-  if(/\b(?:no|not|never|avoid|don't|don’t|without|instead of|asla|degil|olmasin|istemiyorum)\b/.test(part))return false;
-  return /\bson karede[,]? siyaha kes(?:iliyor|ilir|ilsin)?\b/.test(part)||
-   /\b(?:cut(?:s)? to black (?:on|at|for) (?:the )?(?:last|final) frame|(?:last|final) frame[,:]? cuts? to black)\b/.test(part);
- });
-}
-
 export function loadPerformance(ws,path){
  const file=resolve(path),base=dirname(file);
  bounded(file,512*1024);
@@ -95,7 +84,7 @@ export function loadPerformance(ws,path){
   if(visible.some(l=>!s.actors.includes(l.actor)))throw Error('Visible speaker not in shot '+s.index);
   const refs=[...new Set([s.reference,...actors.map(a=>a.reference)])];
   const prompt=[p.world,...actors.map(a=>a.id+' — '+a.look),s.direction].join('\n');
-  const closing=i===p.shots.length-1&&[plan.context,cut.description,plan.productionNotes,s.direction].some(text=>text&&requestsFinalBlack(text));
+  const closing=i===p.shots.length-1&&[plan.context,cut.description,plan.productionNotes,s.direction].some(text=>text&&requestsBlackCut(text,{finalFrame:true}));
   return {...s,refs,first,end,duration:cut.duration,prompt,lines,visible,...(closing?{expectFinalBlack:true}:{})};
  });
  return {p,world,base,images,plan,shots};

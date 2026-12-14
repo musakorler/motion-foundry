@@ -2,7 +2,7 @@
 
 [English](handbook.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Kurulum ayrıntıları](setup.md) · [ZWCAD ve bina modeli](cad.tr.md)
 
-**[Tek dosyalık aracı deneyin](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry.html)**. Bilgisayarınızda güncel Chrome veya Safari ile açın. Kepler sahnesi veya kendi görselinizle 3–15 saniyelik bir video hazırlayın. Sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya alın. Daha sonra Studio’da **Sahneler → Aç** ile çalışmaya devam edebilirsiniz.
+**[Tek dosyalık aracı deneyin](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry.html)**. Bilgisayarınızda güncel Chrome veya Safari ile açın. Kepler sahnesi veya kendi görselinizle 3–15 saniyelik bir video hazırlayın. Sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya alın. Daha sonra Studio’da **Sahneler → Aç** ile çalışmaya devam edebilirsiniz.
 
 Bu kılavuz kurulum gerektiren Studio önizlemesini anlatır. Katmanların hareket ettiği altı saniyelik dikey bir tanıtım hazırlayacak, MP4 dosyasını kontrol edecek ve aynı tasarımla bir seri oluşturacaksınız. İlk video için yapay zekâ hesabı gerekmez.
 
@@ -10,7 +10,7 @@ Bu kılavuz kurulum gerektiren Studio önizlemesini anlatır. Katmanların harek
 
 ## 1. Stüdyoyu açın
 
-1. [Studio ZIP paketini indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry-v1.2.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
+1. [Studio ZIP paketini indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry-v1.2.1.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
 2. [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurun. `SETUP.html` dosyasının bulunduğu klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te önce Terminal’e `cd` yazıp bir boşluk bırakın, klasörü Finder’dan pencereye sürükleyip Enter’a basın. `.command` dosyalarını açmanız gerekmez.
 3. İlk çalıştırmada bağımlılıklar indirilir ve testler yapılır. Terminal açık kalsın. Tarayıcı açılmazsa terminalde yazan adresi kopyalayın. Bağlantı noktası 4318’den farklı olabilir. Türkçeye geçmek için üstte **TR** seçin.
 4. İşiniz bitince üretimin tamamlanmasını bekleyin, kaydedin ve terminalde **Ctrl+C** ile sunucuyu durdurun. Sonraki açılışlarda aynı komutu çalıştırın.

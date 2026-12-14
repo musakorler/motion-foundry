@@ -3,8 +3,18 @@
 ## Choose a starting point
 
 - **Codex or Claude Code.** [Install from the local assistant](assistants.md). Use this path for chat-based rendering across projects. [Türkçe](sohbet.md)
-- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
-- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.2.0/Motion-Foundry-v1.2.0.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
+- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
+- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.2.1/Motion-Foundry-v1.2.1.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
+
+## Windows
+
+On Windows x64, extract the complete ZIP to a trusted, permanent local folder. Open Command Prompt there. Use `Install.cmd -Base` for Studio or `Install.cmd -Agent claude` or `Install.cmd -Agent codex` for one assistant. Keep the folder in place. An existing managed npx installation has a [separate upgrade path](assistants.md).
+
+If compatible x64 Node.js and npm are missing, the launcher downloads a private Node archive from nodejs.org, compares its SHA-256 with `scripts/node.sha256` before extraction and keeps the runtime under `.motion`. It leaves the system PATH unchanged. The base installation uses a locked dependency tree and runs the tests. Use `Install.cmd -Base -NoStart` for a setup check without opening Studio.
+
+To select the private runtime on first use even with system Node installed, run `set MOTION_PRIVATE_NODE=1` in that Command Prompt before setup. Future runs in that folder reuse the private copy.
+
+If npx reports `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, the failure can occur before Motion Foundry starts. Download the release ZIP through a trusted connection and verify it against the published checksums. Windows setup uses supported Node system certificates for its child processes. Ask your administrator to check the certificate chain if the error persists. Keep TLS verification enabled.
 
 ## Start Studio on Mac, Windows or Linux
 
@@ -18,7 +28,7 @@ node scripts/launch.mjs
 
 The launcher installs dependencies, sets up base tools, runs tests and opens your browser. Later launches reuse completed setup when possible. Keep the terminal open. Use the **exact URL printed there**. If 4318 is occupied, Studio can use another free loopback port. An explicit `MOTION_PORT` stays fixed and can fail when busy. Different folders keep separate project histories. To stop, wait for any export to finish, save and press **Ctrl+C**.
 
-**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v1.2.0). Only run software you trust. Neither route above requires opening a `.command` file.
+**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v1.2.1). Only run software you trust. Neither route above requires opening a `.command` file.
 
 ## Installation options
 

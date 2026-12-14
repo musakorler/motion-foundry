@@ -53,11 +53,52 @@ try{
  await page.click('#lang');await page.click('#s2');await page.click('#play');
  await page.waitForFunction(()=>Number(document.getElementById('scrub').value)>1.10);
  await page.click('#play');
+ const controls=()=>page.evaluate(()=>{
+  const el=id=>document.getElementById(id);
+  return {fields:['duration','ratio','move','title','kicker'].map(id=>el(id).value),audio:el('audio').checked,
+   technical:el('technical').textContent,end:el('end').textContent,time:el('time').textContent};
+ });
+ const apply=async text=>{
+  await page.$eval('#idea',(e,text)=>{e.value=text},text);
+  await page.click('#apply');
+ };
+ const reject=async(text,message)=>{
+  const before=await controls();
+  await apply(text);
+  assert.deepEqual(await controls(),before,text);
+  assert.match(await page.$eval('#feedback',e=>e.textContent),message,text);
+ };
+ const trDuration=/3–15.*tam saniye/i;
+ await reject('3,5 saniye, dikey.',trDuration);
+ await apply('15 saniye, “-4 saniye”');
+ assert.equal(await page.$eval('#duration',e=>e.value),'15');
+ assert.equal(await page.$eval('#title',e=>e.value),'-4 saniye');
+ // Check both output guards independently of the quick-command parser.
+ const files=readdirSync(base);
+ const selected=await controls();
+ await page.$eval('#duration',e=>{e.selectedIndex=-1;e.dispatchEvent(new Event('input'))});
+ assert.equal((await controls()).technical,selected.technical);
+ for(const id of ['save','create']){
+  await page.$eval('#alert',e=>{e.hidden=true});
+  await page.click('#'+id);
+  assert.match(await page.$eval('#alert',e=>e.hidden?'':e.textContent),trDuration);
+  assert.equal(await page.$eval('#result',e=>e.hidden),true);
+ }
+ await page.select('#duration','15');
+ assert.deepEqual(readdirSync(base),files);
+ await page.$eval('#idea',e=>{e.value=''});
  await page.type('#idea','Dikey, 3 saniye, yaklaş, “Yeni bir sinyal”');
  await page.click('#apply');
  assert.equal(await page.$eval('#move',e=>e.value),'in');
  assert.equal(await page.$eval('#title',e=>e.value),'Yeni bir sinyal');
  assert.equal(await page.$eval('#preview',e=>e.width),720);
+ for(const seconds of ['3.5','0','1','2','1-2','-4','−4','16','121']){
+  await reject(seconds+' saniye, yatay, uzaklaş, müziksiz, “Değişmesin”',trDuration);
+ }
+ await page.click('#lang');
+ await reject('3.5 seconds, horizontal, zoom out, no music, “Invalid”',/whole seconds.*3–15/i);
+ await page.click('#lang');
+ await reject('3,5 saniye, yatay.',trDuration);
  async function saved(){
   const before=readdirSync(base);
   await page.click('#save');
@@ -76,6 +117,7 @@ try{
  }
  const save1=await saved();
  assert.equal(save1.pack.episode.title,'Yeni bir sinyal');
+ assert.equal(save1.pack.episode.duration,3);
  await page.click('#create');
  await page.waitForSelector('#ready:not([hidden])',{visible:true,timeout:20000});
  await page.waitForFunction(()=>document.querySelector('#movie').readyState>=2);
@@ -100,6 +142,7 @@ try{
  assert.notEqual(save1.pack.world.hash,save2.pack.world.hash);
  await upload('#projectInput',save1.path);
  await page.waitForFunction(()=>document.querySelector('#title').value==='Yeni bir sinyal');
+ assert.equal(await page.$eval('#duration',e=>e.value),'3');
  await upload('#projectInput',save2.path);
  await page.waitForFunction(()=>document.querySelector('#photo').getAttribute('aria-pressed')==='true');
  assert.equal((await saved()).pack.world.hash,save2.pack.world.hash);

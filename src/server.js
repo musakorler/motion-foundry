@@ -4,7 +4,7 @@ import {renderCad} from './cad.js';
 import {models,checkAccess,generateClip} from './providers.js';
 import {localModels,generateLocal,localClipSchema} from './local-video.js';
 import {needsPerformance} from '../studio/wan-route.js';
-import {assemble} from './assembly.js';
+import {assemble,checkSources,maxSourceSeconds} from './assembly.js';
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {createReadStream,statSync,readFileSync} from 'node:fs';
@@ -114,7 +114,7 @@ export async function serve(ws,port=4318,providerKey){
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
     if(path==='/kepler.jpg'||path==='/winter.jpg')return stream(join(root,'studio',path.slice(1)),req,res,'image/jpeg');
-    if(path==='/api/session')return json({token,cloud:available.some(m=>m.configured),models:available});
+    if(path==='/api/session')return json({token,cloud:available.some(m=>m.configured),models:available,maxSourceSeconds});
     if(path==='/api/cinema')return json(guide);
     if(path==='/api/deliveries')return json(deliveries(ws));
     if(path==='/api/library')return json({...library(ws),token});
@@ -171,8 +171,14 @@ export async function serve(ws,port=4318,providerKey){
      if(project.promo.footage)validateSource(verifyProductionMovie(ws,project.promo.footage),project);
      return json({mode:'promo',status:'ready',project,humanReviewRequired:true,rendered:false});
     }
-    if(path==='/api/local-models'||path==='/api/local-clip'){
+    if(path==='/api/local-models'||path==='/api/local-clip'||path==='/api/check-sources'){
      if(req.headers['x-motion-key']!==undefined)return json({error:'Do not send a provider key to local tools.'},400);
+     if(path==='/api/check-sources'){
+      if(busy)return json({error:'An export is running'},409);
+      busy=true;
+      try{return json(await checkSources(ws,data))}
+      finally{busy=false}
+     }
      if(path==='/api/local-models')return json(await localModels(ws));
      if(data?.consent!=='RUN_LOCAL_COMFY')return json({error:'Confirm local generation first.'},403);
      const parsed=localClipSchema.safeParse(data);

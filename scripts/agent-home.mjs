@@ -2,7 +2,7 @@
 import {homedir} from 'node:os';
 import {join,dirname,resolve,isAbsolute} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
-import {cpSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
+import {constants,copyFileSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 
 const stat=path=>lstatSync(path,{throwIfNoEntry:false});
 const read=path=>readFileSync(path,'utf8');
@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '1cf5ca47e20b359ebbf9aa55a1781004a62538f9':[
+  'b3263273527b7a53eda5e4af61efed4379085b95351f200f2fce252daddf265f',
+  '3af274148f7dfba406b61b6dd1e834d83f71e5d7a42a9babc984292ddb8b0cd9',
+  'ce9a5072d1ad5ddba46a4850f2e4d325cb96a005a61bb27f5fea70923a6934cd',
+  '461a7467d8eb3bbdef57ee71876ce80a9565c533afe8cc5a315a7b7c095be3af'
+ ],
  '8e181fad2118bd6a6ff8f979b2fcd81f2cf01c13':[
   '5c22418a7b4055aefcc154f16ecf05a1235acf616cefa5693abc29bd864beed7',
   '5f393b290224cd9ec642195314159c21a6bd0bd28b55069270b268a410b29123',
@@ -76,6 +82,18 @@ function treeDigest(root,other=root,installed=false){
  walk('');
  return digest.digest('hex');
 }
+// Stage regular files individually. Nested directories in a Windows Unicode
+// path must work on Node 22 as well as on the bundled runtime.
+function stageFiles(source,target){
+ for(const name of readdirSync(source)){
+  const file=join(source,name),dest=join(target,name),info=lstatSync(file);
+  if(info.isDirectory()){
+   mkdirSync(dest,{mode:0o700});
+   stageFiles(file,dest);
+  }else if(info.isFile())copyFileSync(file,dest,constants.COPYFILE_EXCL);
+  else throw Error('Cannot stage links or special files.');
+ }
+}
 export function materialize(source,target,commit){
  if(!/^[a-f0-9]{40}$/.test(commit))throw Error('Invalid release identifier.');
  const digest=treeDigest(source);
@@ -90,8 +108,7 @@ export function materialize(source,target,commit){
  const staged=target+'.install-'+randomUUID();
  try{
   mkdirSync(staged,{mode:0o700});
-  for(const file of readdirSync(source))
-   cpSync(join(source,file),join(staged,file),{recursive:true,force:false,errorOnExist:true});
+  stageFiles(source,staged);
   if(treeDigest(source,staged)!==digest)throw conflict();
   // npm can rename .gitignore during extraction. Keep local projects private.
   if(stat(join(staged,'.npmignore'))&&!stat(join(staged,'.gitignore')))
@@ -116,12 +133,15 @@ function requireRelease(target){
  return JSON.parse(read(join(target,marker)));
 }
 
+export function isKnownReleaseMarker({commit,digest},known=previousReleases){
+ return Object.hasOwn(known,commit)&&known[commit].includes(digest);
+}
 export function upgradeRelease(source,target,commit,prepare,known=previousReleases){
  const saved=requireRelease(target);
  if(saved.commit===commit){materialize(source,target,commit);return null}
  function verify(){
   const current=requireRelease(target);
-  if(!Object.hasOwn(known,saved.commit)||!known[saved.commit].includes(saved.digest)||
+  if(!isKnownReleaseMarker(saved,known)||
      current.commit!==saved.commit||current.digest!==saved.digest||treeDigest(target,target,true)!==saved.digest)
    throw Error('Unknown or modified release. Keep this installation and back it up before reinstalling.');
  }

@@ -1,14 +1,16 @@
 import {randomUUID} from 'node:crypto';
 import {copyFile} from 'node:fs/promises';
 import {appendFileSync,constants,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {z} from 'zod';
 import {filmLayout} from './film.js';
 import {checksum} from './quality.js';
 import {run,tools} from './runtime.js';
 
 const MiB=1024**2;
+export const maxSourceSeconds=121;
 export const exportId=z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/);
+const sourceSelection=z.strictObject({ids:z.array(exportId).min(1).max(40)});
 export const assemblySchema=z.strictObject({
  clips:z.array(z.strictObject({
   id:exportId,
@@ -23,6 +25,16 @@ export const mp4=['-protocol_whitelist','file','-f','mov','-enable_drefs','0','-
 const encoding=['-nostdin','-v','error','-xerror','-filter_threads','2'];
 const options={windowsHide:true,timeout:600000,maxBuffer:MiB};
 
+// Only expose known failure categories to Studio. FFprobe and filesystem
+// diagnostics can contain absolute paths and untrusted media metadata.
+class SourceError extends Error{
+ constructor(reason,message,duration){
+  super(message);
+  this.reason=reason;
+  this.duration=duration;
+ }
+}
+
 export async function probe(ffprobe,file,count=false){
  const {stdout,stderr}=await run(ffprobe,['-v','error',...mp4,...(count?['-count_frames']:[]),
   '-show_entries','stream=codec_type,codec_name,pix_fmt,duration,width,height,color_transfer,color_primaries,avg_frame_rate,nb_read_frames,sample_rate,channels,start_time:format=duration,size',
@@ -33,23 +45,55 @@ export async function probe(ffprobe,file,count=false){
  if(videos.length!==1)throw Error();
  const v=videos[0],[n,d]=v.avg_frame_rate.split('/').map(Number);
  const duration=Number(v.duration||format.duration),fps=n/d;
+ if(Number.isFinite(duration)&&duration>maxSourceSeconds)throw new SourceError('duration',
+  'The full source is '+duration+' s. The limit is '+maxSourceSeconds+' s. Trim the needed section in Film and export a new MP4.',duration);
  if(['arib-std-b67','smpte2084'].includes(v.color_transfer)||['bt2020','smpte432','smpte431'].includes(v.color_primaries))throw Error();
  if(!['h264','hevc','av1','vp9'].includes(v.codec_name)||!(v.width>0&&v.height>0&&Math.max(v.width,v.height)<=4096)
-  ||!(fps>=1&&fps<=120&&duration>0&&duration<=121))throw Error();
+  ||!(fps>=1&&fps<=120&&duration>0&&Number.isFinite(duration)))throw Error();
  return {v,audio,duration,fps,format,audioCount:streams.filter(s=>s.codec_type==='audio').length};
 }
 
 export function source(ws,{id}){
- if(!exportId.safeParse(id).success)throw Error();
+ if(!exportId.safeParse(id).success||!lstatSync(ws.exports).isDirectory())throw Error();
  const folder=join(ws.exports,id),file=join(folder,'movie.mp4'),report=join(folder,'report.json');
  if(!lstatSync(folder).isDirectory())throw Error();
  const info=lstatSync(file),meta=lstatSync(report);
- if(!info.isFile()||info.size>512*MiB||!meta.isFile()||meta.size>MiB)throw Error();
+ if(!info.isFile()||!meta.isFile()||meta.size>MiB)throw Error();
+ if(info.size>512*MiB)throw new SourceError('size','The source exceeds 512 MiB. Trim it in Film or choose a smaller MP4.');
  const r=JSON.parse(readFileSync(report,'utf8'));
- if(r.id!==id||r.passed!==true||!/^[0-9a-f]{64}$/.test(r.qa?.hash))throw Error();
+ if(r.id!==id||r.passed!==true||typeof r.qa?.hash!=='string'||!/^[0-9a-f]{64}$/.test(r.qa.hash))throw Error();
  const world=r.world??r.story?.world??r.repair?.world;
  return {file,hash:r.qa.hash,bytes:info.size,synthetic:r.synthetic===true,upscaled:r.qa.upscaled===true,
   world:typeof world==='string'&&/^[0-9a-f]{64}$/.test(world)?world:null};
+}
+
+async function inspectSource(src,ffprobe){
+ const info=lstatSync(src.file);
+ if(!info.isFile()||info.size!==src.bytes||await checksum(src.file)!==src.hash)
+  throw new SourceError('changed','The MP4 has changed since export. Choose a verified copy.');
+ const {v,audio,duration,fps,audioCount}=await probe(ffprobe,src.file);
+ return {...src,width:v.width,height:v.height,hasAudio:!!audio,duration,fps,audio,audioCount};
+}
+
+// Read-only check before starting a batch. Inspect each distinct selected
+// export once, serially. Assembly still verifies its own private snapshots.
+export async function checkSources(ws,input){
+ const parsed=sourceSelection.safeParse(input);
+ if(!parsed.success)throw Error('Choose 1–40 local MP4 export IDs.');
+ const {ffmpeg,ffprobe}=tools();
+ if(!ffmpeg||!ffprobe)throw Error('Install FFmpeg and FFprobe before assembling clips.');
+ const issues=[];
+ for(const id of new Set(parsed.data.ids)){
+  let src;
+  try{
+   src=source(ws,{id});
+   await inspectSource(src,ffprobe);
+  }catch(error){
+   if(error instanceof SourceError)issues.push({id,reason:error.reason,...(error.duration?{duration:error.duration}:{})});
+   else issues.push({id,reason:src?'format':'unverified'});
+  }
+ }
+ return {ok:issues.length===0,issues};
 }
 
 // Copy only one shot at a time. The decoder sees the same bytes we hashed,
@@ -57,9 +101,7 @@ export function source(ws,{id}){
 export async function snapshot(dir,src,ffprobe){
  const file=join(dir,'input.mp4');
  await copyFile(src.file,file,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
- if(lstatSync(file).size!==src.bytes||await checksum(file)!==src.hash)throw Error();
- const {v,audio,duration,fps,audioCount}=await probe(ffprobe,file);
- return {...src,file,width:v.width,height:v.height,hasAudio:!!audio,duration,fps,audio,audioCount};
+ return inspectSource({...src,file},ffprobe);
 }
 
 // Bound memory to a single decoder and encoder, even for a 40-shot edit.
@@ -117,7 +159,9 @@ export async function assemble(ws,input,onStage=()=>{}){
  try{
   if(!lstatSync(ws.exports).isDirectory())throw Error();
   onStage('MP4 · checking sources');
-  const unverified=i=>'Clip '+(i+1)+' is missing, changed or unverified. Choose a verified local SDR MP4 export.';
+  const unverified=i=>error=>error instanceof SourceError&&error.reason!=='changed'
+   ?'Clip '+(i+1)+' ('+clips[i].id+'). '+error.message
+   :'Clip '+(i+1)+' is missing, changed or unverified ('+clips[i].id+'). Choose a verified local SDR MP4 export.';
   const sources=clips.map((clip,i)=>{reason=unverified(i);return source(ws,clip)});
   // Reserve space for one source snapshot, intermediates, PCM and the final MP4.
   reason='Check local storage and free space for the edit.';
@@ -139,14 +183,17 @@ export async function assemble(ws,input,onStage=()=>{}){
    list+=await normalize(ffmpeg,dir,i,src,target,frames/fps);
    rmSync(src.file);
   }
-  reason='Could not join the clips. Check local disk space and FFmpeg.';
+  reason='Could not write the edit list. Check local disk space and permissions.';
   onStage('MP4 · joining clips');
   const output=join(dir,'result'),file=join(output,'movie.mp4');
   mkdirSync(output);
   writeFileSync(join(dir,'cuts.txt'),list);
-  await run(ffmpeg,[...encoding,'-protocol_whitelist','file','-f','concat','-safe','1','-i',join(dir,'cuts.txt'),
-   '-f','s16le','-ar','48000','-ac','2','-i',join(dir,'mix.pcm'),'-map','0:v:0','-map','1:a:0',
-   '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-fs',String(budget),file],options);
+  // Older Windows concat demuxers resolve shot names against the list URL.
+  // Keep drive letters and backslashes out of that URL and all media arguments.
+  reason='Could not join the clips. Check free space and FFmpeg support for concat and AAC encoding.';
+  await run(resolve(ffmpeg),[...encoding,'-protocol_whitelist','file','-f','concat','-safe','1','-i','cuts.txt',
+   '-f','s16le','-ar','48000','-ac','2','-i','mix.pcm','-map','0:v:0','-map','1:a:0',
+   '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-fs',String(budget),'result/movie.mp4'],{...options,cwd:dir});
   onStage('MP4 · verifying frames and sound');
   reason='The edit did not pass frame or audio verification. Original clips are unchanged.';
   const qa=await verify(ffprobe,file,target,duration,edits);
@@ -156,6 +203,6 @@ export async function assemble(ws,input,onStage=()=>{}){
   writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});
   renameSync(output,join(ws.exports,id));
   return {id,url:'/exports/'+id+'/movie.mp4',qa};
- }catch{throw Error(reason)}
+ }catch(error){throw Error(typeof reason==='function'?reason(error):reason)}
  finally{if(dir)rmSync(dir,{recursive:true,force:true,maxRetries:3})}
 }

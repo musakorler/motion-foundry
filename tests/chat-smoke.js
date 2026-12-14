@@ -68,6 +68,21 @@ try{
  const files=JSON.parse(history.content[0].text).map(r=>r.file);
  assert.deepEqual(files,[next.file,edit.file,b.file,a.file]);
  console.log('MCP and CLI · verified ordered cuts, absolute paths, QA and source hashes');
+ const story={mode:'story',language:'tr',world:'kepler',aspect:'16:9',resolution:'1080p',fps:60,
+  prompt:'Mira sağa ilerlesin.',duration:3};
+ const preview=await c.callTool({name:'plan_brief',arguments:story});
+ assert.ok(!preview.isError,preview.content[0].text);
+ const {episode}=JSON.parse(preview.content[0].text);
+ const planned=[episode.width,episode.height,episode.fps,episode.duration*episode.fps];
+ assert.deepEqual(planned,[1920,1080,60,180]);
+ const movie=await cli('render-brief',story);
+ const {stdout}=await run(runtime.ffprobe,['-v','error','-count_frames','-select_streams','v:0',
+  '-show_entries','stream=codec_name,width,height,avg_frame_rate,nb_read_frames','-of','json',movie.file]);
+ const [stream]=JSON.parse(stdout).streams;
+ assert.equal(stream.codec_name,'h264');
+ const [frames,seconds]=stream.avg_frame_rate.split('/').map(Number);
+ assert.deepEqual([stream.width,stream.height,frames/seconds,Number(stream.nb_read_frames)],planned);
+ console.log('MCP plan and FFprobe agree on 1920 × 1080, 60 fps and 180 decoded frames');
 }finally{
  try{await c.close()}finally{rmSync(base,{recursive:true,force:true,maxRetries:3})}
 }

@@ -1,9 +1,12 @@
 @echo off
-cd /d "%~dp0"
-if exist ".motion\base-1.2.0" if exist "node_modules\hyperframes\package.json" goto launch
+setlocal EnableExtensions DisableDelayedExpansion
+pushd "%~dp0" || exit /b 1
+if /i "%~1"=="-NoStart" goto prepare
+call Install.cmd -Base
+goto done
+:prepare
 call Install.cmd -Base -NoStart
-if errorlevel 1 exit /b 1
-type nul > ".motion\base-1.2.0"
-:launch
-if /i "%~1"=="-NoStart" exit /b 0
-call Studio.cmd
+:done
+set "result=%errorlevel%"
+popd
+exit /b %result%
