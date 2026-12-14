@@ -15,6 +15,8 @@ Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-f
 3. Select **Create video**. Leave the tab in front until recording finishes. Select **Download video** to save an MP4 or WebM depending on browser support.
 4. Before closing the tab, select **Save project** to keep an editable copy. The file includes your image. After installing Studio, choose **Stories → Open** to import it.
 
+Browser capture runs in real time and may drop frames under load. If Start detects a missing MP4 audio track when you requested music, it asks you to retry. Use Studio for exact frame counts. Play back the downloaded file to check sound and picture.
+
 If recording is unavailable, try another current desktop browser or open your saved project in Studio. Follow the steps below for editing your own footage, directing a series, CAD or HyperFrames.
 
 ## 1. Run Studio locally

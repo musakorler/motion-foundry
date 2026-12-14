@@ -15,6 +15,8 @@ Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-fou
 3. **Videoyu oluştur** düğmesine basın. İşlem boyunca sekmeyi önde tutun. **Videoyu indir** ile tarayıcının desteklediği MP4 veya WebM dosyasını kaydedin.
 4. Düzenlemeye devam etmek için sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya indirin. Bu dosya görselinizi içerir. Studio’yu kurduktan sonra **Sahneler → Aç** ile içeri alabilirsiniz.
 
+Tarayıcı kaydı gerçek zamanlıdır. Yoğun kullanımda kare sayısı değişebilir. Müzik seçtiğiniz halde MP4’te ses izi bulunamazsa Start uyarı verir. Kaydı yeniden deneyin veya tam kare sayısı için projeyi Studio’ya aktarın. İndirdiğiniz videonun sesini ve görüntüsünü her zaman kontrol edin.
+
 Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya projeyi Studio’da açın. Kendi videonuzu düzenlemek, dizi hazırlamak, CAD veya HyperFrames kullanmak için aşağıdaki adımları izleyin.
 
 ![Tek dosyalık başlangıç ekranı](start.png)

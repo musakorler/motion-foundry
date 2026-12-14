@@ -1,5 +1,6 @@
 // Real-time browser capture. Canvas and generated music are the only inputs.
 // This module never requests a microphone, opens a URL or starts a download.
+import {hasAudioTrack} from './mp4-tracks.js';
 function supported(audio){
  if(!globalThis.MediaRecorder?.isTypeSupported||!globalThis.HTMLCanvasElement?.prototype.captureStream||
     (audio&&!globalThis.AudioContext))return [];
@@ -122,6 +123,17 @@ export async function record({draw,width,height,fps,duration,audio=false,onProgr
   if(document.hidden)visibility();
   else begin().catch(reject);
   const result=await finished;
+  if(audio&&result.format==='mp4'){
+   const present=hasAudioTrack(await result.blob.arrayBuffer());
+   if(signal?.aborted)throw cancel();
+   if(present===false){
+    const error=Error(message(
+     'Tarayıcı müziği MP4’e kaydetmedi. Sekmeyi önde tutarak yeniden deneyin veya projeyi Studio’ya aktarın.',
+     'The browser left music out of the MP4. Retry with this tab visible or export the saved project in Studio.'));
+    error.code='MISSING_AUDIO';
+    throw error;
+   }
+  }
   onProgress(1);
   return result;
  }finally{
