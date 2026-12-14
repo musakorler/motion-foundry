@@ -1,4 +1,5 @@
 import {clean,unquoted} from './intent.js';
+import {positiveDirection,hasActor,hasSpeech,simulation} from './direction-cues.js';
 import {slug} from './projects.js';
 import {tools} from './runtime.js';
 import {planBrief,briefSchema} from './director.js';
@@ -20,22 +21,25 @@ export const preflightSchema=z.strictObject({
 // A spoken line can wrap after the speaker or precede the speech verb.
 // Ignore the contents of quoted titles and dialogue when inferring action.
 function cues(text){
- const raw=clean(text),s=unquoted(raw);
+ const raw=clean(text),direction=unquoted(raw),s=positiveDirection(text);
  const line=/(?:\b(?:ses|nefes|konus|soyl|bagir|fisilda|replik|dedi|says?\b|asks?\b|calls?\b|shouts?\b|whispers?\b|voice)[^.!?“"]{0,80}|^[ \t]*(?!(?:title|baslik|yazi|text|logo|caption)\b)[a-z]{2,30}[ \t]*:)\s*[“"][^"”\r\n]{1,250}["”]/m.test(raw)
   ||/[“"][^"”\r\n]{1,250}["”][,\s]*(?:der|diyor|dedi|diye|says?|said|whispers?|asks?)\b/.test(raw);
- const noSpeech=/\b(?:diyalog|replik|konusma)[^.!?\n]{0,70}(?:kullanma|olmasin|istemiyorum|olmayacak|yok)|\bdiyalogsuz|\b(?:without|no) (?:spoken )?(?:dialogue|speech)/.test(s);
- const dialogue=!noSpeech&&(line||/\b(?:speaks?\b|dialogue|konusur|diyalog|replik|spoken|narrat(?:es|ion)|seslendir)/.test(s));
- const noSync=noSpeech||/\b(?:no|without) lip[ -]?syn|dudak senkron\w* (?:yok|olmasin|istemiyorum)/.test(s);
- const lipSync=!noSync&&/\b(?:dudak[^.!?\n]{0,50}senkron|lip[ -]?syn)/.test(s);
- const actor=/\b(?:oyuncu|insan(?!siz)|kadin|adam|baba|kiz|astronot|astronaut|human|actress|actor|man\b|woman|face\b|eyes?\b|yuzune|yuzunde|gozleri|gulums|dudag|dudak|saril|hugs?\b|elinde)/.test(s);
+ const spoken=hasSpeech(s)||/\bspoken\b/.test(s);
+ const noSpeech=!spoken&&(hasSpeech(direction)||/\b(?:diyalogsuz|konusmasiz|(?:without|no) (?:spoken )?speech)\b/.test(direction));
+ const dialogue=!noSpeech&&(line||spoken);
+ const sync=/\b(?:dudak[^.!?\n]{0,50}senkron|lip[ -]?syn)/;
+ const noSync=noSpeech||(sync.test(direction)&&!sync.test(s));
+ const lipSync=!noSync&&sync.test(s);
+ const actor=hasActor(s)||/\b(?:baba|kiz|astronot|astronaut|face\b|eyes?\b|yuzune|yuzunde|gozleri|gulums|dudag|dudak|saril|hugs?\b|elinde)/.test(s);
  const contact=/\b(?:saril|kucakla|dokun|yakal|kavr|sirtin|temas|elinde|grip|embrac|hug\b|grasp|contact|hands?\b|touch|catch)/.test(s);
- const physics=/\b(?:patla|agirlik|fizik|ivme|yercekimi|dus(?:er|use|uyor|meye|tu\b)|carp(?:iyor|ar\b|ti\b|isma)|ucus|sicra|physics|gravity|explosi|collision|fall(?:s\b|ing)|splash|flight)/.test(s);
- const photoreal=/fotogercek|foto gercek|gercek oyuncu|photorealis|photo-realis|live[ -]action/.test(s);
+ const physics=simulation(s)||/\b(?:patla|agirlik|fizik|ivme|yercekimi|dus(?:er|use|uyor|meye|tu\b)|carp(?:iyor|ar\b|ti\b|isma)|ucus|sicra|physics|gravity|explosi|collision|fall(?:s\b|ing)|splash|flight)/.test(s);
+ const photoreal=/foto ?gercek|gercek oyuncu|photo[ -]?real|live[ -]action/.test(s);
  const continuity=/\b(?:ayni (?:model|karakter|yuz|kisi|kal)|same (?:cast|actor|face|character)|continuity|tutarlilik|kimlig|devamlili)/.test(s);
  const type=/\b(?:typography|tipografi|baslik kart|title card|kinetic type|logo anim)/.test(s);
  const motion=/\b(?:motion graphics?|infographic|motion grafik|infografik)/.test(s);
  const synthetic=/\b(?:text.to.video|t2v|yapay zeka ile|ai.generated|generate footage|gercekci goruntu)/.test(s);
- return {noSpeech,noSync,flags:{actor,contact,physics,dialogue,lipSync,photoreal,continuity,type,motion,synthetic}};
+ const geometry=/\b(?:(?:3[db]|uc boyutlu|three[- ]dimensional) (?:model|geometr|anim)|three\.js|blender|webgl)/.test(s);
+ return {noSpeech,noSync,geometry,simulation:simulation(s),flags:{actor,contact,physics,dialogue,lipSync,photoreal,continuity,type,motion,synthetic}};
 }
 const fixes={
  'cast-mismatch':['Çekim için gereken oyuncu kimliklerini bağla.','Bind the required actor IDs for this shot.'],
@@ -56,19 +60,20 @@ const fixes={
 const positive=obj=>Object.keys(obj).filter(k=>obj[k]);
 const unique=a=>[...new Set(a)];
 export function routeShots(plan,env,extra=[]){
- const {flags:shared}=cues(plan.context+'\n'+(plan.productionNotes??''));
+ const common=cues(plan.context+'\n'+(plan.productionNotes??'')),shared=common.flags;
  if(extra.some(s=>s.index>plan.scenes.length))throw Error('Requirement refers to a missing shot.');
- const geometry=/\b(?:3d (?:model|geometr|anim)|3b (?:model|geometr|anim)|uc boyutlu geometri|three\.js|blender|webgl)/.test(clean(plan.context+'\n'+(plan.productionNotes??'')));
  const inferred=plan.scenes.map(s=>cues(s.description));
  const lines=inferred.some(({flags})=>flags.dialogue||flags.lipSync)||
   extra.some(e=>e.requires.includes('dialogue')||e.requires.includes('lipSync'));
  const actors=env.scene?.actors??[];
  return plan.scenes.map((s,i)=>{
   const {flags,noSpeech,noSync}=inferred[i];
+  const geometry=common.geometry||inferred[i].geometry,simulate=common.simulation||inferred[i].simulation;
   const instructions=extra.filter(e=>e.index===s.index);
   const cast=unique(instructions.flatMap(e=>e.actors??[]));
   const missingActors=cast.filter(id=>!actors.some(a=>a.id===id));
   const required=new Set([...positive(flags),...instructions.flatMap(e=>e.requires)]);
+  if(simulate)required.add('physics');
   if(cast.length)required.add('actor');
   for(const key of ['photoreal','continuity','synthetic'])if(shared[key])required.add(key);
   if(!lines&&!noSpeech&&shared.dialogue)required.add('dialogue');
@@ -79,7 +84,8 @@ export function routeShots(plan,env,extra=[]){
   const start=s.firstFrame??Math.round(s.start*plan.fps),end=s.endFrameExclusive??Math.round(s.end*plan.fps);
   const checks=[],blocking=[],next=[];
   let engine='three';
-  if(!geometry&&(photo||required.has('synthetic')))engine='wan';
+  if(simulate&&!actor)engine='blender';
+  else if(!geometry&&(photo||required.has('synthetic')))engine='wan';
   else if(actor)engine='rig';
   else if(required.has('type'))engine='hyperframes';
   else if(required.has('motion'))engine=env.engines.remotion?'remotion':'hyperframes';
@@ -123,7 +129,7 @@ export function routeShots(plan,env,extra=[]){
 }
 
 export async function assess(ws,brief,plan,scene,overrides){
- const [video,speakers]=await Promise.all([localModels(ws),voices()]);
+ const [video,speakers]=await Promise.all([localModels(ws),voices({systemOnly:true})]);
  const env={video,voices:speakers,vision:visionStatus(),engines:tools().engines,takes:[],
   renderMiB:Math.ceil((250e6+parseInt(plan.resolution,10)**2*16/9*plan.fps*plan.duration*.12)/1048576)};
  if(scene){

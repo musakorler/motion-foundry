@@ -34,14 +34,22 @@ try{
   return result;
  }
  async function call(name,args){
-  const response=await c.callTool({name,arguments:args},undefined,{timeout:600000});
+  const first=await c.callTool({name,arguments:args});
+  const proposal=JSON.parse(first.content[0].text);
+  assert.equal(proposal.rendered,false);
+  assert.equal(proposal.status,'approval_required');
+  const response=await c.callTool({name,arguments:{...args,approvedReview:proposal.toolPlan.reviewId}},undefined,{timeout:600000});
   assert.ok(!response.isError,response.content[0].text);
   return verify(JSON.parse(response.content[0].text));
  }
  async function cli(name,input){
   const file=join(base,name+' input.json');
   writeFileSync(file,JSON.stringify(input));
-  const {stdout}=await run(process.execPath,[join(checkout,'src','cli.js'),name,file],
+  const command=[join(checkout,'src','cli.js'),name,file];
+  const proposal=JSON.parse((await run(process.execPath,command,{cwd:base,env:{...process.env,...env}})).stdout);
+  assert.equal(proposal.rendered,false);
+  assert.equal(proposal.status,'approval_required');
+  const {stdout}=await run(process.execPath,[...command,'--approve-tools',proposal.toolPlan.reviewId],
    {cwd:base,env:{...process.env,...env},timeout:600000});
   return verify(JSON.parse(stdout));
  }

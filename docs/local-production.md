@@ -1,5 +1,7 @@
 # Yerel film üretimi
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [English](#local-production) · [Oyuncu](actors.md) · [Konuşma](dialogue.md) · [Görüntü inceleme](vision.md) · [Kurulum](sohbet.md)
 
 ## İlk isteğinizi sohbete yazın

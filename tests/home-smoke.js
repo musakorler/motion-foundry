@@ -25,14 +25,17 @@ try{
  p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status())});
  p.on('request',r=>{if(r.url().endsWith('/api/generate'))errors.push('Unexpected generation request')});
  const home=async()=>{
-  await p.goto(url,{waitUntil:'networkidle0'});
-  await p.waitForFunction(()=>document.getElementById('heading').textContent);
+  await p.goto(url,{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.getElementById('heading').textContent&&
+   document.getElementById('frame').naturalWidth>250);
   if(await p.$eval('#lang',e=>e.textContent)==='TR')await p.click('#lang');
  };
  const desktop={width:1360,height:895};
  await p.setViewport(desktop);
  await home();
  assert.ok(await p.$eval('#frame',img=>img.naturalWidth>250));
+ assert.equal(await p.$eval('#auto',el=>el.getAttribute('aria-pressed')),'true');
+ await p.click('#story');
  await p.click('#idea');
  if(process.env.SNAPSHOT)await p.screenshot({path:process.env.SNAPSHOT});
  await p.setViewport({width:375,height:812});
@@ -44,6 +47,8 @@ try{
  await p.click('#plan');
  await p.waitForSelector('#panel button.hot');
  assert.match(await p.$eval('#body',e=>e.textContent),/Mira/);
+ assert.match(await p.$eval('.tool-summary',e=>e.textContent),/FFmpeg/);
+ assert.match(await p.$eval('#panel button.hot',e=>e.textContent),/onayla/);
  await Promise.all([p.waitForNavigation(),p.click('#panel button.hot')]);
  assert.ok(p.url().includes('/stories?id='));
  await p.waitForSelector('canvas');
@@ -78,13 +83,25 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Reference preview, EN, mobile, exports and local-only safeguards passed');
  // Use the real loopback planner. A deep link must never start generation.
- const promoRequests=[];
+ const promoRequests=[],reviews=[],approved=[];
+ let mockMissing=false;
  await p.setRequestInterception(true);
  p.on('request',r=>{
   if(!r.url().startsWith(url)&&!r.url().startsWith('data:')){errors.push('Unexpected external request');return r.abort()}
   if(r.method()==='POST'){
    if(r.url()===url+'api/brief')promoRequests.push(JSON.parse(r.postData()));
-   else if(r.url()!==url+'api/promo-review'){errors.push('Unexpected production request');return r.abort()}
+   else if(r.url()===url+'api/tool-review'){
+    reviews.push(JSON.parse(r.postData()));
+    if(mockMissing)return r.respond({status:200,contentType:'application/json',body:JSON.stringify({
+     tools:[{id:'three',name:'Three.js',available:false,issue:'Missing',reason:'Geometry',download:{source:'https://example.invalid/three'}}],
+     canProceed:false
+    })});
+   }else if(r.url()===url+'api/render-approved'){
+    approved.push(JSON.parse(r.postData()));
+    return r.respond({status:200,contentType:'application/json',body:JSON.stringify({
+     id:'mock',ok:true,url:'/exports/mock/movie.mp4',qa:{width:1920,height:1080,duration:16,bytes:1024}
+    })});
+   }else if(r.url()!==url+'api/promo-review'){errors.push('Unexpected production request');return r.abort()}
   }
   return r.continue();
  });
@@ -187,6 +204,38 @@ try{
  assert.equal(promoRequests.length,5);
  assert.equal(artRequests,1,'Reuse the loaded renderer across the session');
  assert.ok(promoRequests.every(r=>r.mode==='promo'&&r.world==='none'));
+ await p.click('#auto');
+ await p.click('#idea');
+ const routed=await preview();
+ assert.equal(promoRequests.at(-1).mode,'auto');
+ assert.equal(promoRequests.at(-1).world,'none');
+ assert.equal(routed.mode,'promo');
+ await p.waitForSelector('#panel[open] #promo-render');
+ assert.match(await p.$eval('.tool-summary',el=>el.textContent),/Three\.js/);
+ assert.equal(await p.$('#approve-promo'),null);
+ await p.click('#promo-render');
+ await p.waitForSelector('#approve-promo');
+ assert.equal(approved.length,0);
+ await p.select('.promo-scenes select','type');
+ assert.equal(await p.$('#approve-promo'),null,'An edit should discard the previous approval request');
+ mockMissing=true;
+ await p.click('#promo-render');
+ await p.waitForSelector('.tool-summary .unavailable');
+ assert.match(await p.$eval('.tool-summary',el=>el.textContent),/example\.invalid.*ayrıca izin/);
+ assert.equal(await p.$('#approve-promo'),null);
+ assert.equal(approved.length,0);
+ mockMissing=false;
+ const [check]=await Promise.all([p.waitForResponse(r=>r.url()===url+'api/tool-review'),p.click('#promo-render')]);
+ const review=await check.json();
+ assert.ok(review.canProceed&&review.reviewId);
+ await p.waitForSelector('#approve-promo');
+ await p.click('#approve-promo');
+ await p.waitForSelector('.promo-viewer .down');
+ assert.equal(await p.$('#approve-promo'),null);
+ assert.equal(reviews.length,3);
+ assert.deepEqual(approved,[{...reviews.at(-1),reviewId:review.reviewId}]);
+ assert.equal(approved[0].project.promo.scenes[0].kind,'type');
+ console.log('Auto → tool review, invalidation, missing download and single explicit export request passed');
  assert.deepEqual(errors,[]);
  console.log('TR/EN promo, 2D and 3D diagrams, backward seek, download, reopen and blocked map passed');
 }catch(e){

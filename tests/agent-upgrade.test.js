@@ -171,6 +171,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['1.0.0','0e88a723c308ac4642642028bd64c7f60fc52ce719a2191a513079fdf9f04879'],
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
   ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
+  ['1.3.0','599bf24ab032da7cd0a9b1ee491659382fd8bc8100ffc6762de643e1d5212435'],
   ['1.2.1','a248c4838f04647cb49e8aa652a9672ffda7564c0153cd64d6789e7de3d6bef9']
  ]){
   const template=skillText('mf-root',version).replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
@@ -199,4 +200,20 @@ test('Generated legacy skills match released text and require an explicit upgrad
   assert.throws(()=>installSkill(dir,root,true),/Existing skill/);
   assert.equal(read(file),old+'custom');
  }
+});
+
+test('The new skill preserves release 1.3.0 and ships matching tool consent guidance',()=>{
+ const commit='0cc106db9571db6e9583e4c5ec6814b28baf265b';
+ for(const digest of [
+  '31bd387b2357555959c174262e6480304475cfaa081c6c3671f0f6a083478de3',
+  'f0b7f92af73662729f8c7f646a9992a372dedbbe7da916bdbb85bc8b53298c9d',
+  'e1e0caa2572bf194aacab52b4d07eaf357a26e56c56632cc76506f880e8b2f17',
+  'f484ef8a32e29fab64505b0ed3bb7368c0071ba21337c1769160dd0a4beeef6f'
+ ])assert.ok(isKnownReleaseMarker({commit,digest}));
+ // A Windows checkout can convert tracked Markdown to CRLF. The managed
+ // skill always uses LF. Only normalize the documentation fixture here.
+ const guide=read(new URL('../skills/motion-foundry/SKILL.md',import.meta.url)).replace(/\r\n/g,'\n');
+ const section=guide.slice(guide.indexOf('## Tool choice'),guide.indexOf('See [tool review]')).trim();
+ assert.ok(section.includes('approvedReview')&&section.includes('separate explicit download'));
+ assert.ok(skillText('sample root').includes(section));
 });

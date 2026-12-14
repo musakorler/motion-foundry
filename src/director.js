@@ -154,6 +154,10 @@ export function cinemaGuide({language,id}){
 export function planBrief(ws,input){
  const b=briefSchema.parse(input);
  b.mode=routeBrief(b);
+ // A saved revision already identifies its immutable world. Never invent a
+ // sample cast when the user asks to continue an episode.
+ const base=b.mode==='story'&&b.base?readStory(ws,b.base.id,b.base.revision):null;
+ if(base&&b.world==='none')b.world=base.world;
  const p=interpret(b);
  if(b.mode==='promo')return planPromo(ws,b,p);
  if(b.promo)throw Error('Select promo mode for promo copy and assets.');
@@ -174,7 +178,6 @@ export function planBrief(ws,input){
  }
  if(!w)throw Error('Select a world first.');
  if(p.format!=='mp4')throw Error(b.language==='tr'?'Yerel hikâye çıktısı için MP4 seçin.':'Local story export requires MP4.');
- const base=b.base?readStory(ws,b.base.id,b.base.revision):null;
  if(base&&base.world!==w.hash)throw Error('The chosen episode belongs to a different world.');
  const {episode,targets}=makeCut(ws,b,p,w,base);
  return {...result,episode,targets,sourceNames:w.assets.filter(a=>episode.layers.some(l=>l.kind==='asset'&&l.value===a.id)).map(a=>a.name),

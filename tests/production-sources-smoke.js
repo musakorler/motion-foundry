@@ -71,6 +71,7 @@ try{
  const submit=async(local=true)=>{
   if(local)await p.click('#local-approval');
   await p.click('#approval');
+  await p.click('#tool-approval');
   assert.equal(await p.$eval('#produce',e=>e.disabled),false);
   await p.click('#produce');
   await p.waitForFunction(()=>!document.querySelector('#close').disabled);
@@ -80,7 +81,7 @@ try{
  const message=await p.$eval('#source-errors',e=>e.textContent);
  assert.ok(message.includes(bad));
  assert.match(message,/180.*121.*Film.*kırp/i);
- for(const id of ['approval','local-approval'])assert.equal(await p.$eval('#'+id,e=>e.checked),false);
+ for(const id of ['approval','local-approval','tool-approval'])assert.equal(await p.$eval('#'+id,e=>e.checked),false);
  assert.deepEqual(readdirSync(ws.exports).sort(),[bad,good]);
  assert.deepEqual(readdirSync(ws.state),[]);
  // Cloud-only batches must also stop, even when the provider key is filled in.

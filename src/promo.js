@@ -2,12 +2,17 @@
 // Fields intended for display are kept separate from creative instructions.
 import {createHash} from 'node:crypto';
 import {clean,unquoted} from './intent.js';
+import {positiveDirection,hasActor,hasSpeech,simulation} from './direction-cues.js';
 import {validate,contrast} from './projects.js';
 import {tools} from './runtime.js';
 import {verifyProductionMovie} from './production-archive.js';
 import {validateSource} from './promo-schema.js';
 
-const promoTerms=/\b(?:tanitim\w*|reklam\w*|lansman\w*|promosyon\w*|promo(?:tional)?|advert(?:ising|isement)?|commercial|product launch|explainer|motion graphics?|hareketli grafik\w*|hiperframes|hyperframes|infografik\w*)\b/;
+const promoTerms=/\b(?:tanitim\w*|reklam\w*|lansman\w*|promosyon\w*|promo(?:tional)?|advert(?:ising|isement)?|commercial|product launch|explainer|motion graphics?|(?:motion|hareketli) grafik\w*|hiperframes|hyperframes|infografik\w*|infographics?|kinetic type|typography|tipografi\w*|baslik kart\w*|title cards?|logo (?:animasyon\w*|animation|reveal)|(?:animate|reveal) (?:the |my )?logo|(?:yazi|metin) animasyon\w*|(?:logoyu|logomu|logomuzu) (?:canlandir|hareketlendir)\w*)\b/;
+const editTerms=/\b(?:trim|crop|kirp\w*|videomu|montaj\w*|remux|normalize|sesi dengele|(?:edit|cut|shorten|reframe|convert) (?:my |the |this |these |existing |uploaded )*(?:(?:promo|ad|commercial|source|raw) )?(?:video|footage|clip|film|reel)s?|(?:join|merge|combine|splice) (?:\w+ ){0,3}(?:videos?|clips?|footage)|(?:video|klip|cekim|goruntu|film|kayit)\w* (?:\w+ ){0,4}(?:duzenle\w*|kisalt\w*|birlestir\w*|kes|kesin))\b/;
+const productTerms=/\b(?:urun\w*|products?|telefon\w*|smartphones?|otomobil\w*|araba\w*|cars?|sise\w*|bottles?|sneakers?|ayakkabi\w*|wristwatch\w*|kol saat\w*)\b/;
+const orbit=/\b(?:orbit\w*|turntable|camera (?:goes|moves|circles|flies) around|360\s*(?:°|derece|degrees)|(?:etraf|cevre)\w* (?:\w+ ){0,3}(?:don|dolas)\w*)/;
+const productShot=s=>productTerms.test(s.replace(/\btelefon (?:ekran\w*|boyut\w*|format\w*)/g,''));
 const spatialTopic=/\b(?:golgeleme\w*|gun(?:es)?\s*isig\w*|ruzgar\w*|hava\s+akis\w*|daylight\w*|sunlight|shading|wind|air[ -]?flow)\b/;
 const architecture=/\b(?:mimari\w*|bina\w*|cephe\w*|pencere\w*|golgeleme\w*|oda(?:da|nin|lar\w*)?|mekan(?:da|in|lar\w*)?|yapi(?:da|nin|lar\w*)?|kule\w*|facade\w*|architectur\w*|building\w*|window\w*|shading|room|tower\w*)\b/;
 // Lighting and shadows can describe the look of any product. Only infer a
@@ -38,13 +43,20 @@ function depthHint(s){
 export function routeBrief(b){
  if(b.mode!=='auto')return b.mode;
  if(b.base||b.world!=='none')return 'story';
- const intent=clean(unquoted(b.prompt));
- if(b.promo||promoTerms.test(intent)||(b.language==='en'&&/\b(?:ad|teaser|infographic)\b/.test(intent)))return 'promo';
- if(/\b(?:trim|crop|kirp|videomu|montaj|remux|normalize|cut my video)\b/.test(intent))return 'film';
+ if(b.promo)return 'promo';
+ const intent=positiveDirection(b.prompt);
+ // Existing material takes precedence over the genre of that material.
+ if(editTerms.test(intent))return 'film';
+ // Route performances through shot-level preflight even for commercials.
+ if(hasActor(intent)||simulation(intent)||/\b(?:live[ -]action|gercek oyuncu|konusur|speaks?)\b/.test(intent))return 'ai';
+ const depth=depthHint(clean(unquoted(b.prompt)));
+ if(promoTerms.test(intent)||(b.language==='en'&&/\b(?:ad|teaser)\b/.test(intent)))return 'promo';
+ if(/\b(?:cad|dxf|dwg|bim|ifc)\b/.test(intent)||
+    ((['three','both','mixed'].includes(depth)||(depth==='auto'&&orbit.test(intent)))&&productShot(intent)))return 'promo';
  const building=architecture.test(intent);
  if((spatialTopic.test(intent)||(building&&lightCue.test(intent)))
-   &&/\b(?:animasyon\w*|animat\w*|video\w*|anlat\w*|sahne\w*|scenes?|karsilastir\w*|compar\w*|goster\w*|show)\b/.test(intent)
-   &&(building||depthHint(intent)!=='auto'))return 'promo';
+   &&/\b(?:animasyon\w*|animat\w*|video\w*|anlat\w*|sahne\w*|scenes?|karsilastir\w*|compar\w*|goster\w*|show|film\w*|kamera\w*|camera\w*|gorsellestir\w*|visuali[zs]\w*|hareket\w*|dolas\w*|gezinsin|suzul\w*|moves?)\b/.test(intent)
+   &&(building||depth!=='auto'))return 'promo';
  return 'ai';
 }
 const subjects=[
@@ -94,30 +106,32 @@ function boundaries(beats,duration,fps,paired){
 const sizes={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5]};
 const digits=s=>(s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps|kare\s*\/\s*(?:sn|saniye|s)|frames per second)\b/)?.[1]
  ??s.match(/\b(?:kare hizi|frame rate|fps)[ \t]*[:=]?[ \t]*(\d+(?:[.,]\d+)?)\b/)?.[1])?.replace(',','.');
-const positive=s=>s
- .replace(/\b(?:no|without)\s+(?:an? )?(?:voice[ -]?over|narration|dialogue|talking head|actors?|3d|footage|lip[ -]?sync|map)\b/g,'')
- .replace(/\b(?:oyuncu|seslendirme|konusma|diyalog|dis ses|harita|3b|3d|uc boyutlu|dudak senkronu)(?:siz|suz| (?:olmasin|yok|istemiyorum|kullanma|gerekmesin))\b/g,'');
 export function planPromo(ws,b,p){
  const tr=b.language==='tr',t=(a,c)=>tr?a:c,opt=b.promo??{},s=p.s;
  const depth=opt.depth&&opt.depth!=='auto'?opt.depth:depthHint(s);
- const building=architecture.test(s),requiresModel=['three','both','mixed'].includes(depth);
+ const requirements=positiveDirection(s),building=architecture.test(requirements),requiresModel=['three','both','mixed'].includes(depth);
  const infer=text=>topics(text,building||!requiresModel);
- const topicText=[opt.title,p.title,b.prompt].filter(Boolean).join(' ');
+ const topicText=[opt.title,p.title,requirements].filter(Boolean).join(' ');
  const selected=infer(topicText),subject=selected[0];
- const notes=subject?.[b.language]??[],requirements=positive(s);
+ const notes=subject?.[b.language]??[];
  const blockers=[],suggestions=[],mods=new Set(['hyperframes','gsap']);
  const block=(a,c)=>blockers.push(t(a,c));
  const need=(mod,a,c)=>{mods.add(mod);block(a,c)};
  const pic=opt.footage,sourceAudio=!!opt.sourceAudio;
  // A product name in the title can contain a topic word (e.g. wind farm).
  // Don't substitute the built-in tower for an unprovided product model.
- const product=/\b(?:urun\w*|products?)\b/.test(requirements)||equipment.test(clean(topicText));
- const infer3D=requiresModel||(depth==='auto'&&building&&selected.some(x=>diagram(x.kind)));
+ const product=productShot(requirements)||equipment.test(clean(topicText));
+ const infer3D=requiresModel||(depth==='auto'&&(orbit.test(requirements)||building&&selected.some(x=>diagram(x.kind))));
  const custom=/\b(?:cad|dxf|dwg|bim|ifc|glb|gltf)\b/.test(requirements)
   ||(infer3D&&product&&!opt.points?.some(x=>model(x.kind)));
  // A comparison without a supplied timeline can be expanded in pairs.
  // Never insert extra shots into authored points, timecodes or footage.
  const paired=depth==='both'&&!custom&&!pic&&!opt.points&&!opt.values&&!p.ranges.length&&selected.length>0&&selected.every(x=>diagram(x.kind));
+ // A sketch becoming a model is one transition. Keep the following views in
+ // depth, instead of alternating the same two diagrams for the whole film.
+ const sketch=building&&infer3D&&!paired&&!custom&&!pic&&!opt.points&&!opt.values&&!p.ranges.length&&
+  selected.length>0&&selected.every(x=>diagram(x.kind))&&
+  /\b(?:eskiz\w*|cizim\w*|sketch\w*|drawing\w*|blueprint\w*|2[db])\b[^.!?]{0,150}\b(?:donus\w*|yuksel\w*|canlan\w*|transform\w*|become\w*|turns? into|ris\w*|extrud\w*)\b/.test(requirements);
  let movie;
  if(pic){
   try{movie=verifyProductionMovie(ws,pic)}
@@ -146,11 +160,12 @@ export function planPromo(ws,b,p){
  if(/\b(?:yazisiz|metinsiz|(?:yazi|metin) (?:olmasin|istemiyorum|kullanma)|(?:without|no) (?:on-screen )?(?:text|titles))\b/.test(s))
   block('Bu akış başlık kullanır. Yazısız çalışma için özel bir kompozisyon hazırlayın.','This workflow uses titles. Author a custom composition for a text-free film.');
  if(!tools().engines.hyperframes)block('Yerel HyperFrames, tarayıcı ve kodlayıcıları kontrol edin.','Check local HyperFrames, browser and encoders.');
- const wantsVoice=/\b(?:voice[ -]?over|narrat(?:ion|or)|seslendirme\w*|sesli anlatim\w*|dis ses\w*|konusma(?:li)?|diyalog\w*|dialogue|konusan|speaking actor|replik\w*|dudak senkron\w*|lip[ -]?sync)\b/.test(requirements);
- if(/\b(?:dudak senkron\w*|lip[ -]?sync|oyuncu\w*|konusan|talking head|actors?|actress)\b/.test(requirements)&&!pic)
+ const sync=/\b(?:dudak senkron\w*|lip[ -]?sync)\b/.test(requirements);
+ const wantsVoice=hasSpeech(requirements)||sync;
+ if((hasActor(requirements)||sync)&&!pic)
   need('performance','Oyunculuk için performans ön kontrolü ve onaylı çekim gerekli.','Check performance requirements and provide approved footage.');
  if(custom&&!pic)
-  need(/\b(cad|dxf|dwg|bim|ifc)\b/.test(s)?'cad':'cinema','3B planı ilgili yerel motorda hazırlayın ve çekimi bağlayın.','Prepare the 3D shot in the appropriate local engine and attach it.');
+  need(/\b(cad|dxf|dwg|bim|ifc)\b/.test(requirements)?'cad':'cinema','3B planı ilgili yerel motorda hazırlayın ve çekimi bağlayın.','Prepare the 3D shot in the appropriate local engine and attach it.');
  if(/\b(?:parsel\w*|harita\w*|uydu\w*|kadastro\w*|drone|satellite|aerial|map|parcel|fotogercekci\w*|photorealis\w*|live action|gercek (?:cekim|goruntu)\w*|referans video\w*|footage)\b/.test(requirements)&&!pic)
   need('footage','İzinli, tam kadraj görüntüyü bağlayın. Konum ve sınır çizgileri kaynaktan gelmeli.','Supply authorized full-frame footage, including any required map boundaries.');
  if(wantsVoice&&!sourceAudio)need('voice','Seslendirmeyi içeren onaylı bir kaynak bağlayın. Müzik tek başına anlatımı karşılamaz.','Attach a source with the requested voice. A score cannot supply narration.');
@@ -170,7 +185,7 @@ export function planPromo(ws,b,p){
  const headline=title||'',subtitle=opt.subtitle||'',brand=opt.brand||'',endcard=opt.endcard||'';
  // Resolve inferred kinds before copying the points. Authored kinds remain
  // exact even when the intro shifts their indices or the project is reopened.
- const spatial=!pic&&!custom&&(depth==='three'||(depth==='auto'&&building));
+ const spatial=!pic&&!custom&&(sketch||depth==='three'||(depth==='auto'&&building));
  const inferred=kind=>spatial&&diagram(kind)?kind+'3d':kind;
  const primary=pic?'footage':subject?.kind||'type';
  const point=x=>({...x,kind:x.kind??(x.values?'bars':pic?'footage':inferred(infer(x.headline+' '+x.detail)[0]?.kind||primary))});
@@ -200,6 +215,17 @@ export function planPromo(ws,b,p){
     beats.push({kind:inferred(topic.kind),headline:line,detail:t('Temsili çizim','Illustrative drawing')});
    }
    if(paired)beats=beats.flatMap(beat=>[beat,{...beat,kind:beat.kind+'3d'}]);
+   if(sketch){
+    if(beats.length>selected.length)beats.pop();
+    beats=selected.flatMap(topic=>beats.filter(beat=>beat.kind===inferred(topic.kind)));
+    beats[0]={...beats[0],headline:notes[0],detail:''};
+    const grains=/\b(?:kum(?:dan|lu| tanecik\w*)?|sand|grains?)\b/.test(requirements);
+    const label=grains?t('Kumdan bir eskiz','A sketch in sand'):t('Mimari eskiz','Architectural sketch');
+    beats.unshift({...intro,headline:headline===notes[0]?label:headline,kind:subject.kind});
+    mods.add('custom-transition');
+    suggestions.push(t('Eskizden modele kesintisiz kamera geçişi için özel kompozisyon hazırla. Plan yalnızca sahne sırasını verir.',
+     'Author the continuous camera transition from sketch to model in a custom composition. The plan specifies scene order only.'));
+   }
   }
   if(endcard)beats.push({kind:'close',headline:endcard,detail:''});
  }

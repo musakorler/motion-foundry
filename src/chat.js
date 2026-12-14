@@ -22,7 +22,7 @@ export const renderBriefSchema=briefSchema.extend({
 // the complete episode again in saveStory before recording its revision.
 export function directBrief(ws,input){
  const brief=renderBriefSchema.parse(input);
- if(brief.mode==='promo'||brief.world==='none')throw Error('Select a story world for a story.');
+ if(brief.mode==='promo'||(!brief.base&&brief.world==='none'))throw Error('Select a story world for a story.');
  return planBrief(ws,{...brief,mode:'story'});
 }
 
@@ -33,7 +33,7 @@ function delivery(ws,result){
 
 export async function renderBrief(ws,input,onStage){
  const brief=renderBriefSchema.parse(input);
- if(brief.mode==='promo'||brief.world==='none'){
+ if(brief.mode==='promo'||(!brief.base&&brief.world==='none')){
   if(routeBrief({...brief,mode:brief.mode??'auto'})!=='promo')throw Error('Select a story world or an explicit promo brief.');
   const plan=planBrief(ws,{...brief,mode:'promo'});
   if(plan.status!=='ready')throw Error(plan.blockers.join(' '));

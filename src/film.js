@@ -4,7 +4,6 @@ import {randomUUID} from 'node:crypto';
 import {closeSync,openSync,readSync,lstatSync,realpathSync,mkdtempSync,statfsSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 import {join,relative,isAbsolute,sep,extname} from 'node:path';
 import {z} from 'zod';
-import puppeteer from 'puppeteer-core';
 import {tools,run} from './runtime.js';
 import {saveJson} from './projects.js';
 import {checksum} from './quality.js';
@@ -112,6 +111,7 @@ export function filmLayout(w,h,p){
 // User text reaches Canvas fillText only. Its punctuation is never interpolated
 // into a filter graph or passed to a shell, subtitle parser or HTML renderer.
 async function titlePlate(file,title,width,height,chrome){
+ const {default:puppeteer}=await import('puppeteer-core');
  check(chrome,'Chrome is required for the title overlay.');
  const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--disable-background-networking','--disable-extensions','--disable-sync','--no-first-run']});
  try{
