@@ -1,17 +1,17 @@
 # Motion Foundry ile ilk video
 
-[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry-v1.5.0.zip)
+[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip)
 
 ## Sohbetten üretin
 
-[Codex veya Claude Code’a tek komutla kurun](sohbet.md). Ardından sohbete “Motion Foundry ile Mira’nın sağa ilerlediği 6 saniyelik dikey bir video oluştur ve MP4’ü göster” yazın.
+[Codex veya Claude Code’a tek komutla kurun](sohbet.md). Ardından sohbete “Motion Foundry ile Pavilion sahnesinde ışığın değiştiği 6 saniyelik yatay bir video oluştur ve MP4’ü göster” yazın.
 
 ## Kurmadan deneyin
 
-Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
+Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
 
 1. İndirdiğiniz dosyayı bilgisayarda güncel Chrome veya Safari ile açın. ZIP’i çıkardıysanız aynı araç `START.html` dosyasındadır.
-2. Kepler sahnesini seçin veya kullanma izniniz olan bir PNG, JPEG ya da WebP görseli açın. Başlığı ve hareketi değiştirin. Kadrajı ve 3–15 saniye arasında bir süreyi seçip önizlemeyi oynatın.
+2. Işık ve Form sahnesini oynatın, başka bir örnek seçin veya kullanma izniniz olan bir PNG, JPEG ya da WebP görseli açın. Başlığı ve hareketi değiştirin. Kadrajı ve 3–15 saniye arasında bir süreyi seçip önizlemeyi oynatın.
 3. **Videoyu oluştur** düğmesine basın. İşlem boyunca sekmeyi önde tutun. **Videoyu indir** ile tarayıcının desteklediği MP4 veya WebM dosyasını kaydedin.
 4. Düzenlemeye devam etmek için sekmeyi kapatmadan **Projeyi kaydet** ile bir kopya indirin. Bu dosya görselinizi içerir. Studio’yu kurduktan sonra **Sahneler → Aç** ile içeri alabilirsiniz.
 
@@ -23,7 +23,7 @@ Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya
 
 ## 1. Studio’yu yerel olarak çalıştırın
 
-[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.5.0/Motion-Foundry-v1.5.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
+[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
 
 | Sistem | `SETUP.html` dosyasının bulunduğu klasörde terminal açın |
 | --- | --- |

@@ -11,12 +11,13 @@ import {randomUUID} from 'node:crypto';
 import {root} from './runtime.js';
 import {read} from './projects.js';
 import {readStory,storyRef,validateEpisode,digest} from './stories.js';
-import {createWorld,demoWorld,getWorld} from './worlds.js';
+import {pavilionEpisode,pavilionLabel,pavilionTitle} from '../portable/pavilion.js';
+import {createWorld,demoWorld,getWorld,pavilionWorld} from './worlds.js';
 import {sample} from './demos.js';
 export const guide=read(join(root,'examples/cinema.json'));
 export const briefSchema=z.strictObject({
  mode:z.enum(['auto','promo','story','film','ai']).default('auto'),promo:promoOptions.optional(),prompt:z.string().trim().min(1).max(32000),
- language:z.enum(['tr','en']),world:z.union([digest,z.enum(['winter','kepler','none'])]).default('none'),
+ language:z.enum(['tr','en']),world:z.union([digest,z.enum(['winter','pavilion','kepler','none'])]).default('none'),
  base:storyRef.optional(),aspect:z.enum(['auto','16:9','9:16','1:1','4:5','2.39:1']).default('auto'),
  resolution:z.enum(['720p','1080p','2160p']).optional(),fps:z.union([z.literal(24),z.literal(25),z.literal(30),z.literal(60)]).optional(),
  duration:z.int().min(3).max(600).optional(),format:z.enum(['mp4','webm','mov']).optional()
@@ -66,7 +67,7 @@ function fresh(w,duration,width,height){
 function makeCut(ws,b,p,w,base){
  const tr=b.language==='tr';
  const kepler=w.assets.map(a=>a.builtin).join(',')==='sky,rover,bird';
- const old=base??(kepler?sample(w,1):null);
+ let old=base??(kepler?sample(w,1):null);
  const d=p.duration??old?.duration??(b.world==='winter'?15:8);
  const {fps,resolution,size}=deliveryHints(b,p.s,(a,b)=>tr?a:b);
  const aspect=p.aspect??(size?(+size[2]>+size[1]?'9:16':'16:9'):null);
@@ -77,6 +78,9 @@ function makeCut(ws,b,p,w,base){
   else if(height*9===width*16)[width,height]=[short,long];
   else throw Error(tr?'Çözünürlük ön ayarı için 16:9 veya 9:16 seçin ya da ön ayarı kaldırın.':
    'Set aspect to 16:9 or 9:16 for a resolution preset, or omit resolution.');
+ }
+ if(!base&&w.assets.length===1&&w.assets[0].builtin==='pavilion'){
+  old=pavilionEpisode(w,{width,height,duration:d,title:pavilionTitle(tr),kicker:pavilionLabel(tr)});
  }
  const layers=old?structuredClone(old.layers):b.world==='winter'?winterCut(w,tr,d,aspect):fresh(w,d,width,height);
  const names=new Map(w.assets.map(a=>[a.id,a]));
@@ -161,7 +165,7 @@ export function planBrief(ws,input){
  const p=interpret(b);
  if(b.mode==='promo')return planPromo(ws,b,p);
  if(b.promo)throw Error('Select promo mode for promo copy and assets.');
- const w=b.mode==='film'||b.world==='none'?null:b.world==='kepler'?demoWorld(ws):b.world==='winter'?winter(ws):getWorld(ws,b.world);
+ const w=b.mode==='film'||b.world==='none'?null:b.world==='pavilion'?pavilionWorld(ws):b.world==='kepler'?demoWorld(ws):b.world==='winter'?winter(ws):getWorld(ws,b.world);
  const cards=guide.cards.filter(c=>p.cards.includes(c.id)).map(c=>({id:c.id,...c[b.language],sources:c.sources}));
  const result={mode:b.mode,reviewed:guide.reviewed,suggestions:fieldNotes(b,p,w),cards,format:p.format,world:w?.hash??null,title:p.title};
  if(b.mode==='film'){

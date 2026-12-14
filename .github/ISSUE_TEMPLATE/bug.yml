@@ -1,0 +1,27 @@
+name: Hata veya erişilebilirlik sorunu · Bug or accessibility issue
+description: Küçük bir örnekle anlatın. Use synthetic inputs only.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bu kayıt herkese açıktır. Kimlik bilgisi, müşteri dosyası, ham günlük veya özel görüntü paylaşmayın.
+        For a security or privacy issue, follow [SECURITY.md](https://github.com/musakorler/motion-foundry/blob/main/SECURITY.md) instead.
+  - type: input
+    id: environment
+    attributes:
+      label: Sürüm, işletim sistemi ve istemci · Release, OS and client
+      placeholder: v1.6.0, Windows 11, Studio, Chrome
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Tekrarlama adımları · Steps with a synthetic example
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Beklenen ve görülen sonuç · Expected and actual result
+    validations:
+      required: true

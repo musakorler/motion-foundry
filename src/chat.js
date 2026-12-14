@@ -13,7 +13,7 @@ import {digest,renderStory,saveStory} from './stories.js';
 
 export const renderBriefSchema=briefSchema.extend({
  mode:z.enum(['story','promo','auto']).optional(),
- world:z.union([digest,z.enum(['kepler','winter','none'])]).default('none').describe('none for promo, kepler or winter or an approved world hash for stories'),
+ world:z.union([digest,z.enum(['pavilion','kepler','winter','none'])]).default('none').describe('none for promo, pavilion, kepler, winter or an approved world hash for stories'),
  duration:z.int().min(3).max(120).optional(),
  format:z.literal('mp4').optional(),
  resolution:briefSchema.shape.resolution.describe('Optional short side for promos. For stories use 16:9 or 9:16 when setting resolution.')

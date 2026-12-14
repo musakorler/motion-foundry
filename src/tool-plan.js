@@ -15,6 +15,8 @@ const reasons={
  esbuild:['Yerel sahne kodunu paketler.','Bundles local scene code.'],
  ffmpeg:['Görüntü ve sesi kurgular, çıktıyı kodlar.','Edits and encodes picture and sound.'],
  ffprobe:['Süreyi ve medya özelliklerini kontrol eder.','Checks duration and media streams.'],
+ espeak:['Hazır Türkçe ve İngilizce seslerle yerel kılavuz kaydı üretir.','Reads Turkish or English text with a synthetic guide voice locally.'],
+ captions:['Zamanlanmış metni iki altyazı dosyasına dönüştürür.','Writes timed captions in two sidecar formats.'],
  voice:['Türkçe zamanlama için kılavuz ses üretir.','Creates a Turkish timing guide.'],
  piper:['Türkçe karakter sesleri üretir.','Synthesizes Turkish character voices.'],
  lipsync:['Konuşan yüzü izinli ses kaydına uyarlar.','Aligns a speaking face with authorized audio.'],
@@ -55,6 +57,9 @@ export function actionTools(action,data){
   case 'render_project':case 'render_episode':return projectTools(data.project);
   case 'render_story':return engines('story');
   case 'render_massing':case 'render_cinema':return engines('three');
+  case 'render_ready_voice':return ['espeak'];
+  case 'mix_narration':return [];
+  case 'export_captions':return ['captions'];
   case 'render_voice_cast':return data.lines.some(x=>x.voice)?['piper']:[];
   case 'render_dialogue':return data.lines.some(x=>x.voice)?['voice']:[];
   case 'generate_local_clip':return engines('wan');
@@ -74,7 +79,7 @@ export async function selectTools(plan,brief,inspect=inspectTools){
   if(mods.has('three')||mods.has('cinema')||mods.has('cad'))ids.push('three');
   if(mods.has('cinema')||mods.has('cad'))ids.push(...browser);
   if(mods.has('performance'))ids.push('vace');
-  if(mods.has('voice')&&language==='tr')ids.push('piper');
+  if(mods.has('voice'))ids.push(mods.has('performance')&&language==='tr'?'piper':'espeak');
  }else if(plan.mode==='story')ids.push(...engines('story'));
  else if(plan.mode==='film'){
   if(plan.settings.title)ids.push('chrome','puppeteer');
@@ -90,16 +95,27 @@ export async function selectTools(plan,brief,inspect=inspectTools){
    add(shot.index,tools);
   }
  }
+ const narration=/\b(?:voice[ -]?overs?|narration|seslendir\w*|dis ses\w*|sesli anlatim\w*|(?:kadin|erkek) sesi\w*)\b/.test(direction);
+ if(narration&&!ids.includes('piper')&&!ids.includes('lipsync')&&!plan.modules?.includes('source-audio'))ids.push('espeak');
+ if(/\b(?:altyazi\w*|subtitles?|captions?|srt|webvtt)\b/.test(direction))ids.push('captions');
  const blockers=[...(plan.blockers??Object.values(plan.preflight?.actions??{}))];
  const raw=clean(unquoted(brief.prompt));
  const excluded=distinct([...ids,...encode]).filter(id=>{
-  const name=id==='three'?'three[.]?js':id;
+  const name=id==='espeak'?'espeak(?:[ -]ng)?':id==='three'?'three[.]?js':id;
   const mention=new RegExp('\\b'+name+'\\b');
   return mention.test(raw)&&!mention.test(direction);
  });
  if(excluded.length)blockers.push((language==='tr'?'Bu plan kullanmak istemediğiniz bir aracı gerektiriyor. ':'This plan needs an excluded tool. ')+excluded.join(', '));
  const noDownloads=excluded.length>0||/\b(?:indirme(?:yin)?|kurma(?:yin)?|kurulum (?:yapma|istemiyorum)|indirmeden|do not (?:install|download)|no (?:installs?|downloads?)|without (?:installing|downloading))\b/.test(raw);
  const proposal=await describe(ids,language,{shots,blockers,inspect,noDownloads});
+ if(ids.includes('espeak')){
+  const tr=/\b(?:turkce|turkish)\b/.test(direction),en=/\b(?:ingilizce|english)\b/.test(direction);
+  const female=/\b(?:kadin|female)\b/.test(direction),male=/\b(?:erkek|male)\b/.test(direction);
+  const languages=tr||en?[...(tr?['tr']:[]),...(en?['en']:[])]:[language];
+  proposal.narration={presets:languages.flatMap(code=>(female===male?['female','male']:[female?'female':'male']).map(g=>code+'-'+g)),
+   synthetic:true,steps:['render_ready_voice','mix_narration','measure_loudness'],requiresSeparateReview:true};
+ }
+ if(ids.includes('captions'))proposal.captions={tool:'export_captions',requiresTimedText:true};
  if(plan.modules?.includes('custom-transition')){
   proposal.customWork=language==='tr'?
    'Eskizden kuleye kesintisiz dönüşüm için özel sahne gerekir. Hazır çizimler yalnızca zamanlamayı gösterir.':
@@ -108,9 +124,9 @@ export async function selectTools(plan,brief,inspect=inspectTools){
  return proposal;
 }
 
-export async function describe(ids,language,{shots=[],blockers=[],inspect=inspectTools,model,noDownloads=false}={}){
+export async function describe(ids,language,{shots=[],blockers=[],inspect=inspectTools,model,noDownloads=false,encodeVideo=true}={}){
  const tr=language==='tr',t=(a,b)=>tr?a:b;
- const selected=distinct([...ids,...encode]);
+ const selected=distinct(encodeVideo?[...ids,...encode]:ids);
  const inventory=await inspect(selected,language,model);
  if(inventory.length!==selected.length||inventory.some((entry,i)=>entry.id!==selected[i]))throw Error('Incomplete tool inventory.');
  const tools=inventory.map(entry=>({...entry,reason:reasons[entry.id][tr?0:1]}));

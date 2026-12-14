@@ -141,7 +141,11 @@ async function library(create=false){
  }
  if(lib.damaged.length||!lib.demo)body.append(make('p',t('Bazı kayıtlar doğrulanamadı. Kaynak dosyaları yedekten geri yükleyin.','Some records could not be verified. Restore their source files from backup.')));
  if(lib.stories.length>=2)body.append(action(t('Devamlılık kontrolü','Compare continuity'),compare,true));
- body.append(make('h3',t('Örnek seri','Sample series')));
+ body.append(make('h3',t('Örnek projeler','Sample projects')));
+ const sample=tr?lib.pavilion:lib.pavilionEn;
+ if(sample)body.append(item(sample.title,sample.duration+' s · '+sample.fps+' fps',async()=>{
+  if(mayLeave())await install(sample,await api('world/'+sample.world));
+ }));
  for(const [i,e] of lib.samples.entries())body.append(item('Kepler 0'+(i+1)+'   /   '+e.title,'6 s · 24 fps',async()=>{
   if(mayLeave())await install(e,await api('world/'+e.world));
  }));
@@ -356,7 +360,11 @@ await job(async()=>{
  const query=new URLSearchParams(location.search);
  const saved=query.has('revision')?lib.stories.find(r=>r.id===query.get('id')&&r.revision===query.get('revision')):lib.stories[0];
  if(query.has('revision')&&!saved)throw Error('Unknown or damaged revision. Open Episodes.');
- if(saved)await install(await api('story/'+saved.id+'/'+saved.revision),await api('world/'+saved.world),saved.revision);
+ const pavilion=tr?lib.pavilion:lib.pavilionEn;
+ const sample=query.get('sample');
+ if(!query.has('revision')&&sample==='kepler'&&lib.samples.length)await install(lib.samples[0],await api('world/'+lib.demo));
+ else if(!query.has('revision')&&pavilion&&(sample==='pavilion'||!saved))await install(pavilion,await api('world/'+pavilion.world));
+ else if(saved)await install(await api('story/'+saved.id+'/'+saved.revision),await api('world/'+saved.world),saved.revision);
  else if(lib.samples.length)await install(lib.samples[0],await api('world/'+lib.demo));
  else await library(true);
  if(query.get('new')==='world')worldForm(false);

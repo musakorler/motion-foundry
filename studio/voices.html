@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/voices.css">
+<title>Ses kütüphanesi · Motion Foundry</title>
+<script type="module" src="/voices.js"></script>
+</head>
+<body>
+<header><a href="/" class="brand"><svg width="32" height="29" viewBox="0 0 36 32" fill="#ffab79" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
+<a href="/" id="back"></a><button id="lang"></button></header>
+<main>
+<div class="kicker" id="local"></div>
+<h1 id="heading"></h1>
+<p id="info"></p>
+<div class="columns">
+<fieldset><legend id="library"></legend><div id="choices"></div></fieldset>
+<section aria-labelledby="script"><h2 id="script"></h2>
+<div class="controls">
+<label for="text" id="copy"></label><textarea id="text" rows="4" maxlength="500" spellcheck="false" autocapitalize="off"></textarea>
+<div class="line"><span id="limit"></span><span id="counter"></span></div>
+<button class="action" id="create" disabled></button>
+<div id="result" hidden>
+<audio id="recording" controls preload="none"></audio><a id="download" download="motion-foundry.wav"></a>
+<hr><h2 id="mixLabel"></h2><label id="target" for="film"></label><select id="film"></select>
+<label id="at" for="start"></label><input type="number" required id="start" min="0" max="120" step="0.01" value="0">
+<p id="bed"></p><button id="mix" class="action"></button>
+<div id="filmResult" hidden><video controls playsinline id="screen"></video><a id="save" download="motion-foundry.mp4"></a></div>
+</div>
+<p id="status" role="status" aria-live="polite"></p></div>
+</section></div></main>
+<dialog aria-labelledby="question" aria-describedby="review">
+<h2 id="question"></h2><p id="review"></p><p id="scope"></p><form method="dialog"><button value="cancel" id="cancel" autofocus></button><button class="action" id="approve" value="yes"></button></form>
+</dialog>
+</body></html>

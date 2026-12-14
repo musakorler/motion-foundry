@@ -11,18 +11,32 @@
 <script type="module" src="/welcome.js"></script>
 </head>
 <body>
-<header><a href="/" class="brand"><svg width="32" height="29" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
-<nav><button id="knowledge"></button><button id="exports"></button><button id="help"></button><button id="lang"></button></nav></header>
-<main>
+<a id="skip" href="#prompt"></a>
+<header><a href="/" class="brand"><svg width="32" height="29" viewBox="0 0 36 32" fill="#ffab79" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
 <div id="flag"><i></i><span id="local"></span></div>
-<h1 id="heading"></h1>
+<nav><a id="voices" href="/voices.html"></a><button id="knowledge"></button><button id="exports"></button><button id="help"></button><button id="lang"></button></nav></header>
+<main>
 <div class="columns">
-<section class="brief">
-<div class="tabs"><button id="auto"></button><button id="promo"></button><button id="story"></button><button id="film"></button><button id="ai"></button></div>
+<section class="demo" id="samples" aria-labelledby="try">
+<div class="line reel"><h2 id="try"></h2><span class="hairline"></span><span id="pages"></span>
+<div class="arrows"><button id="prev">←</button><button id="next">→</button></div></div>
+<button type="button" id="poster">
+<canvas id="preview" width="1280" height="720" aria-hidden="true"></canvas>
+<img alt="" id="frame" hidden>
+<span class="play" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18">
+<path d="M5 3 17 10 5 17Z"/><path d="M5 4v12m9 0V4" stroke="currentColor" stroke-width="4"/>
+</svg><span id="poster-time"></span></span>
+</button>
+<div class="line caption"><div aria-live="polite" aria-atomic="true"><h3 id="sampleTitle"></h3><span id="desc"></span></div>
+<button type="button" id="open-sample"></button></div>
+</section>
+<section class="brief" aria-labelledby="heading">
+<h1 id="heading"></h1>
+<div class="tabs" id="modes" role="group"><button id="auto"></button><button id="promo"></button><button id="story"></button><button id="film"></button><button id="ai"></button></div>
 <div class="writing">
 <label for="prompt" id="question"></label>
-<textarea id="prompt" maxlength="32000" rows="4" spellcheck="true"></textarea>
-<div class="rail"><span id="count"></span><button id="idea" type="button"></button><button id="speak" type="button"></button></div>
+<textarea id="prompt" maxlength="32000" rows="3" spellcheck="true" aria-describedby="details"></textarea>
+<div class="rail"><button id="idea" type="button"></button><span id="count"></span><button id="speak" type="button"></button></div>
 </div>
 <div id="voice" role="status" hidden></div>
 <div id="fields">
@@ -38,7 +52,7 @@
 </div>
 <div id="importBox" hidden><button class="pill" id="importPlan"></button><input hidden type="file" id="planFile" accept=".json,application/json"></div>
 <p id="details"></p>
-<div class="line"><a id="direct" href="/stories"></a><button id="plan" class="hot"></button></div>
+<div class="line action"><a id="direct" href="/stories"></a><button id="plan" class="hot"></button></div>
 </section>
 <section class="demo" id="promo-copy" hidden>
 <div class="line"><h2 id="promo-heading"></h2><span>HyperFrames</span></div>
@@ -60,22 +74,31 @@
 <label><span id="promo-footage-label"></span><input id="promo-footage" spellcheck="false" autocomplete="off" pattern="[a-f0-9]{64}" placeholder="SHA-256"></label>
 </details>
 </section>
-<section class="demo" id="samples">
-<div class="line"><h2 id="try"></h2><span id="pages"></span></div>
-<button id="poster"><img src="/kepler.jpg" alt="" id="frame"><span class="play">▶</span></button>
-<div class="line"><div><h3 id="sampleTitle"></h3><span id="desc"></span></div><div class="arrows"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div></div>
-</section>
 </div>
-<section class="tools">
-<a href="/film"><b>01</b><div><strong id="f1"></strong><small id="f2"></small></div><span>↗</span></a>
-<a href="/stories"><b>02</b><div><strong id="s1"></strong><small id="s2"></small></div><span>↗</span></a>
-<a href="/studio"><b>03</b><div><strong id="m1"></strong><small id="m2"></small></div><span>↗</span></a>
-<a href="/cad"><b>04</b><div><strong id="c1"></strong><small id="c2"></small></div><span>↗</span></a>
+<section class="tools" aria-labelledby="tools-heading">
+<h2 id="tools-heading"></h2>
+<div class="tool-grid">
+<a href="/film">
+<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="2"/><path d="M3 10h26M3 22h26M9 5v5m7-5v5m7-5v5M9 22v5m7-5v5m7-5v5"/></svg>
+<div><strong id="f1"></strong><small id="f2"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/stories">
+<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="21" height="17" rx="2"/><path d="M8 27h19q2 0 2-2V10M11 10l6 3.5-6 3.5Z"/></svg>
+<div><strong id="s1"></strong><small id="s2"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/studio">
+<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8"/><ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-39 16 16)"/><ellipse cx="16" cy="16" rx="16" ry="9" transform="rotate(-39 16 16)"/></svg>
+<div><strong id="m1"></strong><small id="m2"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/cad">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 13 7v13l-13 7-13-7V10Zm0 27V17l13-7M3 10l13 7m-7-4v13m13-12v12m-6-23v7"/></svg>
+<div><strong id="c1"></strong><small id="c2"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/voices.html">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13v6m4-11v16m4-13v10m4-18v26m4-19v12m4-16v20m4-13v6"/></svg>
+<div><strong id="v1"></strong><small id="v2"></small></div><span aria-hidden="true">↗</span></a>
+</div>
 </section>
 <section id="checklist"><div class="line"><h2 id="learn"></h2><button id="all"></button></div><div id="picks"></div></section>
 </main>
-<footer><span>Motion Foundry · 1.5.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
-<dialog id="panel"><div class="line"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
+<footer><span>Motion Foundry · 1.6.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
+<dialog id="panel" aria-labelledby="title"><div class="line"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
 <div id="warning" hidden role="alert"></div>
 </body>
 </html>

@@ -4,8 +4,9 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync,statSync,mkdirSync,writeFileSync} from 'node:fs';
 import {root} from './runtime.js';
 import {slug,fields,read,contrast} from './projects.js';
-import {getWorld,listWorlds,createWorld,verifyWorld,demoWorld} from './worlds.js';
+import {getWorld,listWorlds,createWorld,verifyWorld,demoWorld,pavilionWorld} from './worlds.js';
 import {produce} from './render.js';
+import {pavilionEpisode,pavilionLabel,pavilionTitle} from '../portable/pavilion.js';
 import {sample} from './demos.js';
 
 export const digest=z.string().regex(/^[0-9a-f]{64}$/);
@@ -88,7 +89,15 @@ export function listStories(ws){
 export function library(ws){
  let world;
  try{world=demoWorld(ws)}catch{return {...listStories(ws),demo:null,samples:[]}}
- return {...listStories(ws),demo:world.hash,samples:[sample(world,1),sample(world,2)]};
+ const featured={};
+ try{
+  const gallery=pavilionWorld(ws);
+  featured.pavilion=pavilionEpisode(gallery);
+  featured.pavilionEn=pavilionEpisode(gallery,{title:pavilionTitle(false),kicker:pavilionLabel(false)});
+ }catch{
+  // A damaged sample must not prevent opening the user's other stories.
+ }
+ return {...listStories(ws),demo:world.hash,samples:[sample(world,1),sample(world,2)],...featured};
 }
 export function importStory(ws,bundle){
  const {world,episode}=z.strictObject({world:z.unknown(),episode:z.unknown()}).parse(bundle);

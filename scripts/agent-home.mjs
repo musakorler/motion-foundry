@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ 'c00b2363806228102f129240afa750ff72fb2d5f':[
+  '012987fdbc5a3340f7ca1914c86db9ae73e99ffbf434e707d32c58d56fa3bedb',
+  '2bca20cca8b5333d3b75583113cda34f686dd9774308e65507accd8871d3ca67',
+  'e7306893d7b025d250393204958a9625eca3429eb4887de2eae0d6b82ac81605',
+  '93774414156af29d9ff0ee41bf1c5176ccc92ef6375870cc843f2d9afe5c7568'
+ ],
  '32e175c0762a9251c4be758b608c805508df5269':[
   '81c2fe0ca4e0ec64e146eff74b104fdea04e1194249d209a53a17a5921243b02',
   'f7a583715d571bec1098ee13692a0e209e67e8709fabd1d71a48feab2a3b358b',
@@ -69,11 +75,12 @@ const previousReleases={
  ]
 };
 export function locations(client,env=process.env,platform=process.platform){
- if(!['codex','claude'].includes(client))throw Error('Choose codex or claude.');
+ if(!['codex','claude','agy'].includes(client))throw Error('Choose codex, claude or agy.');
  const home=platform==='win32'?env.USERPROFILE||homedir():env.HOME||homedir();
  const data=platform==='darwin'?join(home,'Library','Application Support'):
   platform==='win32'?env.LOCALAPPDATA||join(home,'AppData','Local'):env.XDG_DATA_HOME||join(home,'.local','share');
- const config=client==='claude'?env.CLAUDE_CONFIG_DIR||join(home,'.claude'):join(home,'.agents');
+ const config=client==='claude'?env.CLAUDE_CONFIG_DIR||join(home,'.claude'):
+  client==='agy'?join(home,'.gemini','config'):join(home,'.agents');
  if(![data,config].every(isAbsolute))throw Error('Use absolute user directories.');
  return {root:resolve(data,'motion-foundry'),skill:resolve(config,'skills','motion-foundry')};
 }
@@ -230,6 +237,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
  // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const sound=!legacy;
+ if(legacy==='1.5.0')legacy=false;
  const newest=!legacy;
  if(legacy==='1.4.0')legacy=false;
  const review=!legacy;
@@ -247,6 +256,15 @@ export function skillText(root,legacy=false){
    'description: Plan, create and review Motion Foundry videos in chat with local tools or optional approved cloud generation. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.',
   '---','','# Motion Foundry in chat','',
   'Use the user’s language. Work inside this chat. Use the motion-foundry MCP tools if available. Do not open Studio unless requested.',
+  ...(sound?[
+   '',
+   "## Voice, mix and captions",
+   "",
+   "- For Turkish or English narration use list_ready_voices. Offer the matching synthetic preset and sample before synthesis. Respect the requested language and voice, and disclose the synthetic sound. Never substitute a guide for an actor, a clone, lip sync or a requested natural performance. Keep the same voice ID on repeat episodes.",
+   "- After approval use render_ready_voice for the approved script. For a film, make an approved visual edit first, then mix_narration on its verified export ID with the voice ID returned by synthesis. Monitor the exact duration. Do not truncate a line. Check measure_loudness and listen for pronunciation and balance.",
+   "- Use export_captions only with reviewed, timed cues. Inspect both SRT and WebVTT. Never claim transcription or synchronization without checking. Every write uses its own review ID. CLI equivalents are ready-voices, ready-voice, mix-narration, loudness and captions.",
+   "- The built-in pavilion world is a fictional light and shadow study. Use world pavilion for this example only. Existing Kepler projects are still supported."
+  ]:[]),
   ...(newest?[
    '',
    "## Live MCP discovery and factual review",
@@ -312,7 +330,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }
