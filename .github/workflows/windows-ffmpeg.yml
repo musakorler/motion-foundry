@@ -1,0 +1,75 @@
+name: Windows FFmpeg and Claude installer checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, fix/1.2.1-validation]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.event_name != 'pull_request' || github.head_ref != 'fix/1.2.1-validation' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Stüdyo İzmir
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Stüdyo İzmir
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Use a temporary path with spaces and Turkish characters
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'Çekim alanı'
+          New-Item -ItemType Directory -Path $work | Out-Null
+          "TEMP=$work", "TMP=$work" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Install locked dependencies including Windows binaries
+        run: npm ci --no-audit --no-fund --include=optional
+      - name: Verify the application uses the packaged FFmpeg and FFprobe
+        run: |
+          @'
+          import assert from 'node:assert/strict';
+          import {tmpdir} from 'node:os';
+          import ffmpeg from '@ffmpeg-installer/ffmpeg';
+          import ffprobe from '@ffprobe-installer/ffprobe';
+          import {run, tools} from './src/runtime.js';
+          assert.ok(tmpdir().endsWith('Çekim alanı'), tmpdir());
+          const selected = tools();
+          for (const [name, binary] of Object.entries({ffmpeg, ffprobe})) {
+            assert.equal(selected[name], binary.path);
+            const {stdout} = await run(binary.path, ['-version']);
+            console.log(binary.path, stdout.split('\n')[0]);
+          }
+          '@ | node --input-type=module
+      - name: Verify clip joins, frame boundaries, story settings and local audio
+        run: node --test tests/assembly*.test.js tests/frame-edit.test.js tests/performance-local.test.js tests/chat.test.js
+      - name: Join six mixed-rate clips with alternating audio and silence
+        run: node tests/assembly-smoke.js
+      - name: Exercise Windows launchers and isolated Claude registration and upgrades
+        run: >-
+          node --test tests/windows-install.test.js tests/launch.test.js
+          tests/agent-home.test.js tests/agent-register.test.js tests/agent-upgrade.test.js
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund --include=optional
+      - run: node --test tests/*.test.js
+      - run: node scripts/build-portable.mjs --check
