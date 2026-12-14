@@ -33,8 +33,20 @@ jobs:
           $work = Join-Path $env:RUNNER_TEMP 'Çekim alanı'
           New-Item -ItemType Directory -Path $work | Out-Null
           "TEMP=$work", "TMP=$work" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Install locked dependencies including Windows binaries
-        run: npm ci --no-audit --no-fund --include=optional
+      - name: Bootstrap a verified private Node and run the full Studio base installation
+        run: |
+          $env:CHROME_PATH = (Get-Command chrome.exe -ErrorAction SilentlyContinue).Source
+          if (!$env:CHROME_PATH) { $env:CHROME_PATH = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" }
+          if (!(Test-Path -LiteralPath $env:CHROME_PATH)) { throw 'Chrome not installed on runner' }
+          # Simulate first use without a compatible Node in PATH or Program Files.
+          # Only this step sees the reduced environment.
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$(Split-Path (Get-Command git.exe).Source)"
+          $env:ProgramFiles = Join-Path $env:RUNNER_TEMP 'Empty Programs'
+          if (Get-Command node.exe -ErrorAction SilentlyContinue) { throw 'Expected a clean PATH' }
+          & .\Install.cmd -Base -NoStart
+          if ($LASTEXITCODE -ne 0) { throw "Install.cmd failed ($LASTEXITCODE)" }
+          if (!(Test-Path '.motion\tools.nosync\node-*-win-x64\node.exe')) { throw 'Private Node missing' }
+          if (!(Test-Path '.motion\launch.json')) { throw 'Incomplete first-run setup' }
       - name: Verify the application uses the packaged FFmpeg and FFprobe
         run: |
           @'
@@ -51,14 +63,10 @@ jobs:
             console.log(binary.path, stdout.split('\n')[0]);
           }
           '@ | node --input-type=module
-      - name: Verify clip joins, frame boundaries, story settings and local audio
-        run: node --test tests/assembly*.test.js tests/frame-edit.test.js tests/performance-local.test.js tests/chat.test.js
+      - name: Render and probe a story via MCP and edit real clips
+        run: npm run smoke:chat
       - name: Join six mixed-rate clips with alternating audio and silence
         run: node tests/assembly-smoke.js
-      - name: Exercise Windows launchers and isolated Claude registration and upgrades
-        run: >-
-          node --test tests/windows-install.test.js tests/launch.test.js
-          tests/agent-home.test.js tests/agent-register.test.js tests/agent-upgrade.test.js
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 15
