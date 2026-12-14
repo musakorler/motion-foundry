@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -68,4 +69,18 @@ test('invalid or unsubstantiated speech cannot create an output',async t=>{
  for(const [voice,text] of [['tr-male','Bu ambalaj çevre dostu.'],['en-female','Our process saves 30% energy.']])
   await assert.rejects(renderReadyVoice(ws,{voice,text}),{code:'NEEDS_EVIDENCE'});
  assert.deepEqual(readdirSync(ws.exports),[]);
+});
+
+// Use only the public sample as input, never a caller's script or environment.
+test('standalone speech process works in the minimal installation environment',()=>{
+ const home=resolve(import.meta.dirname,'..');
+ const sample=listReadyVoices().voices[0];
+ const run=spawnSync(process.execPath,[join(home,'scripts','espeak-voice.mjs'),sample.voice],{
+  cwd:home,env:process.platform==='win32'?{SystemRoot:process.env.SystemRoot}:{},
+  input:sample.transcript,timeout:30000,windowsHide:true
+ });
+ assert.ifError(run.error);
+ assert.equal(run.status,0,run.stderr.toString('utf8').slice(-1300));
+ assert.equal(run.stderr.toString('utf8').slice(-500),'');
+ assert.equal(digest(run.stdout),digest(readFileSync(join(home,sample.sample))));
 });

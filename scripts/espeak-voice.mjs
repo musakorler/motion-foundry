@@ -26,6 +26,8 @@ if(!style||!text||text.length>500||/[\x00-\x1f<>\[\]]/.test(text))
 
 const [voice,speed,pitch,amplitude]=style;
 const synth=await espeak({
+ // The WASM process only sees its virtual filesystem and a stable argv[0].
+ thisProgram:'./espeak-ng',
  wasmBinary:readFileSync(new URL('../node_modules/espeak-ng/dist/espeak-ng.wasm',import.meta.url)),
  arguments:['-D','-v',voice,'-s',String(speed),'-p',String(pitch),'-a',String(amplitude),
   '-b','1','-w','speech.wav','--',text]
