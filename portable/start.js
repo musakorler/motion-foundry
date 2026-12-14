@@ -159,7 +159,8 @@ async function exportMovie(){
   $('ready').hidden=false;$('result').scrollIntoView({block:'nearest'});
  }catch(e){
   clearOutput();
-  if(e.name!=='AbortError')failure(t('Kayıt tamamlanamadı. Sekmeyi önde tutarak veya müziği kapatarak tekrar dene. Projeni kaydedip tam stüdyoya da aktarabilirsin.','Recording failed. Keep this tab visible, try without music or save a project for the full studio.'));
+  if(e.code==='MISSING_AUDIO')failure(e.message);
+  else if(e.name!=='AbortError')failure(t('Kayıt tamamlanamadı. Sekmeyi önde tutarak veya müziği kapatarak tekrar dene. Projeni kaydedip tam stüdyoya da aktarabilirsin.','Recording failed. Keep this tab visible, try without music or save a project for the full studio.'));
  }finally{
   $('making').hidden=true;recording=null;lock(false);display(Math.min(1,take.duration/4));
  }

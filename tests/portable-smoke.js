@@ -118,8 +118,10 @@ try{
  const save1=await saved();
  assert.equal(save1.pack.episode.title,'Yeni bir sinyal');
  assert.equal(save1.pack.episode.duration,3);
+ assert.equal(save1.pack.episode.audio,true);
  await page.click('#create');
- await page.waitForSelector('#ready:not([hidden])',{visible:true,timeout:20000});
+ await page.waitForSelector('#ready:not([hidden]), #alert:not([hidden])',{visible:true,timeout:20000});
+ assert.equal(await page.$eval('#alert',e=>e.hidden),true);
  await page.waitForFunction(()=>document.querySelector('#movie').readyState>=2);
  const url=await page.$eval('#download',e=>e.href);
  assert.ok(url.startsWith('blob:'));
@@ -149,6 +151,7 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Offline launch, local image, mobile fit, TR/EN, playback, project round trip and Studio import passed');
 }catch(e){
- console.error(await page?.evaluate(()=>document.getElementById('alert')?.innerText).catch(()=>null));
+ const alert=await page?.evaluate(()=>document.querySelector('#alert:not([hidden])')?.innerText).catch(()=>null);
+ if(alert)console.error(alert);
  throw e;
 }finally{await b?.close();rmSync(base,{recursive:true,force:true})}

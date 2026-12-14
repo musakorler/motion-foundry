@@ -43,6 +43,7 @@ try{
    const audio=window.music,expected=recordingFormat(audio);
    const progress=[];
    window.result=record({...window.options,audio,onProgress:x=>progress.push(x)}).then(async({blob,format})=>{
+    if(!audio)window.silentCapture=blob;
     const bytes=new Uint8Array(await blob.arrayBuffer());
     let s='';
     for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -84,8 +85,37 @@ try{
   assert.ok(duration>2.45&&duration<3.55,'Unexpected video duration '+duration+' '+stderr.slice(-350));
   if(audio)assert.ok(Number(stderr.match(/mean_volume: ([-\d.]+) dB/)?.[1])>-48);
   console.log(format,v.codec_name,a?.codec_name||'silent',v.nb_read_frames,'frames',duration,'seconds');
+  return format;
  };
- await check(false);await check(true);await check(true,true);
+ const silent=await check(false);
+ if(silent==='mp4'){
+  // Replay the exact MP4 just verified by FFprobe. The recorder advertises AAC
+  // and receives live audio, but the delivered file has only a video track.
+  const missing=await p.evaluate(async()=>{
+   const Native=window.MediaRecorder;
+   let input=[],live=[],delivered=false,code='';
+   window.MediaRecorder=class{
+    static isTypeSupported(type){return type.startsWith('video/mp4')}
+    constructor(stream,{mimeType}){this.stream=stream;this.mimeType=mimeType;this.state='inactive'}
+    start(){
+     this.state='recording';input=this.stream.getTracks();
+     live=input.filter(t=>t.readyState==='live').map(t=>t.kind).sort();
+    }
+    stop(){
+     this.state='inactive';
+     this.ondataavailable?.(new BlobEvent('dataavailable',{data:window.silentCapture}));
+     delivered=true;this.onstop?.();
+    }
+   };
+   try{await Capture.record({...window.options,audio:true})}
+   catch(e){code=e.code}
+   finally{window.MediaRecorder=Native}
+   return {code,live,delivered,closed:input.every(t=>t.readyState==='ended')};
+  });
+  assert.deepEqual(missing,{code:'MISSING_AUDIO',live:['audio','video'],delivered:true,closed:true});
+  console.log('Silent MP4 rejected when music requested, both tracks closed');
+ }else console.log('WebM-only capture, MP4 audio guard not exercised');
+ await check(true);await check(true,true);
  const interruption=await p.evaluate(async()=>{
   const controller=new AbortController();
   const {record}=Capture;
