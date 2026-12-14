@@ -31,6 +31,8 @@ The source is in `portable/`. The browser entry uses the same artwork, timeline 
 
 Run `npm run smoke:portable` after setup. Tests use a standalone offline page, TR/EN, different viewport widths, playback, recording, a still image, saved projects, reopening and import into Studio. The recorder tests also decode the resulting files. Browser capture runs in real time and has no frame-exact guarantee.
 
+For a local test of saved edits, run `node tests/revision-smoke.js`. The synthetic project is rendered in separate processes before and after a revision, on repeat and in a different aspect ratio. This checks timing, decoded frames and audio on this machine. It cannot judge composition or approve a voice.
+
 After changes to shot planning, run `npm run build:portable`, `npm test`, `npm run smoke:home`, `npm run smoke:production` and `npm run smoke:portable`. Browser production tests use temporary workspaces, intercepted responses and generated video fixtures. No credentials are needed. Require an explicit opt-in for each paid batch and never retry a generation automatically.
 
 To build the one-command installer, commit the source first. Run `npm run pack:agent -- /absolute/path/mf.tgz`. The outer package declares one executable and no dependencies. The inner app is generated from the same Git commit with export exclusions. Verify the source tree, check that package-lock.json files are present and run the command in a clean local user profile. Check it again from an unrelated folder. Never test against a developer's live assistant settings. Use `npm run smoke:chat` to exercise an isolated stdio server, the CLI and local MP4 assembly.

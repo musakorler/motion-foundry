@@ -119,3 +119,16 @@ test('neutral services, educational questions, explicit exclusions and technical
   clear(JSON.parse(readFileSync(new URL('../'+file+'.json',import.meta.url))));
  }
 });
+
+test('review illuminance and thermal transmittance values, including superscripts',()=>{
+ for(const headline of ['Çalışma yüzeyinde 500 lux ölçüldü.','Lighting reached 500lx.',
+  'Cephe U değeri 0,9 W/m²K.','Isı geçirgenliği 0,84 W/(m²·K) olarak hesaplandı.',
+  'Window transmittance 0.90 W/m2 K.'])flagged({headline},'metric');
+ for(const headline of ['Ölçü birimi W/(m²·K)','Lux nedir?', '500 Lüks Konut', 'Aydınlık düzeyi nasıl ölçülür?'])clear({headline});
+});
+
+test('review indoor measurements separately from media settings and unit labels',()=>{
+ for(const headline of ['İç ortam sıcaklığını yirmi iki derece ölçtük.', 'Oda sıcaklığı 22 °C ölçüldü.', 'İçeride 850 ppm ölçüldü.',
+  'Toplantı odasında 44 dBA kaydedildi.', 'Indoor noise reached 43.2 dB(A).'])flagged({headline},'metric');
+ for(const headline of ['Müziği -12 dB seviyesine indir.', 'Kamerayı yirmi derece döndür.', '30 fps', 'ppm ve °C birimlerini açıkla.'])clear({headline});
+});

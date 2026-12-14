@@ -4,7 +4,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {join,resolve} from 'node:path';
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {checksum} from '../src/quality.js';
-import {root} from '../src/runtime.js';
+import {root,version} from '../src/runtime.js';
 
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 async function verified(id){
@@ -33,7 +33,8 @@ export async function checkAgent(){
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
   if(tools.some(t=>['list_ready_voices','render_ready_voice','render_dialogue','render_voice_cast','voice_cast_status','dialogue_voices'].includes(t.name)))
    throw Error('Obsolete voice service detected. Check the installation.');
-  const {engines}=await call('list_profiles');
+  const {engines,version:runtime}=await call('list_profiles');
+  if(client.getServerVersion()?.version!==version||runtime!==version)throw Error('Motion Foundry runtime and MCP versions differ. Check the active installation.');
   if(!engines.three||!engines.hyperframes)throw Error('Missing video engines. Run npm run doctor.');
   const plan=await call('plan_brief',read(join(root,'examples','promo.json')));
   if(plan.mode!=='promo'||plan.status!=='ready'||plan.rendered!==false||
@@ -61,6 +62,6 @@ export async function checkAgent(){
    if(resolve(result.file)!==sample.file)throw Error('Unexpected output location.');
    writeFileSync(marker,JSON.stringify({id:sample.id}),{mode:0o600});
   }
-  return {...sample,tools:tools.length};
+  return {...sample,version,tools:tools.length};
  }finally{await client.close()}
 }

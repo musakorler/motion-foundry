@@ -106,3 +106,21 @@ test('an exact saved revision pins the world even when a sequel omits its world 
  assert.deepEqual(next.targets,['rover']);
  assert.deepEqual(ws.history(),[]);
 });
+
+test('summaries of existing event recordings use the source edit path and request manual cuts',()=>{
+ const tr=plan('Bir webinar kaydından anlamı korunmuş dikey bir özet çıkar.');
+ assert.equal(tr.mode,'film');
+ assert.equal(tr.settings.aspect,'9:16');
+ assert.match(tr.suggestions[0],/transkript/);
+ const en=plan('Make a short clip from this conference recording.','en');
+ assert.equal(en.mode,'film');
+ assert.match(en.suggestions[0],/transcript/);
+ for(const prompt of ['Webinar için kısa tanıtım hazırla.', 'Başlık "webinar kaydından özet". Tanıtım hazırla.',
+  'Webinar kaydı olmadan özet tanıtım hazırla.'])assert.equal(plan(prompt).mode,'promo');
+ assert.equal(plan('Bir webinar kaydından özet çıkar.','tr',{mode:'ai'}).mode,'ai');
+});
+
+test('a recorded talk and a conference recap are edits, a new conference promo is not',()=>{
+ for(const prompt of ['Elimdeki panel videosundan en anlamlı bölümü çıkar.', 'Konferans kaydından dikey özet çıkar.', 'Kaydedilen konuşmadan üç önemli anı seç.'])assert.equal(plan(prompt).mode,'film');
+ assert.equal(plan('Konferans için kısa tanıtım videosu hazırla.').mode,'promo');
+});

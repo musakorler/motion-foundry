@@ -54,7 +54,7 @@ function setLabels(){
  $('previous').setAttribute('aria-label',t('Önceki kare','Previous frame'));
  $('next').setAttribute('aria-label',t('Sonraki kare','Next frame'));
  for(const n of ['1','2','4'])$('s'+n).querySelector('span').textContent=titleOf(n);
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.6.1/docs/'+t('first.tr.md','first.md');
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.6.2/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }

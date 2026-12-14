@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {syncBuiltinESMExports} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -130,6 +132,18 @@ subprocess.run([os.environ['IMAGEIO_FFMPEG_EXE'], '-v','error','-i','shot.mp4','
 `);
  await clip(shot);await audio(wav);
  const original=readFileSync(shot);
+ // Exercise both sides of the model's disk guard on the simulated host.
+ // Other paths and the real renderer still use the actual filesystem.
+ const statfs=fs.statfsSync;
+ let freeBlocks=524287;
+ const disk=t.mock.method(fs,'statfsSync',(path,...args)=>
+  path===ws.exports?{bavail:freeBlocks,bsize:4096}:statfs(path,...args));
+ t.after(()=>{disk.mock.restore();syncBuiltinESMExports()});
+ syncBuiltinESMExports();
+ await assert.rejects(renderLipSync(ws,shot,wav,true),/Free at least 2 GiB/);
+ assert.deepEqual(readdirSync(ws.state),[]);assert.deepEqual(readdirSync(ws.exports),[]);
+ freeBlocks=524288; // Exactly 2 GiB should pass this one check.
+
  faces(2);await assert.rejects(renderLipSync(ws,shot,wav,true),/visible speaker/);
  assert.deepEqual(readdirSync(ws.state),[]);assert.deepEqual(readdirSync(ws.exports),[]);
  faces(1);

@@ -89,6 +89,13 @@ const benefit=/\b(?:azalt(?:ir|ti|an|iyor|iyoruz|tik|il)|azaldi|dusur(?:ur|du|en
 const guarantees=/\b(?:garanti(?:si|li|dir|miz| ediyor\w*| ver\w*)?|kesin sonuc|hatasiz|risksiz|riski ortadan kaldir\w*|asla bozulmaz|guarantee[ds]?|guaranteeing|risk free|failsafe|never fails?|always works?|money back|zero risk|no risk|no side effects)\b/;
 const validation=/\b(?:kanitlan(?:di|mis)\w*|ispatlan(?:di|mis)\w*|dogrulan(?:di|mis)\w*|onaylan(?:di|mis)\w*|(?:bagimsiz|bilimsel|uzman|klinik)\w* (?:olarak |tarafindan )?(?:test|dogrula|onay|kanit)\w*|proven|verified|validated|scientifically backed|clinically tested|independently tested|officially approved|approved by)\b/;
 const ranking=/\b(?:en (?:iyi|hizli|guvenilir|ucuz|basarili|buyuk|guclu|verimli|dusuk|yuksek|yenilikci|cevreci|temiz|cok tercih edilen)\w*|(?:dunyanin|turkiye['’]?nin|sektorun|alaninda) (?:ilk|tek|lider|birinci)\w*|(?:dunya|pazar|sektor) lider\w*|lideriz|ilk ve tek|bir numara\w*|odullu|world['’]?s (?:first|only|leading)|best(?: selling)?|fastest|largest|cheapest|safest|most (?:trusted|efficient|popular|reliable)|market leader|industry leading|number one|award winning|top rated|unrivalled|unmatched)\b|#\s*1\b/;
+// NFKC maps m² to m2. Match numbers together with a unit, not unit names alone.
+const buildingMetric=/\b\d+(?:[.,]\d+)?\s*(?:(?:lux|lx|ppm|°\s*c|dba)\b|db\s*\(\s*a\s*\)|w\s*\/\s*(?:m2\s*[·⋅.*×]?\s*k\b|\(\s*m2\s*[·⋅.*×]?\s*k\s*\)))/;
+// Spoken measurements can be written out. Require a measured outcome so
+// camera turns ("yirmi derece dön") and educational examples stay usable.
+const measuredTemperature=s=>/\b(?:olctuk|olculdu|kaydedildi|measured|recorded)\b/.test(s)&&
+ /\b(?:sifir|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan|yuz|\d+)\s+derece\b/.test(s)&&
+ /\b(?:sicakli\w*|ortam|oda|hava|iceri\w*|santigrat|celsius)\b/.test(s);
 const unit=/\b\d[\d.,]*(?:k|m| million| milyon|['’]?[dt][ea]n fazla)?\s*\+?\s*(?:kwh|mwh|gwh|kg|tons?|tonnes?|tco2|kgco2|co2e?|liters?|litres?|litre|m2|m3|metrekare|yil\w* deneyim|years? (?:of )?experience|(?:happy |satisfied )?(?:customers?|clients?|users?|projects?|countries|awards?|sales|installations?|downloads?|reviews?|views?)|(?:mutlu |basarili )?(?:musteri|proje|ulke|kullanici|odul|satis|indirme|izlenme)\w*|adet sat\w*|(?:x|times?|kat) (?:faster|better|more|less|daha|hizli|verimli|tasarruf))\b/;
 const percentage=/(?:%\s*\d|\d\s*%|\d\s*(?:per ?cent|yuzde)\b|\byuzde\s+(?:\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan|yuz)\b)/;
 // A production control has no place in a marketing comparison.
@@ -109,7 +116,7 @@ function classify(line,chart){
  if(guarantees.test(s))kinds.push('guarantee');
  if(validation.test(s.replace(verifiedSource,' ')))kinds.push('validation');
  if(ranking.test(s.replace(quality,' ')))kinds.push('ranking');
- if(chart||unit.test(s)||percentage.test(s)&&(!control.test(s)||resource.test(s)||benefit.test(s)||/\b(?:discount|sales|tasarruf|memnuniyet|verimlilik|satisfaction|indirim|savings?)\b/.test(s)))kinds.push('metric');
+ if(chart||unit.test(s)||buildingMetric.test(s)||measuredTemperature(s)||percentage.test(s)&&(!control.test(s)||resource.test(s)||benefit.test(s)||/\b(?:discount|sales|tasarruf|memnuniyet|verimlilik|satisfaction|indirim|savings?)\b/.test(s)))kinds.push('metric');
  return kinds;
 }
 

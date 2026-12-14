@@ -2,7 +2,7 @@
 
 [Türkçe](use-cases.tr.md) · [Overview](../README.md) · [First video](first.md) · [Install Studio](setup.md)
 
-Motion Foundry is a local video editor and animation studio. Start with the architectural example if you have no footage. Use your own recordings for a product demo or your drawings for an animated series. These examples cover version 1.6.1.
+Motion Foundry is a local video editor and animation studio. Start with the architectural example if you have no footage. Use your own recordings for a product demo or your drawings for an animated series. These examples cover version 1.6.2.
 
 ## 1. Architectural animation · Where does the shadow fall?
 

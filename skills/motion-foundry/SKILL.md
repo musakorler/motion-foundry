@@ -3,6 +3,10 @@ name: motion-foundry
 description: Plan, produce and review local videos in Turkish or English. Use for Motion Foundry, HyperFrames, tanıtım videosu, hareketli grafik, animasyon, film planning, clip assembly and approved generation.
 ---
 
+Motion Foundry 1.6.2 · Check list_profiles for the installed runtime version.
+
+Review the effective settings and exclusions before rendering. Check each shot prompt for shared constraints, local exceptions and private delivery notes. For a recording, select excerpts with the transcript and compare the cut with the speaker’s full statement. Verify visible counts, object state and action against the brief. For narrative work, check whether the action reads without explanatory titles. A passing technical check cannot certify meaning or factual accuracy.
+
 ## Voice, mix and captions
 
 - Never add a default voice. For narration verify the source, permission and usage rights. Let the user hear the exact take and approve language, pronunciation, translation where applicable and performance. Without approval omit speech. Never fall back to device speech or install a voice automatically.

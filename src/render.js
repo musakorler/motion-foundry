@@ -1,6 +1,6 @@
-import {existsSync,renameSync,mkdtempSync,rmSync,mkdirSync,statfsSync,writeFileSync,readFileSync} from 'node:fs';
+import {existsSync,lstatSync,rmdirSync,renameSync,mkdtempSync,rmSync,mkdirSync,statfsSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {run,tools} from './runtime.js';
 import {validate,saveJson} from './projects.js';
 import {assertClaims} from './claim-guard.js';
@@ -9,17 +9,35 @@ import {inspect} from './quality.js';
 import {score} from './music.js';
 import {plan,loadSeries} from './series.js';
 
+// Never break a live, malformed or unreadable lock. Recheck the exact stale
+// owner on confirmation, and keep the original lock as a recovery record.
+export function interruptedExport(ws){
+ const dir=join(ws.state,'render.lock'),file=join(dir,'pid');
+ try{
+  if(!lstatSync(dir).isDirectory())return null;
+  const stat=lstatSync(file);
+  if(!stat.isFile()||stat.size>16)return null;
+  const pid=readFileSync(file,'utf8').trim();
+  if(!/^[1-9]\d{0,9}$/.test(pid)||+pid>2147483647)return null;
+  try{process.kill(+pid,0)}catch(e){
+   if(e.code==='ESRCH')return createHash('sha256').update([pid,stat.dev,stat.ino,stat.ctimeMs].join(':')).digest('hex');
+  }
+ }catch{ /* No verifiable stale owner. */ }
+ return null;
+}
+export function recoverExport(ws,ticket){
+ const guard=join(ws.state,'recovery.lock');
+ mkdirSync(guard);
+ try{
+  if(!ticket||ticket!==interruptedExport(ws))throw Error('Export state changed. Check recent exports again.');
+  renameSync(join(ws.state,'render.lock'),join(ws.state,'interrupted-'+randomUUID()));
+ }finally{rmdirSync(guard)}
+}
 export function acquire(ws){
  const dir=join(ws.state,'render.lock');
  try{mkdirSync(dir)}catch(e){
   if(e.code!=='EEXIST')throw e;
-  let pid;
-  try{pid=Number(readFileSync(join(dir,'pid'),'utf8'))}catch{}
-  if(pid>0){
-   try{process.kill(pid,0)}catch(err){
-    if(err.code==='ESRCH')throw Error('Interrupted job. Confirm no export is running, then remove .motion/render.lock and retry.');
-   }
-  }
+  if(interruptedExport(ws))throw Error('Interrupted job. Check recent exports in Studio to recover the lock.');
   throw Error('An export is already running');
  }
  writeFileSync(join(dir,'pid'),String(process.pid));

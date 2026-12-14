@@ -40,13 +40,24 @@ function depthHint(s){
  const compare=/\b(?:karsilastir\w*|kiyasla\w*|hem|both|compar\w*|vs|versus)\b|\b[23][db]\s*(?:ve|and|\/|\+)\s*[23][db]\b/;
  return compare.test(s)?'both':'mixed';
 }
+// Keep the existing recording as the source. A recording alone is not an edit request.
+export function recordingSummary(prompt){
+ const sourceTR=/\b(?:(?:webinar|konferans|panel|seminer|toplanti|podcast|etkinlik|konusma)\s+(?:videosundan|kayd(?:i|ini|imdan|indan|imizi|imizdan)|kayitlar\w*)|kaydedil(?:en|mis)\s+(?:konusma|toplanti|seminer|webinar)dan)\b/;
+ const sourceEN=/\b(?:webinar|conference|event|podcast|talk)\s+(?:recordings?|footage)\b/;
+ const excerptTR=/\b(?:ozet(?:le\w*|i|ini)?|kesit\w*|kisa (?:klip|video)\w*|(?:anlamli|onemli) (?:an|bolum)(?:i|u|lar\w*|ler\w*)?)\b/;
+ const excerptEN=/\b(?:summari[sz]e|summary|highlights?|short clips?|recap)\b/;
+ return clean(unquoted(prompt)).split(/[.!?\n]/).some(part=>{
+  if(/\b(?:olmadan|kullanma(?:dan|yin)?|istemiyorum|degil|yok|cikarma(?:yin)?|ozetleme(?:yin)?|secme(?:yin)?|without|avoid|no|not|don['’]t)\b/.test(part))return false;
+  return (sourceTR.test(part)&&excerptTR.test(part))||(sourceEN.test(part)&&excerptEN.test(part));
+ });
+}
 export function routeBrief(b){
  if(b.mode!=='auto')return b.mode;
  if(b.base||b.world!=='none')return 'story';
  if(b.promo)return 'promo';
  const intent=positiveDirection(b.prompt);
  // Existing material takes precedence over the genre of that material.
- if(editTerms.test(intent))return 'film';
+ if(editTerms.test(intent)||recordingSummary(b.prompt))return 'film';
  // Route performances through shot-level preflight even for commercials.
  if(hasActor(intent)||simulation(intent)||/\b(?:live[ -]action|gercek oyuncu|konusur|speaks?)\b/.test(intent))return 'ai';
  const depth=depthHint(clean(unquoted(b.prompt)));

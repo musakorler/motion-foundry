@@ -90,11 +90,12 @@ if(!win){
   mkdirSync(scripts);
   for(const file of ['install-agent.mjs','agent-register.mjs','agent-home.mjs','setup-diagnostics.mjs'])
    copyFileSync(new URL('../scripts/'+file,import.meta.url),join(scripts,file));
-  writeFileSync(join(root,'package.json'),'{"version":"1.6.1"}');
+  writeFileSync(join(root,'package.json'),'{"version":"1.6.2"}');
   writeFileSync(join(scripts,'launch.mjs'),'// installation fixture');
-  writeFileSync(join(scripts,'agent-check.mjs'),'export function checkAgent(){return {tools:1,file:"fixture.mp4"}}');
+  writeFileSync(join(scripts,'agent-check.mjs'),'export function checkAgent(){return {version:"1.6.2",tools:1,file:"fixture.mp4"}}');
   const result=spawnSync(process.execPath,['scripts/install-agent.mjs','agy'],{cwd:root,env,encoding:'utf8',timeout:15000});
   assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/Runtime · MCP · Skill · 1\.6\.2/);
   assert.match(result.stdout,/MCP · added · cli/);
   assert.match(result.stdout,/\/motion-foundry/);
   assert.doesNotMatch(result.stdout+result.stderr,/private-token/);

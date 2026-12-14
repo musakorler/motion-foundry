@@ -1,6 +1,6 @@
 # Your first Motion Foundry video
 
-[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry-v1.6.1.zip)
+[Türkçe](first.tr.md) · [Download one file](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html) · [Download Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip)
 
 ## In Codex or Claude Code
 
@@ -8,7 +8,7 @@ Use the [one-command setup](assistants.md) in a local coding session, then ask �
 
 ## Try it without installing Studio
 
-Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html)** link. No account, terminal or extra software is required.
+Send a friend the **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html)** link. No account, terminal or extra software is required.
 
 1. Open the downloaded file in a current desktop Chrome or Safari browser. If you extracted the ZIP, open the same editor in `START.html`.
 2. Try Light and Form, select another scene or use a PNG, JPEG or WebP image you have permission to use. Change the title and motion. Pick a frame shape and a duration from 3 to 15 seconds, then play the preview.
@@ -21,7 +21,7 @@ If recording is unavailable, try another current desktop browser or open your sa
 
 ## 1. Run Studio locally
 
-[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry-v1.6.1.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
+[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
 
 | System | Open a terminal in the folder containing `SETUP.html` |
 | --- | --- |

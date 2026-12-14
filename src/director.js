@@ -1,7 +1,7 @@
 // Local, bilingual and deterministic. Only the fields reported in the plan
 // are interpreted. This is an editor for locked sources, not an image model.
 import {promoOptions} from './promo-schema.js';
-import {planPromo,routeBrief} from './promo.js';
+import {planPromo,routeBrief,recordingSummary} from './promo.js';
 import {planShots,deliveryHints} from './storyboard.js';
 import {clean,interpret} from './intent.js';
 import {z} from 'zod';
@@ -169,6 +169,9 @@ export function planBrief(ws,input){
  const cards=guide.cards.filter(c=>p.cards.includes(c.id)).map(c=>({id:c.id,...c[b.language],sources:c.sources}));
  const result={mode:b.mode,reviewed:guide.reviewed,suggestions:fieldNotes(b,p,w),cards,format:p.format,world:w?.hash??null,title:p.title};
  if(b.mode==='film'){
+  if(recordingSummary(b.prompt))result.suggestions.unshift(b.language==='tr'
+   ?'Kaydı seçin. Giriş ve çıkış zamanlarını transkriptle karşılaştırıp anlamı kontrol edin. Kesitleri sizin seçmeniz gerekiyor.'
+   :'Choose the recording. Select the excerpts yourself and check the cut points against the transcript to preserve meaning.');
   result.settings={look:p.look,format:p.format,start:p.start,speed:p.speed,aspect:p.aspect||'source',fit:p.fit,fade:p.fade,
    volume:p.muted?0:1,normalize:p.normalized,title:p.title};
   if(p.duration)result.settings.duration=p.duration;

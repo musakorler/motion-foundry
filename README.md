@@ -2,7 +2,7 @@
 
 Motion Foundry, bilgisayarınızda çalışan bir **video düzenleme ve animasyon stüdyosudur**. Studio’da doğrudan çalışabilir veya fikrinizi Codex, Claude Code ya da Google Antigravity CLI sohbetinde tarif edebilirsiniz.
 
-**[Tek dosyayla deneyin](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html)** · [Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry-v1.6.1.zip) · [Türkçe kılavuz](docs/handbook.tr.md) · [English examples](docs/use-cases.md)
+**[Tek dosyayla deneyin](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html)** · [Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip) · [Türkçe kılavuz](docs/handbook.tr.md) · [English examples](docs/use-cases.md)
 
 ![Işık ve Form sahnesinde kıyıdaki kemerli yapının gölgesi suya düşüyor.](docs/pavilion.jpg)
 
@@ -19,30 +19,30 @@ Motion Foundry, bilgisayarınızda çalışan bir **video düzenleme ve animasyo
 
 ## İlk videomu nasıl oluştururum?
 
-**Tarayıcıda deneyin.** [Tek HTML dosyasını](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html) indirip bilgisayarınızda Chrome veya Safari ile açın. **Işık ve Form** sahnesinin başlığını değiştirin, süreyi 6 saniye seçin ve **Videoyu oluştur** düğmesine basın. Kaydı bitene kadar sekmeyi önde tutun. [İlk adımlar](docs/first.tr.md)
+**Tarayıcıda deneyin.** [Tek HTML dosyasını](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html) indirip bilgisayarınızda Chrome veya Safari ile açın. **Işık ve Form** sahnesinin başlığını değiştirin, süreyi 6 saniye seçin ve **Videoyu oluştur** düğmesine basın. Kaydı bitene kadar sekmeyi önde tutun. [İlk adımlar](docs/first.tr.md)
 
 **Studio’da düzenleyin.** ZIP’i yerel bir klasöre çıkarıp `SETUP.html` dosyasını açın. Kurulumdan sonra kendi çekiminizi düzenleyebilir, [DXF planından bina kütlesi oluşturabilir](docs/cad.tr.md) veya [zaman kodlu metni altyazıya çevirebilirsiniz](docs/sound.md). [Mac ve Windows kurulumu](docs/setup.md)
 
 ## Sohbetten nasıl video üretirim?
 
-Node.js 22.19 veya üzeri, npm ve seçtiğiniz istemci gerekir. Yalnızca kendi istemcinizin komutunu çalıştırın. Kurulum bağımlılıkları indirir, örnek bir MP4 üretir ve kullanıcı profilinize bir skill ile MCP sunucusu ekler. [Kurulumun değiştirdiği dosyalar](docs/sohbet.md) · [Paket özetleri](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/SHA256SUMS.txt)
+Node.js 22.19 veya üzeri, npm ve seçtiğiniz istemci gerekir. Yalnızca kendi istemcinizin komutunu çalıştırın. Kurulum bağımlılıkları indirir, örnek bir MP4 üretir ve kullanıcı profilinize bir skill ile MCP sunucusu ekler. [Kurulumun değiştirdiği dosyalar](docs/sohbet.md) · [Paket özetleri](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/SHA256SUMS.txt)
 
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz claude
 ```
 
 **[Google Antigravity CLI](docs/antigravity.md)**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz agy
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz agy
 ```
 
 Yeni sohbette Codex için `$motion-foundry`, Claude Code ve Antigravity için `/motion-foundry` yazın. Ardından fikrinizi ekleyin. Önerilen araçları inceleyip üretimi onaylayın.
@@ -75,7 +75,7 @@ Kendi çekimlerinizi kurgulayabilirsiniz. Paket, metinden fotogerçekçi oyuncu 
 
 ## Kullanım ve gizlilik
 
-[Herkese açık önizleme 1.6.1](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.1) yerel kullanım içindir. Müşteri işleri için [lisans kapsamını](LICENSE.md), [bileşen koşullarını](docs/notices.md) ve kullandığınız materyallerin haklarını kontrol edin.
+[Herkese açık önizleme 1.6.2](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.2) yerel kullanım içindir. Müşteri işleri için [lisans kapsamını](LICENSE.md), [bileşen koşullarını](docs/notices.md) ve kullandığınız materyallerin haklarını kontrol edin.
 
 [Gizlilik](docs/legal/privacy.tr.md) · [Erişilebilirlik](docs/accessibility.md) · [Güvenlik bildirimi](SECURITY.md) · [Katkı](CONTRIBUTING.md)
 
