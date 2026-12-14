@@ -12,7 +12,7 @@ import {createReadStream,statSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tools,root} from './runtime.js';
 import {bundle} from '../engines/three/index.js';
-import {checkedPlan} from './preflight.js';
+import {reviews} from './tool-review.js';
 import {validate} from './projects.js';
 import {importProduction,verifyProductionMovie} from './production-archive.js';
 import {validateSource} from './promo-schema.js';
@@ -84,6 +84,7 @@ function stream(file,req,res,type){
 export async function serve(ws,port=4318,providerKey){
  const keys=typeof providerKey==='string'?{MOTION_GEMINI_KEY:providerKey}:providerKey||{};
  const available=models.map(m=>({...m,configured:Boolean(keys[m.env]?.trim())}));
+ const review=reviews(ws);
  const token=randomBytes(32).toString('hex');
  let js,promoArt;
  let busy=false,stage='';
@@ -157,7 +158,7 @@ export async function serve(ws,port=4318,providerKey){
     if(path==='/api/edit-film'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress));
     if(path==='/api/promo-source'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress,true));
     if(!req.headers['content-type']?.startsWith('application/json'))return json({error:'JSON required'},415);
-    const limit=['/api/brief','/api/promo-review','/api/render'].includes(path)?256*1024:['/api/generate','/api/world','/api/import-story'].includes(path)?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
+    const limit=['/api/brief','/api/promo-review','/api/tool-review','/api/render-approved','/api/render'].includes(path)?256*1024:['/api/generate','/api/world','/api/import-story'].includes(path)?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
     const parts=[];let bytes=0;
     for await(const part of req){
      bytes+=part.length;
@@ -167,12 +168,23 @@ export async function serve(ws,port=4318,providerKey){
     let data;
     try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
     catch{return json({error:'Invalid JSON'},400)}
-    if(path==='/api/brief')return json(await checkedPlan(ws,data));
+    if(path==='/api/brief')return json(await review.brief(data));
+    if(path==='/api/tool-review'||path==='/api/render-approved'){
+     const {project,language,reviewId}=data;
+     if(!['tr','en'].includes(language))throw Error('Choose tr or en.');
+     if(path==='/api/tool-review')return json(await review.check('render_project',{project},undefined,language));
+     if(!reviewId)return json({error:'Review and approve the selected tools first.'},403);
+     if(busy)return json({error:'An export is running'},409);
+     busy=true;
+     try{return json(await review.run('render_project',{project},reviewId,()=>produce(ws,project,progress),language))}
+     finally{busy=false;stage=''}
+    }
     if(path==='/api/promo-review'){
      const project=validate(data);
      if(!project.promo)throw Error('Choose a promo project JSON.');
      if(project.promo.footage)validateSource(verifyProductionMovie(ws,project.promo.footage),project);
-     return json({mode:'promo',status:'ready',project,humanReviewRequired:true,rendered:false});
+     const toolPlan=await review.check('render_project',{project});
+     return json({mode:'promo',status:'ready',project,humanReviewRequired:true,rendered:false,toolPlan});
     }
     if(path==='/api/local-models'||path==='/api/local-clip'||path==='/api/check-sources'){
      if(req.headers['x-motion-key']!==undefined)return json({error:'Do not send a provider key to local tools.'},400);
@@ -220,6 +232,7 @@ export async function serve(ws,port=4318,providerKey){
     if(path==='/api/import-story')return json(importStory(ws,data));
     if(path==='/api/save'){ws.save(data);return json({ok:true})}
     if(path==='/api/feedback'){ws.feedback(data.id,data.score,data.note);return json({ok:true})}
+    if(path==='/api/render'&&data?.promo)return json({error:'Review this promo via /api/tool-review first.'},403);
     if(path==='/api/render'||path==='/api/render-cad'||path==='/api/render-story'){
      if(busy)return json({error:'An export is running'},409);
      busy=true;

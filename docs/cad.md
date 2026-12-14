@@ -1,5 +1,7 @@
 # From a CAD plan to a building mass
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [Türkçe](cad.tr.md) · [Handbook](handbook.md) · [Synthetic DXF](../examples/footprint.dxf) · [Experimental ZWCAD command](../adapters/zwcad/MFEXPORT.lsp)
 
 Open **CAD ↗** in Studio. The sample is a 20 × 14 m L shape with an 8 × 6 m recess. Its footprint is 232 m². Four 3.2 m storeys make a 12.8 m building. Press **Play** or scrub the timeline to inspect the model. Try five storeys and check that the total becomes 16 m. **Load example** resets the sample.

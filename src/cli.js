@@ -4,7 +4,8 @@ import {lipSyncStatus,renderLipSync,checkLipSyncClip} from './lip-sync.js';
 import {cutVoiceStem,renderVoiceCastFile,voiceCastStatus} from './voice-cast.js';
 import {compareBrief} from './conform.js';
 import {repairShots} from './shot-repair.js';
-import {checkedPlan,preflightBrief} from './preflight.js';
+import {reviews} from './tool-review.js';
+import {preflightBrief} from './preflight.js';
 import {localModels,generateLocal} from './local-video.js';
 import {modelFiles} from './weights.js';
 import {voices,renderDialogueFile} from './dialogue.js';
@@ -27,7 +28,6 @@ import {tools,diagnose,hf,hyperEnv} from './runtime.js';
 import {plan,loadSeries} from './series.js';
 import {produce} from './render.js';
 import {shots,shot} from './shots.js';
-import {serve} from './server.js';
 import {startStudio} from '../scripts/studio-port.js';
 
 const [cmd='help',arg,...rest]=process.argv.slice(2);
@@ -41,9 +41,21 @@ delete process.env.MOTION_GEMINI_KEY;
 const ws=workspace(),out=x=>console.log(JSON.stringify(x,null,2));
 const project=name=>name?.endsWith('.json')?parse(read(name)):ws.get(name);
 const progress=s=>console.error(s);
+const review=reviews(ws,{persistent:true});
+async function confirm(action,data,execute){
+ let id;
+ if(rest.length){
+  if(rest.length!==2||rest[0]!=='--approve-tools'||!/^[a-f0-9]{32}$/.test(rest[1]))throw Error('Expected --approve-tools REVIEW_ID');
+  id=rest[1];
+ }
+ const result=await review.run(action,data,id,execute);
+ out(result);
+ if(result?.toolPlan&&!result.toolPlan.canProceed)process.exitCode=2;
+}
 try{
  switch(cmd){
   case 'studio':{
+   const {serve}=await import('./server.js');
    const {url:base}=await startStudio(port=>serve(ws,port,providerKey),process.env.MOTION_PORT);
    const url=process.argv.includes('--promo')?base+'?mode=promo':base;
    console.log('Motion Foundry · '+url+'\nCtrl+C to stop');
@@ -71,9 +83,16 @@ try{
    out(report);if(report.settingsMatch===false)process.exitCode=2;break;
   }
   case 'cinema-open':out(openCinema(ws,arg));break;
-  case 'cinema-shot':out(await renderCinema(ws,read(arg),progress,Number(rest[0])));break;
-  case 'cinema-render':out(await renderCinema(ws,read(arg),progress));break;
-  case 'repair':out(await repairShots(ws,read(arg),progress));break;
+  case 'cinema-shot':
+  case 'cinema-render':{
+   const data={scene:read(arg)};
+   if(cmd==='cinema-shot'){
+    data.onlyShot=Number(rest.shift());
+    if(!Number.isInteger(data.onlyShot)||data.onlyShot<1)throw Error('Choose a shot.');
+   }
+   await confirm('render_cinema',data,d=>renderCinema(ws,d.scene,progress,d.onlyShot));break;
+  }
+  case 'repair':await confirm('repair_shots',read(arg),d=>repairShots(ws,d,progress));break;
   case 'shot-review':{
    if(!arg||!rest.length)throw Error('Use shot-review movie.mp4 4 8 12 ... end-in-seconds');
    out(await reviewShots(arg,rest.map(Number),tools()));break;
@@ -83,7 +102,7 @@ try{
   case 'schema':out(schema());break;
   case 'save':out(ws.save(read(arg)));break;
   case 'stories':out(listStories(ws));break;
-  case 'brief':out(await checkedPlan(ws,read(arg)));break;
+  case 'brief':out(await review.brief(read(arg)));break;
   case 'preflight':{
    const data=read(arg);
    const result=await preflightBrief(ws,data.brief?data:{brief:data,scene:rest[0]?read(rest[0]):undefined});
@@ -108,7 +127,7 @@ try{
    out(result);if(result.status==='blocked'||options.render&&!result.rendered)process.exitCode=2;
    break;
   }
-  case 'voice-cast':out(arg?await renderVoiceCastFile(ws,arg):await voiceCastStatus());break;
+  case 'voice-cast':if(arg)await confirm('render_voice_cast',read(arg),()=>renderVoiceCastFile(ws,arg));else out(await voiceCastStatus());break;
   case 'voice-stem':out(await cutVoiceStem(ws,arg,rest[0],Number(rest[1]),Number(rest[2])));break;
   case 'lip-model':out(lipSyncStatus());break;
   case 'lip-check':out(await checkLipSyncClip(arg,rest[0]));break;
@@ -120,17 +139,17 @@ try{
    const result=await modelFiles(arg,rest[0],rest[1],rest[2]==='--download');
    out(result);if(!result.verified)process.exitCode=2;break;
   }
-  case 'local-clip':out(await generateLocal(ws,read(arg),progress));break;
+  case 'local-clip':await confirm('generate_local_clip',read(arg),d=>generateLocal(ws,d,progress));break;
   case 'voices':out(await voices());break;
-  case 'dialogue':out(await renderDialogueFile(ws,arg));break;
+  case 'dialogue':await confirm('render_dialogue',read(arg),()=>renderDialogueFile(ws,arg));break;
   case 'rig':out(await inspectRig(ws,arg,rest[0]));break;
   case 'rig-check':out(await preflightCinema(ws,read(arg)));break;
   case 'vision':out(await reviewVision(arg,rest[0]?read(rest[0]):{}));break;
   case 'render-brief':
   case 'assemble':{
-   if(!arg||rest.length)throw Error('Use node src/cli.js '+cmd+' file.json');
+   if(!arg)throw Error('Use node src/cli.js '+cmd+' file.json [--approve-tools REVIEW_ID]');
    const run=cmd==='render-brief'?renderBrief:assembleClips;
-   out(await run(ws,read(arg),progress));break;
+   await confirm(cmd==='render-brief'?'render_brief':'assemble_clips',read(arg),d=>run(ws,d,progress));break;
   }
   case 'cinema':out(cinemaGuide({language:arg==='tr'?'tr':'en',id:rest[0]}));break;
   case 'story-schema':out(z.toJSONSchema(episodeSchema));break;
@@ -143,9 +162,13 @@ try{
    const {id,revision}=saveStory(ws,library(ws).samples[Number(arg)-1]);
    out({id,revision,render:await renderStory(ws,{id,revision},progress)});break;
   }
-  case 'story-render':out(await renderStory(ws,{id:arg,revision:rest[0]},progress));break;
-  case 'cad':out(await renderCad(ws,readPlan(arg,rest),progress));break;
-  case 'render':out(await produce(ws,project(arg),progress));break;
+  case 'story-render':await confirm('render_story',{id:arg,revision:rest.shift()},d=>renderStory(ws,d,progress));break;
+  case 'cad':{
+   const n=rest.indexOf('--approve-tools');
+   const input=readPlan(arg,rest.splice(0,n<0?rest.length:n));
+   await confirm('render_massing',input,d=>renderCad(ws,d,progress));break;
+  }
+  case 'render':await confirm('render_project',{project:project(arg)},d=>produce(ws,d.project,progress));break;
   case 'history':out(chatHistory(ws));break;
   case 'feedback':out(ws.feedback(arg,Number(rest[0]),rest.slice(1).join(' ')));break;
   case 'init-series':{
@@ -179,6 +202,7 @@ try{
    cp.on('exit',n=>{process.exitCode=n??1});break;
   }
   default:
+   console.log('For tool review, first run the production command without flags. After user approval repeat unchanged with --approve-tools REVIEW_ID.');
    console.log('npm run mf -- studio | performance-status | performance project.json [--mode auto|local|cloud] [--dialogue id] [--interactive | --render | --audit movie.mp4 | --send-and-pay code] | voice-cast [file.json] | voice-stem id actor first end | lip-model | lip-check shot.mp4 dry.wav | lip-sync shot.mp4 dry.wav --authorized | preflight brief.json [scene.json] | models | model-files model directory encoder [--download] | local-clip clip.json | voices | dialogue lines.json | rig archive-id actor.glb | rig-check scene.json | vision movie.mp4 [options.json] | cinema-example | cinema-schema | cinema-check scene.json [brief.json] | cinema-render scene.json | cinema-shot scene.json shot-number | cinema-open export-id | production-import folder title [movie.mp4] | productions | production-show id | production-verify id | production-restore id new-folder | shot-review movie.mp4 cut-ends... | repair edit.json | brief file.json | render-brief brief.json | assemble clips.json | cinema [en|tr] [id] | doctor | profiles | shots [query] | shot id | schema | show [id] | save file.json | render [id or file.json] | cad file.dxf floors height-m [layer] [units] | cad file.mfplan.json | stories | story-schema | story-compare id revision id revision | story-open id revision | story-save episode.json | story-import file.mfstory.json | story-demo 1|2 | story-render id revision | history | feedback id 1-5 note | init-series | plan | daily | schedule HH:MM | preview export-id');
    if(cmd!=='help')process.exitCode=1;
  }

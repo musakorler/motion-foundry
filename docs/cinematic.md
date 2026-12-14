@@ -1,5 +1,7 @@
 # Sohbetten özgün 3B film üretimi
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [English and technical reference](#local-3d-production) · [Özel modeller ve arşiv](production-archive.md) · [Kurulum](sohbet.md)
 
 Codex veya Claude Code’da kurulumdan sonra aşağıdaki isteği deneyin.

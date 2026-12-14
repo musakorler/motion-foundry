@@ -1,5 +1,7 @@
 # GLB karaktere oyunculuk ve konuşma ekleme
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [English reference](#actor-tracks) · [Türkçe diyalog](dialogue.md) · [Sahne ve kamera](cinematic.md)
 
 Bir karakterin modelini ve yüz kontrollerini hazırladıysanız aynı dosyaya farklı oyunlar verebilirsiniz. Motion Foundry hazır GLB modelini yerelde hareketlendirir. Tek fotoğraftan ya da yazılı tariften fotogerçekçi bir oyuncu oluşturmaz. Modelin iskeleti, yüz şekilleri ve hareket kalitesi sonucu belirler.

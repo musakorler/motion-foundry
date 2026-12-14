@@ -49,7 +49,11 @@ export async function checkAgent(){
    try{sample=await verified(read(marker).id)}catch{ /* Missing or edited demo. Preserve it and make a fresh sample. */ }
   }
   if(!sample){
-   const result=await call('render_brief',read(join(root,'examples','chat-brief.json')));
+   // The installer only exercises its built-in 3-second diagnostic.
+   const demo=read(join(root,'examples','chat-brief.json'));
+   const {toolPlan}=await call('plan_brief',demo);
+   if(!toolPlan?.reviewId||!toolPlan.canProceed)throw Error('Check the installed tools for the bundled sample.');
+   const result=await call('render_brief',{...demo,approvedReview:toolPlan.reviewId});
    sample=await verified(result.id);
    if(resolve(result.file)!==sample.file)throw Error('Unexpected output location.');
    writeFileSync(marker,JSON.stringify({id:sample.id}),{mode:0o600});

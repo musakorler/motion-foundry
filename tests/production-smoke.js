@@ -132,6 +132,9 @@ try{
  assert.equal(generations.length,0);
  assert.ok(await p.$eval('#produce',e=>e.disabled));
  await p.click('#approval');
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ assert.match(await p.$eval('#tool-approval',e=>e.parentElement.textContent),/FFmpeg.*FFprobe/);
+ await p.click('#tool-approval');
  await p.click('#produce');
  await p.waitForFunction(()=>document.querySelector('#body').textContent.includes('Mock interruption'));
  assert.equal(await p.$eval('.mf-shot select',e=>e.value),clips[0].id);
@@ -157,6 +160,8 @@ try{
  await p.select('#generation-mode','exports');
  assert.equal(selectors.length,6);
  for(const [i,sel] of selectors.entries())await sel.select(clips[i].id);
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ await p.click('#tool-approval');
  assert.ok(!await p.$eval('#produce',e=>e.disabled));
  const result=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:180000});
  await p.click('#produce');
@@ -213,6 +218,9 @@ try{
  assert.ok(await p.$eval('#provider-key',e=>!e.getClientRects().length));
  assert.ok(await p.$eval('#produce',e=>e.disabled));
  await p.click('#local-approval');
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ assert.match(await p.$eval('#tool-approval',e=>e.parentElement.textContent),/ComfyUI.*FFmpeg/);
+ await p.click('#tool-approval');
  assert.ok(!await p.$eval('#produce',e=>e.disabled));
  const localResult=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:90000});
  await p.click('#produce');
@@ -234,9 +242,12 @@ try{
  assert.equal(await p.$eval('#whole-prompt',e=>e.value),story);
  await p.type('#provider-key',fake);
  await p.click('#approval');
+ await p.click('#tool-approval');
  await p.select('#source-resolution','1080p');
  assert.ok(await p.$eval('#produce',e=>e.disabled));
+ assert.ok(!await p.$eval('#tool-approval',e=>e.checked));
  await p.click('#approval');
+ await p.click('#tool-approval');
  const single=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:90000});
  await p.click('#produce');
  const joined=await (await single).json();
@@ -255,6 +266,9 @@ try{
  await p.select('#generation-mode','local');
  await p.waitForSelector('#local-approval',{visible:true});
  await p.click('#local-approval');
+ assert.ok(await p.$eval('#produce',e=>e.disabled));
+ assert.match(await p.$eval('#tool-approval',e=>e.parentElement.textContent),/ComfyUI.*FFmpeg/);
+ await p.click('#tool-approval');
  assert.ok(!await p.$eval('#produce',e=>e.disabled));
  const assembled=p.waitForResponse(r=>r.url()===origin+'/api/assemble',{timeout:90000});
  await p.click('#produce');

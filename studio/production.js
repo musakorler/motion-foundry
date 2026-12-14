@@ -106,6 +106,9 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  const terms=make('div','','mf-actions');
  const info=make('p'),summary=make('p'),status=make('p','','mf-status'),results=make('div');
  status.setAttribute('role','status');
+ const toolConsent=make('input');toolConsent.type='checkbox';toolConsent.id='tool-approval';
+ const toolApproval=make('label','','check'),toolNames=make('span');
+ toolApproval.append(toolConsent,toolNames);
  const consent=make('input');consent.type='checkbox';consent.id='approval';
  const approval=make('label','','check');approval.append(consent,make('span',t('18 yaşını doldurdum. Sağlayıcı şartlarına uyuyorum. Seçtiğim metinleri ve görselleri göndermeye yetkiliyim. Aşağıda belirtilen ücretli üretimi onaylıyorum.','I’m at least 18, eligible under the provider terms and authorized to send the selected prompts and images. I approve this paid batch.')));
  const send=make('button','','hot');send.id='produce';
@@ -121,7 +124,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  const cloud=make('div','','mf-setup');
  cloud.append(field(t('Üretim modeli','Video model'),picker),field(t('Bulut klibi çözünürlüğü','Cloud clip resolution'),native),info,one,fullField,terms,keyLabel,test,access);
  const note=make('p',t('Üretim için bu sekmeyi açık tut. Seçilen MP4 dosyaları üretimden önce denetlenir. Uzun klipler kesilir, kısa kliplerde son kare tutulur. Eksik ses yerine sessizlik eklenir.','Keep this tab open. Selected MP4s are checked before generation. Long clips are trimmed, short clips hold the last frame. Missing audio becomes silence.')+' '+trim);
- box.append(make('h3',t('Üretim ve montaj','Production and assembly')),note,cloud,summary,localApproval,approval,sourceErrors,send,stop,status,results);body.append(box);
+ box.append(make('h3',t('Üretim ve montaj','Production and assembly')),note,cloud,summary,toolApproval,localApproval,approval,sourceErrors,send,stop,status,results);body.append(box);
  let running=false,stopping=false,savedFull=null;
  summary.id='generation-summary';summary.setAttribute('aria-live','polite');
  const beforeLeave=e=>{if(running){e.preventDefault();e.returnValue=''}};
@@ -209,7 +212,11 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  }
  function refresh(){
   const batch=route(),{local,paid,images}=batch,m=model(),cost=paid.reduce((s,r)=>s+(r.duration||0),0);
-  const problem=validate(batch);
+  const missingCodec=plan.toolPlan?.tools.some(item=>['ffmpeg','ffprobe'].includes(item.id)&&!item.available);
+  const problem=missingCodec?t('Önce FFmpeg ve FFprobe kurulumunu kontrol et.','Check FFmpeg and FFprobe before starting.'):validate(batch);
+  const activeTools=[local.length?'ComfyUI · '+inventory.selected:'',paid.length?m.provider+' · '+m.label:'',
+   t('yerel montaj ve kontrol için FFmpeg ve FFprobe','FFmpeg and FFprobe for local assembly and checks')].filter(Boolean);
+  toolNames.textContent=t('Bu araçların kullanımını onaylıyorum. ','I approve the use of these tools. ')+activeTools.join(' · ');
   cloud.hidden=approval.hidden=!paid.length;
   localApproval.hidden=!local.length;
   refGroup.hidden=mode.value==='exports';
@@ -225,10 +232,10 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   summary.className=problem?'mf-warning':'';
   test.disabled=running||!paid.length||!(key.value.trim()||m.configured);
   send.textContent=paid.length?t('Ücretli üret ve birleştir','Generate and assemble · paid'):local.length?t('Yerelde üret ve birleştir','Generate and assemble locally'):t('Yerelde birleştir','Assemble locally');
-  send.disabled=running||!!problem||!!paid.length&&!consent.checked||!!local.length&&!localConsent.checked;
+  send.disabled=running||!!problem||!toolConsent.checked||!!paid.length&&!consent.checked||!!local.length&&!localConsent.checked;
   return batch;
  }
- function changed(){consent.checked=localConsent.checked=false;savedFull=null;refresh()}
+ function changed(){toolConsent.checked=consent.checked=localConsent.checked=false;savedFull=null;refresh()}
  function resetAccess(){access.textContent='';changed()}
  function updateModel(){
   const m=model();
@@ -262,9 +269,9 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  mode.onchange=()=>{key.value='';resetAccess();suggestNativeStory()};
  native.onchange=whole.onchange=full.oninput=changed;picker.onchange=()=>{manuallySelected=true;updateModel()};key.oninput=resetAccess;
  root.addEventListener('input',changed);root.addEventListener('change',changed);refsBox.addEventListener('change',changed);
- consent.onchange=localConsent.onchange=refresh;
+ toolConsent.onchange=consent.onchange=localConsent.onchange=refresh;
  function lock(value){
-  running=value;close.disabled=value;root.inert=cloud.inert=approval.inert=localApproval.inert=controls.inert=value;
+  running=value;close.disabled=value;root.inert=cloud.inert=toolApproval.inert=approval.inert=localApproval.inert=controls.inert=value;
   refresh();
  }
  recheck.onclick=async()=>{
@@ -318,7 +325,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   if(send.disabled)return;
   const ids=[...new Set(rows.map(r=>r.clip.value).filter(Boolean))];
   const batch=[...local,...paid];
-  consent.checked=localConsent.checked=false;stop.hidden=!batch.length;stop.disabled=false;stopping=false;lock(true);
+  toolConsent.checked=consent.checked=localConsent.checked=false;stop.hidden=!batch.length;stop.disabled=false;stopping=false;lock(true);
   sourceErrors.textContent='';
   let phase='';
   const timer=setInterval(async()=>{try{const s=await api('status');if(running&&s.stage)status.textContent=phase+' · '+s.stage}catch{}},2500);

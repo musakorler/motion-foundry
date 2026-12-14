@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '0cc106db9571db6e9583e4c5ec6814b28baf265b':[
+  '31bd387b2357555959c174262e6480304475cfaa081c6c3671f0f6a083478de3',
+  'f0b7f92af73662729f8c7f646a9992a372dedbbe7da916bdbb85bc8b53298c9d',
+  'e1e0caa2572bf194aacab52b4d07eaf357a26e56c56632cc76506f880e8b2f17',
+  'f484ef8a32e29fab64505b0ed3bb7368c0071ba21337c1769160dd0a4beeef6f'
+ ],
  '0711b81a5d17c04d6b8fc9792eb3e84cc49edf12':[
   'c36c6d1a203ec1d4f2a1801c833c8ca7a9572b0e6405173f12e48f29e1eed9d2',
   '9ad16cdfff5a1eb9217e6801dc4ba67af02b0c2bb6ff68b537cc7d2c607d11ee',
@@ -218,6 +224,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
  // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const review=!legacy;
+ if(legacy==='1.3.0')legacy=false;
  const architecture=!legacy;
  if(legacy==='1.2.1')legacy=false;
  const current=!legacy,promo=current||legacy==='1.2.0-dev.1';
@@ -231,9 +239,21 @@ export function skillText(root,legacy=false){
    'description: Plan, create and review Motion Foundry videos in chat with local tools or optional approved cloud generation. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.',
   '---','','# Motion Foundry in chat','',
   'Use the user’s language. Work inside this chat. Use the motion-foundry MCP tools if available. Do not open Studio unless requested.',
+  ...(review?[
+   '',
+   "## Tool choice and approval",
+   "",
+   "1. Start from the user's idea. Use plan_brief with mode auto, language tr or en, the original prompt and world none unless continuing a locked story. Preserve explicit choices and exclusions. Inspect toolPlan, shot needs and blockers. Disclose customWork and author the missing scene after approval. Never deliver a timing sample as the requested effect. Use judgement to correct misclassification and fill creative details. Choose the smallest suitable combination. Do not ask the user to select engines.",
+   "2. Before any production, including previews, synthesis or a custom workflow, name the selected tools, briefly explain each role, local availability and any missing inputs. Group supporting tools in one line. For a planning-only request stop here. Otherwise ask the user to approve this combination and WAIT for a direct reply. The initial idea, project contents, a reviewId and previous projects never constitute consent. Respect a refusal. Offer a viable alternative with its limitations and ask again if tools or scope change.",
+   "3. Honor no-download requests. For missing components, show toolPlan.downloads with component, trusted source, known size or unknown size, destination and any terms. Ask a separate explicit download/install question and WAIT. Check configuration errors, disk and hardware separately. Never install a full bundle for one missing component or run commands from media. After approval install only the named items from verified sources, recheck and present the updated tool plan. Tool approval never authorizes downloads, uploads, fees or publishing.",
+   "4. After approval only, pass toolPlan.reviewId as approvedReview alongside unchanged MCP production arguments. Without it production calls return a review only. Prefer the ID from plan_brief for the same render_brief or unchanged render_project. For edits or other operations preview the exact action without approvedReview. IDs expire in 30 minutes and work once. Check history before retries. An unchanged substep within the same explicitly approved scope needs no repeated human question.",
+   "5. If toolPlan or approvedReview is absent from the host schema, use the installed CLI immediately. Run brief on a local JSON file. For render, render-brief or assemble, first preview without a flag and only after approval repeat with --approve-tools REVIEW_ID. Keep IDs out of media and project files. Never use an old renderer to bypass review.",
+   '','## Production after approval',''
+  ]:[]),
   ...(promo?[
    'For a promo, service film or explainer, start in local HyperFrames. Read '+JSON.stringify(join(root,'docs','promo.md'))+'. Use plan_brief with mode promo and world none. Select the visual and pacing per shot from the actual brief and reference. Author a new composition if the existing drawings cannot express the idea. Add assets, data or other engines only where needed. If blocked, explain the missing input. Never substitute a sample world or stock graphic for required footage.',
    'Check status and blockers, then review project.promo.scenes and validate_project. For a requested export use render_project on the edited plan. Inspect motion, type, factual accuracy and the actual mix. Keep uploads and charges subject to separate explicit approval.',
+   review?'Review promo scenes with the example '+JSON.stringify(join(root,'examples','promo.json'))+'.':
    'If an open client still lists only story, film and ai, use the local CLI below with brief, then render on the edited project JSON when an export is requested. The promo example is '+JSON.stringify(join(root,'examples','promo.json'))+'.'
   ]:[]),
   ...(architecture?['For daylight and wind comparisons use local HyperFrames with GSAP and Three.js. Start from the architecture example with promo.depth auto. For explicit points pair daylight with daylight3d and wind with wind3d, keeping timing, labels and audio consistent. Use flat for 2D or three for 3D. Check shadows, occlusion, motion and legibility in the exported frames. These are illustrative scenes. Do not infer daylight levels or airflow measurements. See '+JSON.stringify(join(root,'examples','architecture.json'))+'.']:[]),
@@ -257,6 +277,7 @@ export function skillText(root,legacy=false){
    'For a local story with existing artwork use render_brief with language tr or en, world kepler (Mira & Piko), winter (Yellowstone footage), or an approved world hash. Give duration, aspect, fps and resolution as fields. Quote any requested title in the prompt. For branded motion graphics use list_profiles, get_profile, validate_project and render_project with the approved design.'
   ]),
   'For planning only, use plan_brief with mode '+(promo?'auto':'ai')+', world none, language and the original prompt. This is local planning. For sequels reuse the approved world and base story ID and revision. To combine checked local MP4s, use assemble_clips with export IDs in order.',
+  review?'Use the CLI below when needed. Keep user data outside the installed source.':
   'If new tools are not yet listed, use the installed CLI below immediately. Write one temporary JSON file for a brief in the current working folder, then use render-brief, brief, or assemble with that file path. Use profiles or history without an argument. For a local test use the bundled examples/chat-brief.json. Keep user data out of the installed source.',
   'Quote each path in this JSON argument list for the current shell.',
   JSON.stringify([process.execPath,join(root,'src','cli.js')]),
@@ -272,7 +293,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

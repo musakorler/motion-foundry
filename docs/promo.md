@@ -7,7 +7,7 @@ Bir izleyicinin filmden sonra cevaplayabileceği tek bir soruyla başlayın. Har
 1. Kurulu kaynak kopyasında `npm start -- --promo` komutunu kullanın. Tanıtım ekranında konuyu yazın veya **Kayıtlı projeyi aç** ile [örnek dosyayı](../examples/promo.json) seçin.
 2. Süre, oran ve hız otomatik kalabilir. Başlığı tırnak içinde yazın veya sağdaki alanı kullanın. Birden çok sahne için her satıra bir başlık ve gerekirse dik çizgiden sonra açıklama yazın.
 3. **Tanıtım planını göster** ile hareketi inceleyin. Zaman cetvelini sürükleyin. Bir metin alanına tıklamak ilgili sahneyi gösterir. Görsel türü, hareket hızı ve renkler değiştirilebilir. Önizleme sessizdir. Kaynak video kullanan planlarda görüntü ve ses, üretilen MP4 üzerinden kontrol edilir.
-4. **Projeyi indir** düzenlenebilir JSON'u saklar. **Yerel MP4 üret** ayrı bir çıktı oluşturur. Teknik doğrulamadan geçen filmin görüntüsünü, okunurluğunu ve sesini paylaşmadan önce kontrol edin.
+4. **Projeyi indir** düzenlenebilir JSON'u saklar. **Araçları incele →** ile araçları ve eksikleri kontrol edin. **Araçları onayla ve MP4 üret** ayrı bir çıktı oluşturur. Teknik doğrulamadan geçen filmin görüntüsünü, okunurluğunu ve sesini paylaşmadan önce kontrol edin.
 
 ### Gün ışığı ve rüzgârı 2B ve 3B karşılaştırma
 
@@ -35,10 +35,10 @@ Bir izleyicinin filmden sonra cevaplayabileceği tek bir soruyla başlayın. Har
 
 ```sh
 node src/cli.js brief examples/promo.json
-node src/cli.js render-brief examples/promo.json
+node src/cli.js render-brief examples/promo.json --approve-tools REVIEW_ID
 ```
 
-İlk komut planı gösterir. İkinci komut video oluşturur. Düzenlenen projeyi doğrudan `node src/cli.js render proje.json` ile de üretebilirsiniz. Her üretim kendi klasörüne `movie.mp4`, `project.json`, `report.json` ve düzenlenebilir `hyperframes/` kaynaklarını kaydeder. `qa.reviewFrames` her sahnenin ortasındaki kareyi verir. Arşiv kimliği kullanılan bir JSON için aynı yerel kaynak arşivi gerekir.
+İlk komut planı gösterir. Onaylıyorsanız ikinci komutta REVIEW_ID yerine toolPlan.reviewId değerini yazın. İkinci komut video oluşturur. Düzenlenen projeyi doğrudan `node src/cli.js render proje.json` ile inceleyin ve onaylıyorsanız aynı komutu `--approve-tools REVIEW_ID` ile çalıştırın. Her üretim kendi klasörüne `movie.mp4`, `project.json`, `report.json` ve düzenlenebilir `hyperframes/` kaynaklarını kaydeder. `qa.reviewFrames` her sahnenin ortasındaki kareyi verir. Arşiv kimliği kullanılan bir JSON için aynı yerel kaynak arşivi gerekir.
 
 ## Extending the local workflow
 

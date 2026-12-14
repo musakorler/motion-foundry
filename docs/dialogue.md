@@ -1,5 +1,7 @@
 # Yerel Türkçe diyalog ve ağız hareketi
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [English reference](#local-dialogue-reference) · [3B yapım](cinematic.md)
 
 Bir karaktere konuşma eklemek için önce hazır bir **yüz modeli** ve **ses** gerekir. Modelin ağız hareketlerini ayrı ayrı denetleyen şekil anahtarları (morph targets) olmalı. Kendi kaydınızı veya bu cihazda bulunan Türkçe bir sistem sesini kullanabilirsiniz. Motion Foundry burada bir oyuncu, yüz modeli veya ses klonu üretmez.

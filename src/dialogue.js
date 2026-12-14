@@ -52,11 +52,13 @@ function espeak(){
   .find(p=>lstatSync(p,{throwIfNoEntry:false}));
 }
 const child={windowsHide:true,timeout:10000,maxBuffer:MiB};
-export async function voices(){
+export async function voices({systemOnly=false}={}){
  const found=[];
+ // Before approval do not execute a user-provided PATH entry or pass any inherited secrets.
+ const opts=systemOnly?{...child,env:{PATH:'/usr/bin:/bin',LANG:'en_US.UTF-8'}}:child;
  if(process.platform==='darwin'){
   try{
-   const {stdout}=await run(say,['-v','?'],child);
+   const {stdout}=await run(say,['-v','?'],opts);
    for(const row of stdout.split(/\r?\n/)){
     const m=row.match(/^([\p{L}0-9 ()_-]{1,80}?)\s+(tr[_-]TR)\s+/iu);
     if(m)found.push({voice:m[1].trim(),engine:'say',language:m[2]});
@@ -64,8 +66,8 @@ export async function voices(){
   }catch{/* No usable system speech service. */}
  }
  const exe=espeak();
- if(exe)try{
-  const {stdout}=await run(exe,['--voices=tr'],child);
+ if(exe&&(!systemOnly||exe==='/usr/bin/espeak-ng'))try{
+  const {stdout}=await run(exe,['--voices=tr'],opts);
   if(/^\s*\d+\s+tr\s+/m.test(stdout))found.push({voice:'espeak-ng:tr',engine:'espeak-ng',language:'tr'});
  }catch{/* Not available on this machine. */}
  return found;

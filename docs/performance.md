@@ -1,5 +1,7 @@
 # Oyunculu film üretimi ve motor seçimi
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [English](#performance-projects) · [Sesler](voice-cast.md) · [Dudak hareketi](lip-sync.md) · [Sağlayıcılar](providers.md)
 
 ## İlk kullanım

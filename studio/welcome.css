@@ -17,6 +17,7 @@ h2{font-size:17px;font-weight:600;letter-spacing:-.4px}h3{font-weight:570;letter
 textarea{border:none;width:100%;display:block;padding:0;background:transparent;resize:vertical;line-height:1.5}
 #prompt{font-size:17px;outline:none;min-height:93px;max-height:250px;margin:7px 0 10px;letter-spacing:-.2px}
 #prompt::placeholder{color:#90929c}
+#fields:has(#cast[hidden]):has(#format-field[hidden]):has(#promo-depth-field[hidden]){grid-template-columns:1fr 1fr}
 .tabs{margin-bottom:14px;gap:5px;flex-wrap:wrap}
 .tabs button,#lang,.arrows button,#speak,.pill,.row button,.down a,.down button,.down select{border:1px solid var(--line);padding:7px 12px;border-radius:7px;font-size:13px;background:#202126}
 .tabs button[aria-pressed=true]{color:#ffe3d7;background:#3a251e;border-color:#9f573f}
@@ -115,3 +116,11 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--hot)}.check{displ
  .promo-monitor-time{font-size:11px}
  .promo-monitor-stage canvas{max-height:38dvh}
 }
+
+.tool-summary{overflow-wrap:anywhere}
+.tool-summary ul{list-style:none;margin:6px 0 0;padding:0;color:#c9cbd1;font-size:13px}
+.tool-summary li{border-top:1px solid var(--line);margin:0;padding:8px 0}
+.tool-summary strong{color:var(--ink);margin-right:10px}
+.tool-summary span{font-size:12px}
+.tool-summary .available{color:#a6d9c6}
+.tool-summary .unavailable{color:#ffae90}

@@ -1,5 +1,7 @@
 # Türkçe rollerde ayrı sesler ve çekim bazında diyalog
 
+[Üretim araçlarını onaylama · Review tools before rendering](tool-review.md)
+
 [English](#local-voice-cast) · [Tek sesli prova](dialogue.md) · [Dudak eşleme](lip-sync.md)
 
 `voice-cast` her karakteri tek bir ses kaynağına bağlar. Her rol için izinli bir oyuncu kaydı veya bu bilgisayarda hazır bir Türkçe Piper modeli seçin. Bir ses eksikse işlem durur. Aynı sesi kalınlaştırıp başka bir rol için kullanmaz. Mac’in tek bir Türkçe sistem sesi olsa bile iki oyuncunun ayrı WAV kayıtlarıyla çalışabilirsiniz.

@@ -31,7 +31,7 @@ async function invoke(dir,action){
   throw Error('Offline Wan VACE failed. Check Python, CUDA and the local Diffusers snapshot.');
  }
 }
-export async function vaceStatus(){
+export async function vaceStatus({probe=true}={}){
  const {model,python}=host(),blocking=[];
  const hardware={platform:process.platform,memoryMiB:Math.floor(totalmem()/2**20)};
  if(process.platform==='darwin')blocking.push('cuda-unavailable');
@@ -47,7 +47,7 @@ export async function vaceStatus(){
   if(!exists(join(model,'scheduler','scheduler_config.json'))||!exists(join(model,'tokenizer','tokenizer_config.json')))
    blocking.push('incomplete-snapshot');
  }catch{blocking.push('incomplete-snapshot')}
- if(!blocking.length){
+ if(probe&&!blocking.length){
   try{
    const data=JSON.parse(await invoke(undefined,'--probe'));
    if(!(data.vramMiB>0&&data.accelerator))throw Error();
