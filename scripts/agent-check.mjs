@@ -38,6 +38,11 @@ export async function checkAgent(){
      plan.project?.engine!=='hyperframes'||plan.project.promo?.scenes?.length!==2)
    throw Error('The installed server did not prepare a local HyperFrames promo.');
   await call('validate_project',{project:plan.project});
+  const comparison=await call('plan_brief',read(join(root,'examples','architecture.json')));
+  if(comparison.status!=='ready'||comparison.project?.promo?.scenes?.map(s=>s.kind).join(',')!=='daylight,daylight3d,wind,wind3d'||
+    !['three','gsap','hyperframes'].every(mod=>comparison.modules.includes(mod)))
+   throw Error('The installed server did not plan the local 2D and 3D comparison.');
+  await call('validate_project',{project:comparison.project});
   const marker=join(root,'.motion','agent-demo.json');
   let sample;
   if(existsSync(marker)){
