@@ -19,6 +19,8 @@ try{
  p=await b.newPage();
  p.setDefaultTimeout(11000);
  const errors=[];
+ let artRequests=0;
+ p.on('request',r=>{if(r.url()===url+'promo-art.js')artRequests++});
  p.on('pageerror',e=>errors.push(e.message));
  p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status())});
  p.on('request',r=>{if(r.url().endsWith('/api/generate'))errors.push('Unexpected generation request')});
@@ -94,6 +96,7 @@ try{
  await p.goto(url+'?mode=promo',{waitUntil:'networkidle0'});
  await p.waitForSelector('#promo[aria-pressed="true"]');
  assert.equal(promoRequests.length,0);
+ assert.equal(artRequests,0,'Only a ready promo plan should fetch the drawing bundle');
  assert.equal(await p.$eval('#promo-depth',e=>e.value),'auto');
  const seek='.promo-monitor-timeline input';
  // Only compare the artwork half of the frame. Text edits must not
@@ -182,6 +185,7 @@ try{
  assert.equal(await p.$eval('.promo-editor p',el=>el.textContent),paired.project.promo.scenes.filter((_,i)=>i%2===0).map(s=>s.headline).join(' → '));
  await p.click('#close');
  assert.equal(promoRequests.length,5);
+ assert.equal(artRequests,1,'Reuse the loaded renderer across the session');
  assert.ok(promoRequests.every(r=>r.mode==='promo'&&r.world==='none'));
  assert.deepEqual(errors,[]);
  console.log('TR/EN promo, 2D and 3D diagrams, backward seek, download, reopen and blocked map passed');

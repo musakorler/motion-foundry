@@ -1,6 +1,5 @@
 import {sampleBrief} from './board.js';
 import {production} from './production.js';
-import {promoPreview} from './promo-preview.js';
 const $=id=>document.getElementById(id);
 const make=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 const modal=$('panel'),body=$('body');
@@ -282,17 +281,19 @@ function promoOptions(){
  }
  return copy;
 }
-function promoPanel(result){
+async function promoPanel(result){
+ const {project:p,modules=[],blockers=[],suggestions=[]}=result;
+ const ready=result.status==='ready'&&!blockers.length&&p?.engine==='hyperframes'&&p.promo?.scenes?.length;
+ // Don't build or download the Three.js bundle on unrelated Studio screens.
+ const {promoPreview}=ready?await import('./promo-preview.js'):{};
  open(t('Tanıtım planı','Promo plan'));
  modal.classList.add('mf-wide');
- const {project:p,modules=[],blockers=[],suggestions=[]}=result;
  const names={hyperframes:'HyperFrames',gsap:'GSAP',three:'Three.js',score:t('Müzik','Music'),'source-audio':t('Kaynak sesi','Source audio'),
   performance:t('Oyunculuk','Performance'),voice:t('Seslendirme','Voice'),cad:'CAD',cinema:t('3B sahne','3D scene'),
   type:t('Tipografi','Typography'),wind:t('Rüzgâr (2B)','Wind (2D)'),daylight:t('Gün ışığı (2B)','Daylight (2D)'),
   wind3d:t('Rüzgâr (3B)','Wind (3D)'),daylight3d:t('Gün ışığı (3B)','Daylight (3D)'),
   flow:t('Akış','Flow'),bars:t('Sütun grafiği','Bar chart'),footage:t('Video','Footage'),close:t('Kapanış','Closing')};
  const labelOf=kind=>Object.hasOwn(names,kind)?names[kind]:kind;
- const ready=result.status==='ready'&&!blockers.length&&p?.engine==='hyperframes'&&p.promo?.scenes?.length;
  const seconds=new Intl.NumberFormat(tr?'tr-TR':'en-US',{maximumFractionDigits:3});
  if(p)body.append(make('div',['HyperFrames',p.width+' × '+p.height,p.duration+' s',p.fps+' fps',
   p.promo?.sourceAudio?names['source-audio']:p.audio?t('Müzikli','Music'):t('Sessiz','Silent'),'MP4'].join(' · '),'mf-summary'));
@@ -532,8 +533,8 @@ async function start(){
   if(!file)return;
   if(file.size>256*1024)throw Error(t('En fazla 256 KB boyutunda bir JSON seç.','Choose a JSON up to 256 KB.'));
   const data=JSON.parse(await file.text());
-  if(data.promo?.scenes)promoPanel(await api('promo-review',data));
-  else if(data.mode==='promo')promoPanel(await api('brief',data));
+  if(data.promo?.scenes)await promoPanel(await api('promo-review',data));
+  else if(data.mode==='promo')await promoPanel(await api('brief',data));
   else throw Error(t('Bir tanıtım projesi seç.','Choose a promo project.'));
  });
  $('planFile').onchange=task(async()=>{
@@ -561,10 +562,10 @@ async function start(){
   const take=params.get('take'),profile=params.get('profile');
   if(take&&/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/.test(take)){
    const {project}=await (await fetch('/exports/'+take+'/report.json')).json();
-   if(project?.promo)promoPanel(await api('promo-review',project));
+   if(project?.promo)await promoPanel(await api('promo-review',project));
   }else if(profile){
    const p=(await api('state')).profiles.find(x=>x.id===profile);
-   if(p?.promo)promoPanel(await api('promo-review',p));
+   if(p?.promo)await promoPanel(await api('promo-review',p));
   }
  }
 }
