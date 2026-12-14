@@ -3,7 +3,7 @@ name: Windows FFmpeg and Claude installer checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, fix/1.2.1-validation]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   windows:
-    if: github.event_name != 'pull_request' || github.head_ref != 'fix/1.2.1-validation' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: windows-2025
     timeout-minutes: 15
     defaults:
@@ -70,22 +69,28 @@ jobs:
         run: node tests/assembly-smoke.js
       - name: Check Studio blocks incompatible local media before a paid request
         run: node tests/production-sources-smoke.js
+  windows-upgrade:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: Stüdyo İzmir
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
           package-manager-cache: false
-      - name: Check the original Windows upgrade failure on Node 22 with the normal PATH
+      - name: Verify managed upgrades under a Turkish TEMP on Node 22
+        working-directory: Stüdyo İzmir
+        shell: pwsh
         run: |
-          node -p "process.execPath + ' ' + process.version"
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'Çekim alanı'
+          New-Item -ItemType Directory -Path $env:TEMP | Out-Null
+          $env:TMP = $env:TEMP
           $env:NODE_OPTIONS = '--use-system-ca'
-          node --test --test-reporter=spec tests/agent-upgrade.test.js
-          if ($LASTEXITCODE -ne 0) {
-            $env:TEMP = Join-Path $env:RUNNER_TEMP 'ascii'
-            New-Item -ItemType Directory -Path $env:TEMP | Out-Null
-            $env:TMP = $env:TEMP
-            node --test --test-reporter=spec tests/agent-upgrade.test.js
-            throw 'Node 22 upgrade failed in the Unicode temporary directory'
-          }
+          node -p "process.execPath + ' ' + process.version"
+          node --test --test-reporter=spec tests/agent-upgrade.test.js tests/agent-home.test.js
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 15
