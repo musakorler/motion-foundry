@@ -1,18 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {ChildProcess} from 'node:child_process';
+import {mkdtempSync,mkdirSync,readdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {basename,dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {workspace} from '../src/projects.js';
 import {assemble} from '../src/assembly.js';
 import {checksum} from '../src/quality.js';
+import {run,tools} from '../src/runtime.js';
 
 const id='20260101T120000000Z-omni-example',clip={id,duration:5};
 const input={clips:[clip],aspect:'16:9',fps:24,resolution:'720p'};
-function lab(t){
+function lab(t,subdir=''){
  const base=mkdtempSync(join(tmpdir(),'Assembly tests '));
  t.after(()=>rmSync(base,{recursive:true,force:true}));
- return workspace(base);
+ return workspace(join(base,subdir));
 }
 
 test('assembly accepts only bounded timelines and verified export IDs',async t=>{
@@ -49,4 +51,36 @@ test('assembly refuses an export directory that is a link outside the library',a
  await assert.rejects(assemble(ws,input),/Clip 1/);
  assert.deepEqual(readdirSync(ws.exports),[id]);
  assert.deepEqual(readdirSync(ws.state),[]);
+});
+
+test('concat keeps Windows paths, spaces and Unicode out of the list and FFmpeg media arguments',async t=>{
+ // A backslash separates directories on Windows and is a literal on POSIX.
+ const ws=lab(t,'Klipler\\İzmir Çekimi');
+ const folder=join(ws.exports,id),file=join(folder,'movie.mp4');
+ mkdirSync(folder);
+ await run(tools().ffmpeg,['-nostdin','-v','error','-f','lavfi','-i','color=s=320x180:r=24',
+  '-t','1','-c:v','libx264','-threads','1',file]);
+ writeFileSync(join(folder,'report.json'),JSON.stringify({id,passed:true,qa:{hash:await checksum(file)}}));
+ const parent=process.cwd(),spawn=ChildProcess.prototype.spawn;
+ let concat;
+ t.mock.method(ChildProcess.prototype,'spawn',function(options){
+  if(options.args.includes('concat')){
+   const {args,cwd}=options;
+   concat={args,cwd,list:cwd&&readFileSync(join(cwd,'cuts.txt'),'utf8')};
+  }
+  return spawn.call(this,options);
+ });
+ const {qa}=await assemble(ws,{...input,clips:[{id,duration:1},{id,duration:1}]});
+ assert.equal(process.cwd(),parent);
+ assert.deepEqual([qa.duration,qa.frames,qa.audioCodec],[2,48,'aac']);
+ const {cwd,args,list}=concat;
+ assert.ok(cwd,'Run FFmpeg in the assembly directory');
+ assert.equal(dirname(cwd),ws.exports);
+ assert.match(basename(cwd),/^\.assembly-/);
+ assert.equal(list,'file shot0.mp4\nduration 1\nfile shot1.mp4\nduration 1\n');
+ assert.deepEqual(args.flatMap((arg,i)=>arg==='-i'?[args[i+1]]:[]),['cuts.txt','mix.pcm']);
+ assert.equal(args.at(-1),'result/movie.mp4');
+ assert.equal(args[args.indexOf('-safe')+1],'1');
+ assert.equal(args[args.indexOf('-protocol_whitelist')+1],'file');
+ assert.ok(!readdirSync(ws.exports).some(name=>name.startsWith('.assembly-')));
 });

@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {copyFile} from 'node:fs/promises';
 import {appendFileSync,constants,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {z} from 'zod';
 import {filmLayout} from './film.js';
 import {checksum} from './quality.js';
@@ -139,14 +139,17 @@ export async function assemble(ws,input,onStage=()=>{}){
    list+=await normalize(ffmpeg,dir,i,src,target,frames/fps);
    rmSync(src.file);
   }
-  reason='Could not join the clips. Check local disk space and FFmpeg.';
+  reason='Could not write the edit list. Check local disk space and permissions.';
   onStage('MP4 · joining clips');
   const output=join(dir,'result'),file=join(output,'movie.mp4');
   mkdirSync(output);
   writeFileSync(join(dir,'cuts.txt'),list);
-  await run(ffmpeg,[...encoding,'-protocol_whitelist','file','-f','concat','-safe','1','-i',join(dir,'cuts.txt'),
-   '-f','s16le','-ar','48000','-ac','2','-i',join(dir,'mix.pcm'),'-map','0:v:0','-map','1:a:0',
-   '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-fs',String(budget),file],options);
+  // Older Windows concat demuxers resolve shot names against the list URL.
+  // Keep drive letters and backslashes out of that URL and all media arguments.
+  reason='Could not join the clips. Check free space and FFmpeg support for concat and AAC encoding.';
+  await run(resolve(ffmpeg),[...encoding,'-protocol_whitelist','file','-f','concat','-safe','1','-i','cuts.txt',
+   '-f','s16le','-ar','48000','-ac','2','-i','mix.pcm','-map','0:v:0','-map','1:a:0',
+   '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-fs',String(budget),'result/movie.mp4'],{...options,cwd:dir});
   onStage('MP4 · verifying frames and sound');
   reason='The edit did not pass frame or audio verification. Original clips are unchanged.';
   const qa=await verify(ffprobe,file,target,duration,edits);

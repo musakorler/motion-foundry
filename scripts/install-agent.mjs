@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {locations,materialize,installSkill,skillStatus,upgradeRelease} from './agent-home.mjs';
 import {registerAgent} from './agent-register.mjs';
+import {setupFailure} from './setup-diagnostics.mjs';
 
 const source=resolve(import.meta.dirname,'..');
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
@@ -58,8 +59,7 @@ async function main(){
     execFileSync(process.execPath,[join(dir,'scripts','launch.mjs'),'--no-start',...(full?['--full']:[])],
      {cwd:dir,env,windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:16*1024*1024});
    }catch(e){
-    console.error((e.stdout||'').slice(-1250),(e.stderr||'').slice(-1000));
-    throw Error(t('Kurulum tamamlanamadı. Bağlantını ve Node sürümünü kontrol edip komutu tekrarla.','Setup failed. Check the connection and Node version, then rerun this command.'));
+    throw Error(setupFailure(e,t));
    }
    skillStatus(cfg.skill,root,upgrade);
   }

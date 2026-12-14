@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 import {join,dirname,resolve,delimiter} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {setupEnvironment} from './setup-diagnostics.mjs';
 
 const script=fileURLToPath(import.meta.url);
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
@@ -30,13 +31,11 @@ function npm(root,args){
  const folders=[dirname(process.execPath),...(win?(process.env.PATH||'').split(delimiter).filter(Boolean):[])];
  const cli=folders.map(folder=>join(folder,win?'node_modules':'../lib/node_modules','npm/bin/npm-cli.js')).find(f=>existsSync(f));
  if(win&&!cli)throw Error('npm is missing. Install Node.js with npm from https://nodejs.org/ and reopen Terminal.');
- const env={...process.env};
- delete env.MOTION_GEMINI_KEY;
- delete env.MOTION_FAL_KEY;
+ const env=setupEnvironment();
  try{execFileSync(cli?process.execPath:'npm',cli?[cli,...args]:args,{cwd:root,env,stdio:'inherit',windowsHide:true})}
  catch(e){
   if(e.code==='ENOENT')throw Error('Install Node.js with npm, then reopen Terminal.');
-  throw Error('npm '+args.join(' ')+' failed. Check the output above. Retry with node scripts/launch.mjs.');
+  throw Error('npm '+args.join(' ')+' failed. Check the output above and docs/setup.md.');
  }
 }
 
