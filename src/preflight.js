@@ -7,7 +7,7 @@ import {planBrief,briefSchema} from './director.js';
 import {compareBrief} from './conform.js';
 import {preflightCinema,cinemaSchema} from './cinematic.js';
 import {localModels} from './local-video.js';
-import {voices,openDialogue} from './dialogue.js';
+import {openDialogue} from './dialogue.js';
 import {visionStatus} from './vision.js';
 import {z} from 'zod';
 
@@ -49,7 +49,7 @@ const fixes={
  'photoreal-performance-unverified':['Gerçekçi oyunculuğu deneme çekiminde doğrula.','Verify the performance on a filmed test.'],
  'photoreal-look-unverified':['Işık ve malzemeleri deneme karesinde incele.','Review materials and lighting in a test frame.'],
  'timed-dialogue':['Replikleri kare aralıklarına bağla.','Time the lines to frames.'],
- 'voice-or-recording':['Türkçe bir ses veya WAV kaydı seç.','Choose a Turkish voice or WAV recording.'],
+ 'voice-or-recording':['Kullanım izni olan bir WAV kaydını dinleyip onaylayın.','Listen to and approve an authorized WAV recording.'],
  'mouth-track':['Ağız şekillerini konuşan karaktere bağla.','Bind mouth shapes to the speaker.'],
  'unlocked-continuity':['Sahnede onaylı evreni sabitle.','Pin the approved world.'],
  'local-video-or-footage':['Yerel video modelini hazırla veya çekim ekle.','Prepare the local video model or add footage.'],
@@ -109,7 +109,7 @@ export function routeShots(plan,env,extra=[]){
    if(!takes.length)blocking.push('timed-dialogue');
    if(!env.voices.length&&!takes.length)blocking.push('voice-or-recording');
    if(required.has('lipSync')&&(!takes.length||!takes.every(t=>actors.some(a=>a.id===t.actor&&a.visemeKeys))))blocking.push('mouth-track');
-   next.push('dialogue_voices','render_dialogue');
+   next.push('review-recording','voice-cast');
   }
   if(required.has('continuity')&&!env.worldLocked)blocking.push('unlocked-continuity');
   if(engine==='wan'){
@@ -130,7 +130,7 @@ export function routeShots(plan,env,extra=[]){
 }
 
 export async function assess(ws,brief,plan,scene,overrides){
- const [video,speakers]=await Promise.all([localModels(ws),voices({systemOnly:true})]);
+ const video=await localModels(ws),speakers=[];
  const env={video,voices:speakers,vision:visionStatus(),engines:tools().engines,takes:[],
   renderMiB:Math.ceil((250e6+parseInt(plan.resolution,10)**2*16/9*plan.fps*plan.duration*.12)/1048576)};
  if(scene){

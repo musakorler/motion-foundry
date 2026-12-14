@@ -103,7 +103,7 @@ label{display:grid;min-width:0;gap:5px}select,input,.script{background:var(--pan
 #desc{display:block;margin-top:5px;font-size:13px}
 .tool-grid,#picks{display:grid;gap:12px}
 .tools{padding:34px 0 38px;margin-top:38px;border-top:1px solid var(--line)}
-.tool-grid{margin-top:18px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tool-grid{margin-top:18px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .tools a,#picks button,details,.row{border:1px solid var(--line);padding:16px;border-radius:8px;text-align:left;background:var(--panel)}
 .tools a{display:grid;position:relative;gap:16px;align-content:start;padding:18px}
 .tools svg{width:30px;height:30px;stroke:var(--hot);stroke-width:1.4;fill:none;stroke-linejoin:round;stroke-linecap:round}

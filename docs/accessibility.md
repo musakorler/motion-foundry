@@ -2,10 +2,10 @@
 
 ## Stüdyo ve tek dosyalık editör
 
-- Klavyeyle ilerlemek için Tab ve Shift + Tab, seçim için Enter veya Boşluk kullanın. Ses grubunda yön tuşlarıyla seçim yapın. Ses onayı penceresinden Esc ile işlem başlatmadan çıkın.
+- Klavyeyle ilerlemek için Tab ve Shift + Tab, seçim için Enter veya Boşluk kullanın.
 - Örnekleri oynatma düğmesiyle başlatın. Sisteminizdeki hareket azaltma tercihini kullanabilirsiniz. Sayfa hareketini azaltmak dışa aktarılan filmin hareketini değiştirmez.
-- Dil düğmesiyle Türkçe ve İngilizce arasında geçin. Tarayıcı yakınlaştırmasını artırın. Giriş ve ses sayfaları dar ekranda tek sütuna geçer.
-- [Dört ses örneğinin metinleri](ready-voices.md) sesle birlikte sunulur. Kendi videonuzda konuşma, konuşmacı değişiklikleri ve anlamlı sesleri [zamanlanmış altyazılara](sound.md) ekleyin. Altyazıyı son kesitle karşılaştırın. Önemli görsel bilgileri mümkünse sesli anlatım veya yazılı betimlemeyle de verin.
+- Dil düğmesiyle Türkçe ve İngilizce arasında geçin. Tarayıcı yakınlaştırmasını artırın. Giriş sayfası dar ekranda tek sütuna geçer.
+- Kendi videonuzda konuşma, konuşmacı değişiklikleri ve anlamlı sesleri [zamanlanmış altyazılara](sound.md) ekleyin. Altyazıyı son kesitle karşılaştırın. Önemli görsel bilgileri mümkünse sesli anlatım veya yazılı betimlemeyle de verin.
 
 ## Known limits
 

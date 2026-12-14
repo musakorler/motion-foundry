@@ -27,12 +27,12 @@ export async function checkAgent(){
  try{
   await client.connect(transport);
   const {tools}=await client.listTools();
-  for(const name of ['list_ready_voices','render_ready_voice','mix_narration','measure_loudness','export_captions','review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
-   'cinema_check','dialogue_voices','render_dialogue','review_vision','generate_local_clip',
-   'performance_status','voice_cast_status','render_voice_cast'])
+  for(const name of ['mix_narration','measure_loudness','export_captions','review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
+   'cinema_check','review_vision','generate_local_clip',
+   'performance_status'])
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);
-  const voices=await call('list_ready_voices');
-  if(!voices.available||voices.voices.length!==4)throw Error('Local voice engine check failed.');
+  if(tools.some(t=>['list_ready_voices','render_ready_voice','render_dialogue','render_voice_cast','voice_cast_status','dialogue_voices'].includes(t.name)))
+   throw Error('Obsolete voice service detected. Check the installation.');
   const {engines}=await call('list_profiles');
   if(!engines.three||!engines.hyperframes)throw Error('Missing video engines. Run npm run doctor.');
   const plan=await call('plan_brief',read(join(root,'examples','promo.json')));

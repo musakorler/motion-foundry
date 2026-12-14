@@ -71,7 +71,7 @@ test('No software is fetched or production offered when components are absent, e
 test('Shot needs can combine simulation, generated footage, graphics and voice without an automatic cloud fallback',async()=>{
  const shots=['blender','wan','hyperframes','actor-footage'].map((engine,i)=>({index:i+1,engine,requires:i===3?['photoreal','dialogue','lipSync']:[]}));
  const plan=await selectTools({mode:'ai',preflight:{shots,actions:{cast:'cast'}}},graphic,ready);
- for(const name of ['blender','comfyui','wan','vace','lipsync','piper','hyperframes','gsap','ffprobe'])
+ for(const name of ['blender','comfyui','wan','vace','lipsync','hyperframes','gsap','ffprobe'])
   assert.ok(plan.tools.some(t=>t.id===name),name);
  assert.equal(plan.scope,'local');
  assert.equal(plan.canProceed,false);

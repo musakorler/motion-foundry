@@ -8,9 +8,8 @@ Bir karakterin modelini ve yüz kontrollerini hazırladıysanız aynı dosyaya f
 
 ## Hazır deneme filmi
 
-Kendi karakteriniz olmasa da depoda `npm run demo:actor` komutunu çalıştırabilirsiniz. Dört saniyelik örnekte küçük bir robot önce kameraya döner, ardından “Merhaba! Birlikte bir film yapalım mı?” der. Şekiller ve hareketler [betikten](../scripts/actor-demo.mjs) üretilir. Harici görsel veya video modeli kullanılmaz.
+Kendi karakteriniz olmasa da depoda `npm run demo:actor` komutunu çalıştırabilirsiniz. Dört saniyelik örnekte küçük bir robot kameraya döner ve sessizce selam verir. Şekiller ve hareketler [betikten](../scripts/actor-demo.mjs) üretilir. Harici görsel veya video modeli kullanılmaz.
 
-- Önce `node src/cli.js voices` ile yerel Türkçe ses bulunduğunu kontrol edin. Demo listedeki ilk sesi kullanır. Liste boşsa önce işletim sisteminize Türkçe bir ses ya da eSpeak NG ekleyin.
 - Chrome, FFmpeg ve FFprobe gerekir. `npm run doctor` ile kurulumu kontrol edin. İşlem için en az 300 MB boş alan ayırın.
 - Komutun döndürdüğü `file` yolunda 1280 × 720, 24 fps MP4 dosyası bulunur. `source` düzenlenebilir sahneyi, `report` teknik sonuçları gösterir. Sonraki deneme için çıktıdaki sahnenin kopyasını düzenleyin. Karakteri tekrar kullanmak için yerel arşivi saklayın.
 
@@ -18,7 +17,7 @@ Kendi karakteriniz olmasa da depoda `npm run demo:actor` komutunu çalıştırab
 
 Codex veya Claude Code içinde şöyle bir istekle başlayabilirsiniz.
 
-> Motion Foundry ile arşivimdeki deniz karakterinin yüz şekillerini, gözlerini ve el kemiklerini listele. Dört saniye, 24 fps bir deneme hazırla. Deniz önce karşısındakine baksın, sonra gülümseyip sağ eliyle selam versin. Yüklü Türkçe sesle “Merhaba dünya!” desin. Önce gerekli ağız şekillerini ve zamanlamayı kontrol et. Yalnızca yerel dosyalarımı kullan. Eksik kontrol varsa adını bildir.
+> Motion Foundry ile arşivimdeki deniz karakterinin yüz şekillerini, gözlerini ve el kemiklerini listele. Dört saniye, 24 fps bir deneme hazırla. Deniz önce karşısındakine baksın, sonra gülümseyip sağ eliyle selam versin. Onayladığım kayıtta “Merhaba dünya!” desin. Önce gerekli ağız şekillerini ve zamanlamayı kontrol et. Yalnızca yerel dosyalarımı kullan. Eksik kontrol varsa adını bildir.
 
 1. Kullanma hakkınız olan GLB ve gerekli kaynakların bulunduğu ayrı bir klasör hazırlayın. Doku ve animasyonlar GLB içine gömülü olmalı. Arşiv komutu klasördeki diğer dosyaları da kopyalar.
 2. `node src/cli.js production-import ./karakter "Deniz"` komutuyla klasörü yerel arşive ekleyin. Sonuçtaki `id` değerini alın.
@@ -84,7 +83,7 @@ Codex veya Claude Code içinde şöyle bir istekle başlayabilirsiniz.
 
 ## Actor tracks
 
-Run `npm run demo:actor` for an original talking robot built entirely from procedural geometry. The four-second, 720p demo uses the first local Turkish voice listed by `node src/cli.js voices`. Have Chrome, FFmpeg, FFprobe and at least 300 MB free space available. The command prints paths for the MP4, editable scene and report. Keep the local GLB archive and dialogue export when revising shots.
+Run `npm run demo:actor` for an original silent robot built entirely from procedural geometry. The four-second, 720p demo has no speech. Have Chrome, FFmpeg, FFprobe and at least 300 MB free space available. The command prints paths for the MP4, editable scene and report. Keep the local GLB archive and dialogue export when revising shots.
 
 Inspect the archived GLB with `rig ARCHIVE_ID relative/path.glb` or MCP `inspect_rig`. Run `rig-check scene.json` or MCP `cinema_check` before rendering. The preflight checks the active GLB scene and any linked dialogue. It cannot assess a pose, a shader or a performance. The sample above uses illustrative rig names. Replace them with the original glTF names, including punctuation and case. Face channels require unique names in the mesh’s `extras.targetNames`. Multiple mesh primitives sharing one channel move together.
 
@@ -104,4 +103,4 @@ Mouth codes are `PP FF TH DD kk CH SS nn RR aa E I O U`. Silence uses `sil` with
 
 Use at most 12 GLBs, 32 MiB each and 48 MiB combined. Each primitive supports up to 96 morph targets within the file’s overall limit of three million vertex–target pairs. A rig with missing shapes, ambiguous node names or unsupported embedded data needs adjustments in the source project.
 
-Run `npm run smoke:actors` for a local integration test. It renders a synthetic skinned triangle, a temporary dialogue mix and a silent insert. The test uses an installed Turkish voice or a test tone and deletes the temporary files. It checks the rendering and audio pipeline. Realism and speech accuracy require review with your own model and voice.
+Run `npm run smoke:actors` for a local integration test. It renders a synthetic skinned triangle, a temporary dialogue mix and a silent insert. The test uses a test tone and deletes the temporary files. It checks the rendering and audio pipeline. Realism and speech accuracy require review with your own model and voice.

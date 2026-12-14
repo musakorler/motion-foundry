@@ -8,10 +8,6 @@ const sampleDigests = new Set([
  'examples/winter/forage.mp4 e58ef7427bb156082893cda9e2b541b988012e858f9293e9cff95086129669cf',
  'examples/winter/plain.mp4 0bfa820857246b76c0695f1f89520554889e13634c8098c4bf3342ca28fc407e',
  'examples/winter/snow.mp4 3b7a4d916b5c464500a0efe46bdf60c99a3462eacffbe2e6e6396291d1f89b5a',
- 'examples/voices/en-female.wav cd30f019f0bf5733d50f40293170e590e948e713343aa16498bef19f3dc3fd11',
- 'examples/voices/en-male.wav ee0b1d221d47cdeeae273b21ffe885f7efe2d37e8f776d73c565578de1bc4f09',
- 'examples/voices/tr-female.wav 1d8a4c4b3cd4268883aa73bbd4bdfa3ac5d5e636d64fe112d124a283498f0e98',
- 'examples/voices/tr-male.wav 17f1a5447469495f87bb9e3ca54722ac3c3b4dd8df7123f178ed0bd7c8688906'
 ]);
 const forbidden=/(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|\.mcp\.json|\.motion|\.codex|\.claude|\.gemini|node_modules|projects|references|exports|id_rsa|id_ed25519|credentials\.json|mcp_config\.json)(?:\/|$)|\.(?:p12|pfx|key|pem|srt|vtt|zip|tgz|wav|webm|mp[34]|mov|ogg|flac|m4a|safetensors|onnx|mfstory\.json|mfepisode\.json)$/i;
 const keyPattern=/-----BEGIN (?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?PRIVATE KEY-----|\b(?:gh[pousr]_[a-zA-Z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,}|sk-(?:proj-)?[\w-]{32,})\b/;

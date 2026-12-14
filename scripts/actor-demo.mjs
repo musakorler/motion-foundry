@@ -1,10 +1,9 @@
 // An original, procedural tabletop robot. The only inputs are local geometry
-// and a Turkish system voice. No source artwork or downloaded rig is needed.
+// without synthetic speech. No source artwork or downloaded rig is needed.
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {workspace} from '../src/projects.js';
 import {importProduction} from '../src/production-archive.js';
-import {renderDialogue,voices} from '../src/dialogue.js';
 import {preflightCinema,renderCinema} from '../src/cinematic.js';
 import {mouthShapes} from '../engines/visemes.js';
 import {SphereGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,Vector3,Color} from 'three';
@@ -151,18 +150,13 @@ function scene(archive,dialogue,resolution){
 }
 
 export async function demo(ws=workspace(),resolution='720p'){
- const [voice]=await voices();
- if(!voice)throw Error('Install a Turkish system voice or eSpeak NG first. Check with node src/cli.js voices.');
  const dir=mkdtempSync(join(ws.state,'actor-demo-'));
  let archive;
  try{
   writeFileSync(join(dir,'orbit.glb'),robot());
   archive=await importProduction(ws,{source:dir,title:'Orbit · procedural demo'});
  }finally{rmSync(dir,{recursive:true,force:true})}
- const take=await renderDialogue(ws,{id:'orbit',fps:24,frames:96,lines:[{
-  actor:'orbit',startFrame:15,endFrame:89,text:'Merhaba! Birlikte bir film yapalım mı?',voice:voice.voice,emotion:'warm',wpm:184,pitch:1
- }]});
- const film=scene(archive.id,take.id,resolution);
+ const film=scene(archive.id,undefined,resolution);
  await preflightCinema(ws,film);
  return renderCinema(ws,film,console.error);
 }

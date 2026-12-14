@@ -1,7 +1,7 @@
-// Local Turkish guide speech and approximate visemes, on the cinema frame clock.
+// Recorded Turkish dialogue and approximate visemes, on the cinema frame clock.
 import {createHash,randomUUID} from 'node:crypto';
 import {lstatSync,mkdtempSync,readFileSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
-import {delimiter,dirname,isAbsolute,join,resolve} from 'node:path';
+import {dirname,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {slug,read,saveJson} from './projects.js';
 import {run,tools} from './runtime.js';
@@ -10,8 +10,6 @@ import {assertClaims} from './claim-guard.js';
 import {checksum} from './quality.js';
 
 const rate=48000,MiB=1024**2;
-// [words per minute, guide pitch in semitones]. No voice cloning or cloud model.
-const presets={neutral:[162,0],warm:[148,.6],urgent:[205,1.3],sad:[124,-1.6],angry:[188,-.8],calm:[137,-.5]};
 const fps=z.union([24,25,30,60].map(n=>z.literal(n))),frame=z.int().min(0).max(7200);
 const unit=z.number().min(0).max(1);
 const timeline={id:slug,fps,frames:frame.min(1)};
@@ -20,14 +18,10 @@ const line={
  text:z.string().trim().min(1).max(300).regex(/^[A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû ’'.,!?:;…"“”()—–-]+$/,'Use plain Turkish speech. Spell out numbers.').regex(/[A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû]/),
  gain:unit.min(.01).optional(),pan:z.number().min(-1).max(1).optional()
 };
-const spoken=z.strictObject({...line,voice:z.string().min(1).max(80).regex(/^[\p{L}0-9 ():_-]+$/u),
- emotion:z.enum(Object.keys(presets)).optional(),wpm:z.int().min(100).max(230).optional(),pitch:z.number().min(-3).max(3).optional()});
-// Public input is path-free. Only a CLI manifest may name WAV files beside itself.
-export const dialogueSchema=z.strictObject({...timeline,lines:z.array(spoken).min(1).max(64)});
 const filename=z.string().max(120).regex(/^[\p{L}0-9_][\p{L}0-9 _.-]*\.wav$/iu)
  .refine(n=>!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])\s*\./i.test(n));
 const recorded=z.strictObject({...line,wav:filename});
-const fileSchema=z.strictObject({...timeline,lines:z.array(z.union([spoken,recorded])).min(1).max(64),
+export const dialogueSchema=z.strictObject({...timeline,lines:z.array(recorded).min(1).max(64),
  room:filename.optional(),roomGain:unit.optional()});
 
 function validate(p){
@@ -39,39 +33,10 @@ function validate(p){
   if(l.endFrame>p.frames||l.endFrame-l.startFrame<2)throw Error('Check the frame range for line '+(i+1)+'.');
   const previous=actors.get(l.actor)??[];
   if(previous.some(o=>o.startFrame<l.endFrame&&l.startFrame<o.endFrame))throw Error('Overlapping lines for '+l.actor+'.');
-  if(l.voice&&previous.some(o=>o.voice&&o.voice!==l.voice))throw Error('Keep one voice per actor.');
   previous.push(l);actors.set(l.actor,previous);
   chars+=l.text.length;total+=l.endFrame-l.startFrame;
  }
  if(chars>4000||total>240*p.fps||actors.size>12)throw Error('Limit dialogue to 4000 characters, 240 combined seconds and 12 actors.');
-}
-
-const say='/usr/bin/say';
-function espeak(){
- const file=process.platform==='win32'?'espeak-ng.exe':'espeak-ng';
- return (process.env.PATH||'').split(delimiter).filter(isAbsolute).map(d=>join(d,file))
-  .find(p=>lstatSync(p,{throwIfNoEntry:false}));
-}
-const child={windowsHide:true,timeout:10000,maxBuffer:MiB};
-export async function voices({systemOnly=false}={}){
- const found=[];
- // Before approval do not execute a user-provided PATH entry or pass any inherited secrets.
- const opts=systemOnly?{...child,env:{PATH:'/usr/bin:/bin',LANG:'en_US.UTF-8'}}:child;
- if(process.platform==='darwin'){
-  try{
-   const {stdout}=await run(say,['-v','?'],opts);
-   for(const row of stdout.split(/\r?\n/)){
-    const m=row.match(/^([\p{L}0-9 ()_-]{1,80}?)\s+(tr[_-]TR)\s+/iu);
-    if(m)found.push({voice:m[1].trim(),engine:'say',language:m[2]});
-   }
-  }catch{/* No usable system speech service. */}
- }
- const exe=espeak();
- if(exe&&(!systemOnly||exe==='/usr/bin/espeak-ng'))try{
-  const {stdout}=await run(exe,['--voices=tr'],opts);
-  if(/^\s*\d+\s+tr\s+/m.test(stdout))found.push({voice:'espeak-ng:tr',engine:'espeak-ng',language:'tr'});
- }catch{/* Not available on this machine. */}
- return found;
 }
 
 function bounded(file,limit){
@@ -79,29 +44,12 @@ function bounded(file,limit){
  if(!st?.isFile()||st.size<1||st.size>limit)throw Error('Missing, linked, empty or oversized local file.');
  return st.size;
 }
-async function synthesize(dir,l,engine,wpm){
- const input=join(dir,'speech.txt'),file=join(dir,engine==='say'?'take.aiff':'take.wav');
- writeFileSync(input,l.text,{mode:0o600});
- try{
-  if(engine==='say')await run(say,['-v',l.voice,'-r',String(wpm),'-o',file,'-f',input],{...child,timeout:30000});
-  else await run(espeak(),['-v','tr','-s',String(wpm),'-b','1','-w',file,'-f',input],{...child,timeout:30000});
-  bounded(file,64*MiB);
-  return file;
- }catch{throw Error('Local synthesis failed. Check the installed Turkish voice or use a recorded WAV.')}
- finally{rmSync(input,{force:true})}
-}
-
-async function pcm(ffmpeg,file,channels,seconds,pitch=0){
- // Pitch-shift guide speech, then compensate the rate change before measuring
- // the final duration and extracting cues. Never retime a recorded take.
- const shifted=Math.round(rate*2**(pitch/12));
- const filter=pitch?['-af','aresample='+rate+',asetrate='+shifted+',aresample='+rate+',atempo='+rate/shifted]:[];
- const fmt=file.endsWith('.aiff')?'aiff':'wav';
+async function pcm(ffmpeg,file,channels,seconds){
  // Force a single local demuxer. Never probe user files as playlists or URLs.
  try{
   const {stdout,stderr}=await run(ffmpeg,['-nostdin','-v','error','-xerror','-threads','1','-protocol_whitelist','file',
-   '-f',fmt,'-i',file,'-map','0:a:0','-t',String(seconds+.1),...filter,'-ar',String(rate),'-ac',String(channels),'-f','s16le','pipe:1'],
-   {...child,encoding:'buffer',maxBuffer:24*MiB,timeout:30000});
+   '-f','wav','-i',file,'-map','0:a:0','-t',String(seconds+.1),'-ar',String(rate),'-ac',String(channels),'-f','s16le','pipe:1'],
+   {windowsHide:true,encoding:'buffer',maxBuffer:24*MiB,timeout:30000});
   if(stderr.length||!stdout.length||stdout.length%(2*channels))throw Error();
   return new Int16Array(stdout.buffer,stdout.byteOffset,stdout.length/2);
  }catch{throw Error('Could not decode local audio. Use a valid WAV file and check FFmpeg.')}
@@ -185,9 +133,7 @@ async function render(ws,p,base,cast){
  assertClaims({lines:p.lines});
  const {ffmpeg}=tools();
  if(!ffmpeg)throw Error('Install FFmpeg before rendering dialogue.');
- const installed=!cast&&p.lines.some(l=>l.voice)?await voices():[];
- for(const l of p.lines)if(!cast&&l.voice&&!installed.some(v=>v.voice===l.voice))
-  throw Error('Turkish voice unavailable for '+l.actor+'. List local voices or supply a recorded WAV through the CLI.');
+ if(!base||p.lines.some(line=>!line.wav||line.voice))throw Error('Supply authorized WAV recordings.');
  let bytes=0;
  for(const name of [p.room,...p.lines.map(l=>l.wav)].filter(Boolean))bytes+=bounded(join(base,name),64*MiB);
  if(bytes>256*MiB)throw Error('Limit source audio to 256 MiB.');
@@ -206,12 +152,7 @@ async function render(ws,p,base,cast){
   }
   for(const [index,l] of p.lines.entries()){
    const {actor,startFrame,endFrame}=l,start=startFrame*step,slot=(endFrame-startFrame)*step;
-   const engine=cast&&l.voice?'piper':installed.find(v=>v.voice===l.voice)?.engine??'recorded';
-   const [speed,tone]=presets[l.emotion??'neutral'];
-   const wpm=l.voice&&!cast?(l.wpm??speed):undefined,pitch=l.voice&&!cast?(l.pitch??tone):undefined;
-   const source=l.wav?join(base,l.wav):cast?await cast.synthesize(dir,l):await synthesize(dir,l,engine,wpm);
-   const mono=await pcm(ffmpeg,source,1,120,pitch);
-   if(l.voice)rmSync(source);
+   const mono=await pcm(ffmpeg,join(base,l.wav),1,120);
    if(mono.length>slot)throw Error('Line '+(index+1)+' exceeds its slot. Allow '+Math.ceil(mono.length/step)+' frames or shorten the take.');
    const guide=keysFor(l,mono,step);
    const keys=cast?cast.capture(dir,l,mono,guide,step):guide;
@@ -219,8 +160,8 @@ async function render(ws,p,base,cast){
    for(const key of keys)if(key)track[key.frame]=key;
    tracks.set(actor,track);
    addLine(mix,mono,l,start);
-   takes.push({actor,startFrame,endFrame,startSample:start,endSample:start+mono.length,engine,voice:l.voice,
-    emotion:l.emotion,wpm,pitch,activeFrames:keys.filter(Boolean).length,
+   takes.push({actor,startFrame,endFrame,startSample:start,endSample:start+mono.length,engine:'recorded',
+    activeFrames:keys.filter(Boolean).length,
     ...(cast?{visible:l.visible!==false,timing:l.phonemes?'supplied':'estimated',
      textSha256:createHash('sha256').update(l.text,'utf8').digest('hex')}:{})});
   }
@@ -228,7 +169,7 @@ async function render(ws,p,base,cast){
   const dest=join(ws.exports,id),wav=join(dir,'dialogue.wav'),cues=join(dir,'cues.json');
   const peakDb=saveMix(wav,mix);
   saveJson(cues,{fps,frames,actors:Array.from(tracks,([actor,track])=>actorTrack(actor,track))});
-  const review=cast?.review??'Guide audio and approximate Turkish mouth cues. Check pronunciation, timing and the actual rig by ear and eye.';
+  const review=cast?.review??'Recorded dialogue and approximate Turkish mouth cues. Check pronunciation, timing and the actual rig by ear and eye.';
   const extras=cast?{cast:await cast.finish(dir)}:{};
   saveJson(join(dir,'report.json'),{id,engine:'dialogue',fps,frames,rate,channels:2,samples:n,peakDb,room:!!p.room,
    takes,review,...extras,wavHash:await checksum(wav),cuesHash:await checksum(cues)});
@@ -237,13 +178,10 @@ async function render(ws,p,base,cast){
  }finally{try{if(dir)rmSync(dir,{recursive:true,force:true})}finally{release()}}
 }
 
-export async function renderDialogue(ws,input){
- return render(ws,dialogueSchema.parse(input));
-}
 export async function renderDialogueFile(ws,jsonPath){
  const path=resolve(jsonPath);
  bounded(path,128*1024);
- return render(ws,fileSchema.parse(read(path)),dirname(path));
+ return render(ws,dialogueSchema.parse(read(path)),dirname(path));
 }
 
 // Internal building blocks for the strict cast path. All providers use the same
@@ -262,7 +200,8 @@ export async function openDialogue(ws,id){
   bounded(meta,128*1024);bounded(file,2*MiB);bounded(wav,24*MiB);
   const report=read(meta),cues=trackSchema.parse(read(file));
   const {fps,frames,actors}=cues,n=frames*rate/fps;
-  if(report.id!==id||report.engine!=='dialogue'||report.frames!==frames||report.fps!==fps||frames>120*fps||
+  if(!Array.isArray(report.takes)||!report.takes.length||report.takes.some(line=>line.engine!=='recorded')||
+   report.id!==id||report.engine!=='dialogue'||report.frames!==frames||report.fps!==fps||frames>120*fps||
    report.samples!==n||report.rate!==rate||report.channels!==2||await checksum(wav)!==report.wavHash||
    await checksum(file)!==report.cuesHash)throw Error();
   if(new Set(actors.map(a=>a.id)).size!==actors.length||actors.some(({keys})=>keys.some((k,i)=>

@@ -9,10 +9,10 @@
 > Motion Foundry ile yalnızca yerel çalış. 10 saniye, 24 fps, 16:9 ve 1080p. 0–2 s iskelenin üzerindeki iki oyuncu göz göze gelir. 2–4 s kadın “Geldin!” der. 4–6 s adam gülümser. 6–8 s ikisi sarılır. 8–10 s kamera denize döner. Oyuncuların yüzleri aynı kalsın. Türkçe dudak senkronu istiyorum. Önce her çekimde hangi malzemenin eksik olduğunu kontrol et. Model indirme.
 
 1. **Önce plan**. Asistan `plan_brief` ile metni korur. Toplam süre 3–120 tam saniye, her çekim 1–15 saniye (kare hassasiyetinde) ve tek planda en çok 40 çekim desteklenir. 24 fps’de 1,25 saniyelik çekim 30 karedir. İki kare arasındaki kesme noktası en yakın kareye taşınır. Arşiv kliplerini birleştirirken doğrudan kareye denk gelen süreleri girin. Daha uzun çekimler bölünür. Bulut sağlayıcılarının asgari süreleri farklıdır. Ücretli süreyi onay ekranında kontrol edin.
-2. **Çekim kararları**. `preflight_brief` kurulu araçları, yerel model hizmetini, mevcut sesleri, diski ve varsa sahneyi denetler. `blocked` eksik olduğunu, `review` deneme çekimi gerektiğini gösterir. Her iki durumda da yaratıcı onay size aittir. Metin analizi Türkçe ve İngilizce kurallar kullanır. Yanlış algılanan ayrıntıları kontrol edin.
-3. **Kaynaklar**. [Arşive](production-archive.md) kullanım hakkınız bulunan gömülü GLB modelleri ekleyin. `inspect_rig` ile hareket edebilen parçaları görün. `dialogue_voices` ve `render_dialogue` ile bir ses denemesi yapın. Hazır WAV ile çalışmak için [yerel diyalog komutunu](dialogue.md) kullanın. Ses çıktısının kimliğini sahnenin `dialogue` alanına yazın. `cinema_check` karakter, arşiv ve ağız kontrollerini doğrular. Onaylanan model ve ortamı korumak için sonraki bölümde dışa aktarılan `worldLock` değerini taşıyın.
+2. **Çekim kararları**. `preflight_brief` kurulu araçları, yerel model hizmetini, bağlı kayıtları, diski ve varsa sahneyi denetler. `blocked` eksik olduğunu, `review` deneme çekimi gerektiğini gösterir. Her iki durumda da yaratıcı onay size aittir. Metin analizi Türkçe ve İngilizce kurallar kullanır. Yanlış algılanan ayrıntıları kontrol edin.
+3. **Kaynaklar**. [Arşive](production-archive.md) kullanım hakkınız bulunan gömülü GLB modelleri ekleyin. `inspect_rig` ile hareket edebilen parçaları görün. İzinli WAV ile çalışmak için [yerel diyalog komutunu](dialogue.md) kullanın. Ses çıktısının kimliğini sahnenin `dialogue` alanına yazın. `cinema_check` karakter, arşiv ve ağız kontrollerini doğrular. Onaylanan model ve ortamı korumak için sonraki bölümde dışa aktarılan `worldLock` değerini taşıyın.
 4. **Deneme ve teslim**. Bir çekimi önce düşük çözünürlükte değerlendirin. `onlyShot` sessiz bir ara kesit üretir. Konuşmayı görmek ve duymak için tam sahne dosyasını üretin. Oyuncu içeren çıktılar yerel Apple Vision denetimini dener. Destek yoksa bunu raporlar. `review_vision` ile ayrıca inceleyebilirsiniz. Klipleri `assemble_clips` ile sıraya koyun. Kimliği, yüzü, teması, hareketi, replikleri ve dudak uyumunu izleyerek doğrulayın.
-5. **Hazır karakter örneği**. Kaynak klasörde `npm run demo:actor` komutu, yüklü bir Türkçe sesle özgün 3B karakteri ve kısa denemeyi üretir. Kendi filminizi hazırlamak için örnekteki ses, model, hareket ve zaman çizelgesi yerine kendi kaynaklarınızı kullanın.
+5. **Hazır karakter örneği**. Kaynak klasörde `npm run demo:actor` komutu, konuşma olmadan özgün 3B karakteri ve kısa denemeyi üretir. Kendi filminizi hazırlamak için örnekteki ses, model, hareket ve zaman çizelgesi yerine kendi kaynaklarınızı kullanın.
 
 `preflight` sonuçları bütün filmin çekildiği anlamına gelmez. Bir oyuncunun yalnızca metinde veya referans fotoğrafında bulunması, sahnede kullanılabilen iskeletli bir karakter olduğu anlamına da gelmez. Aynı görsel kimliğin korunması veya fotogerçekçilik garanti edilmez.
 
@@ -51,7 +51,6 @@ Install [the assistant integration](assistants.md) or use a checkout with the ba
 ```sh
 node src/cli.js brief examples/short-cuts.json
 node src/cli.js preflight examples/short-cuts.json
-node src/cli.js voices
 npm run demo:actor
 ```
 
@@ -69,7 +68,7 @@ Use one-based shot numbers. Include optional `actors` to check exact rig IDs for
 | Requirement | Preferred local path | Check before delivery |
 | --- | --- | --- |
 | Geometry and animated performers | Three.js, archived GLB and [rig controls](actors.md) | Compare the model and world lock. Inspect a short take. |
-| Dialogue | [Turkish guide voice or a WAV](dialogue.md), timed mouth shapes | Verify timing by ear and check mouth closure. |
+| Dialogue | [Authorized WAV recording](dialogue.md), timed mouth shapes | Verify timing by ear and check mouth closure. |
 | Typography or graphics | HyperFrames or installed Remotion | Review layout at delivery size. |
 | Physics | Blender if present or authored Three.js | Check contacts and dynamics. A suggestion does not execute a simulation. |
 | Photoreal people | Cleared footage or a validated performer | Human review remains required. A rig can provide a preview. |

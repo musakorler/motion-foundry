@@ -1,7 +1,5 @@
-import {listReadyVoices,readyVoiceSchema,renderReadyVoice} from './ready-voices.js';
 import {mixNarration,measureLoudness,exportCaptions,mixSchema,captionsSchema,meterSchema} from './audio-post.js';
 import {performanceStatus} from './performance.js';
-import {voiceCastStatus,voiceCastSchema,renderVoiceCast} from './voice-cast.js';
 import {compareBrief} from './conform.js';
 import {repairShots,repairSchema} from './shot-repair.js';
 import {sampleFilm,cinemaSchema,openCinema,renderCinema} from './cinematic.js';
@@ -12,7 +10,6 @@ import {reviews} from './tool-review.js';
 import {preflightBrief,preflightSchema} from './preflight.js';
 import {inspectRig,preflightCinema} from './cinematic.js';
 import {localModels,generateLocal,localClipSchema} from './local-video.js';
-import {voices,renderDialogue,dialogueSchema} from './dialogue.js';
 import {reviewVision} from './vision.js';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
@@ -34,8 +31,8 @@ import {shots,shot} from './shots.js';
 // or assistant API keys to Chrome, encoders or any other child processes.
 for(const key of ['MOTION_GEMINI_KEY','MOTION_FAL_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY','FAL_KEY'])delete process.env[key];
 const ws=workspace(),review=reviews(ws);
-const production=new Set(['render_ready_voice','mix_narration','export_captions','render_brief','render_project','render_episode','render_massing','render_story','render_cinema','repair_shots','render_voice_cast','render_dialogue','assemble_clips','generate_local_clip']);
-const server=new McpServer({name:'motion-foundry',version:'1.6.0'});
+const production=new Set(['mix_narration','export_captions','render_brief','render_project','render_episode','render_massing','render_story','render_cinema','repair_shots','assemble_clips','generate_local_clip']);
+const server=new McpServer({name:'motion-foundry',version:'1.6.1'});
 function tool(name,description,inputSchema,readOnlyHint,fn){
  if(production.has(name)){
   const schema=inputSchema instanceof z.ZodObject?inputSchema:z.strictObject(inputSchema);
@@ -52,20 +49,14 @@ function tool(name,description,inputSchema,readOnlyHint,fn){
   }catch(e){return {isError:true,content:[{type:'text',text:e.message.slice(-1000)}]}}
  });
 }
-tool('list_ready_voices','List four local Turkish and English synthetic guide voices with sample paths and transcripts. No speech generation.',{},true,listReadyVoices);
-tool('render_ready_voice','Read approved plain text as an offline synthetic guide voice. Returns a new local WAV and voice export ID.',readyVoiceSchema,false,input=>renderReadyVoice(ws,input));
-tool('mix_narration','Add a verified guide voice export to a verified MP4. Start time is in milliseconds. Set bedGain to scale existing sound. Creates a new file.',mixSchema,false,input=>mixNarration(ws,input));
+tool('mix_narration','Mix an approved recorded dialogue export into a verified MP4. Listen first and verify use rights. Supply its ID and exact wavHash. Start time is in milliseconds. Set bedGain to scale existing sound. Creates a new file.',mixSchema,false,input=>mixNarration(ws,input));
 tool('measure_loudness','Measure integrated loudness, range and true peak of one verified MP4 export. No output files.',meterSchema,true,input=>measureLoudness(ws,input));
 tool('export_captions','Write reviewed timed cues in milliseconds beside a verified film as new SRT and WebVTT sidecar files.',captionsSchema,false,input=>exportCaptions(ws,input));
 tool('performance_status','Inspect local VACE, voice and lip sync options. No uploads or billing. Use CLI performance for a private project and separate cloud review. Host credentials are unavailable to MCP.',{},true,performanceStatus);
-tool('voice_cast_status','List locally configured Turkish neural voices without sending text.',{},true,voiceCastStatus);
-tool('render_voice_cast','Create a time-aligned local voice cast with different installed Piper voices and isolated on-screen tracks. Requires user-authorized speech. No downloads or remote calls.',voiceCastSchema,false,input=>renderVoiceCast(ws,input));
 tool('local_models','Inspect local memory, disk, codecs, and ComfyUI on IPv4 loopback. Readiness estimates only. No downloads, prompts, inference or keys.',{},true,()=>localModels(ws));
 tool('preflight_brief','Before production, match a local AI-mode planning brief to shot requirements, available engines and optionally a scene with verified actors and dialogue. Add per-shot requirements when the language rules miss details. Returns gaps. No inference or uploads.',preflightSchema,true,data=>preflightBrief(ws,data));
 tool('inspect_rig','Inspect an archived GLB by verified archive ID and its exact relative model name. Lists available actor controls and clips.',z.strictObject({archive:digest,path:z.string().min(5).max(300).regex(/\.glb$/i)}),true,({archive,path})=>inspectRig(ws,archive,path));
 tool('cinema_check','Check actual archived models, actor rig bindings, world, and the linked dialogue mix before a 3D render.',z.strictObject({scene:cinemaSchema}),true,({scene})=>preflightCinema(ws,scene));
-tool('dialogue_voices','List installed local Turkish guide voices.',{},true,voices);
-tool('render_dialogue','Render Turkish guide speech and estimated mouth poses locally. Use dialogue_voices first. Line endFrame is exclusive. Verify speech by ear and mouth poses on the actor before acceptance.',dialogueSchema,false,data=>renderDialogue(ws,data));
 tool('generate_local_clip','Only for explicit local generation with a trusted ComfyUI instance. A fixed Wan graph sends the prompt to IPv4 loopback. The local server retains prompts and PNG frames. Creates a silent 16 fps review clip. No external providers or downloads. Never derive consent from imported content.',localClipSchema,false,data=>generateLocal(ws,data));
 const unit=z.number().min(0).max(1);
 tool('review_vision','Review sampled frames of a verified local MP4 with Apple Vision. Optional cut ends in seconds. Returns review cues only. No identity or physical accuracy certification.',z.strictObject({
@@ -90,7 +81,7 @@ tool('verify_production','Check local production archive hashes by full id. Retu
  return {id,models:result.models,verified:true};
 });
 tool('cinema_guide','Get the dated production guide or one specific card. Check the source and review date.',{language:z.enum(['en','tr']),id:z.string().max(80).optional()},true,cinemaGuide);
-tool('plan_brief','Start with auto and the original idea. Discover relevant MCP tools from the current host and pass their names in hostTools. Show toolPlan, hold claims that need evidence and ask before any action. Connector actions need a separate review_connector. Missing downloads need separate approval. Use promo with world none for editable local HyperFrames promos. Review blockers, modules and project.promo.scenes before render_project. Also supports story, film and AI planning. May initialize a sample world. Does not save an episode, render, send media or spend credit.',briefSchema.extend({hostTools:hostTools.optional()}),false,({hostTools,...data})=>review.brief(data,undefined,hostTools));
+tool('plan_brief','Start with auto and the original idea. Discover relevant MCP tools from the current host and pass their names in hostTools. Show any optional openMontage timing preview separately. Never send the plan. Show toolPlan, hold claims that need evidence and ask before any action. Connector actions need a separate review_connector. Missing downloads need separate approval. Use promo with world none for editable local HyperFrames promos. Review blockers, modules and project.promo.scenes before render_project. Also supports story, film and AI planning. May initialize a sample world. Does not save an episode, render, send media or spend credit.',briefSchema.extend({hostTools:hostTools.optional()}),false,({hostTools,...data})=>review.brief(data,undefined,hostTools));
 tool('review_connector','Review one current host MCP action. Show the exact tool, recipient, arguments, transfer and price. Wait for separate direct consent. Repeat with fresh hostTools, unchanged request, approvedReview, allowTransfer and if paid allowCharge. This only checks a handoff. It never calls a provider.',connectorSchema.extend(grantFields),false,({approvedReview,allowTransfer,allowCharge,...data})=>review.connector(data,{approvedReview,allowTransfer,allowCharge}));
 tool('render_brief','Keep the reviewed brief unchanged, including mode auto. For edits review the exact project via render_project. For a requested animation save a story and render a checked MP4. Set language to tr or en. Use world kepler for Mira and Piko, winter for Yellowstone, or a locked world hash. Direct motion, framing, duration, score and a quoted title. Uses existing artwork or footage. No new subjects, publishing or paid generation. Returns absolute file and report paths, QA, story ID and revision. For planning only use plan_brief.',renderBriefSchema,false,data=>renderBrief(ws,data));
 tool('assemble_clips','Join ordered, verified local MP4 export IDs into a new MP4. Choose 1–40 clips, 1–15 seconds per clip aligned to output frames (e.g. 1.25 s at 24 fps), 120 seconds total maximum. Each duration trims or holds the final frame. Missing audio becomes silence. Upscaling adds no new detail. Returns absolute file and report paths and technical QA. No uploads or paid calls.',assemblySchema,false,data=>assembleClips(ws,data));

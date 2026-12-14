@@ -7,7 +7,6 @@ test('Public release filters private folders, generated media, modified samples 
  for(const path of ['.env.local','notes/.mcp.json','project/secret.pem','projects/customer.json','tmp/line.WAV','mix.vtt','exports/new/private.txt','examples/voices/tr-female.wav'])
   assert.throws(()=>checkPath(path,Buffer.from('fixture')),/private/);
  assert.throws(()=>checkPath('file.txt',Buffer.from('ghp_'+'a'.repeat(36))),/credential/);
- checkPath('examples/voices/tr-female.wav',readFileSync(new URL('../examples/voices/tr-female.wav',import.meta.url)));
 });
 
 test('Readme avoids tracking embeds and all relative destinations exist in the package',()=>{

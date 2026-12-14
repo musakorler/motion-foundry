@@ -7,7 +7,7 @@ import {workspace} from '../src/projects.js';
 import {checksum} from '../src/quality.js';
 import {tools,run} from '../src/runtime.js';
 import {mixNarration,measureLoudness,exportCaptions} from '../src/audio-post.js';
-import {renderReadyVoice} from '../src/ready-voices.js';
+import {renderDialogueFile,openDialogue} from '../src/dialogue.js';
 import {reviews} from '../src/tool-review.js';
 import {serve} from '../src/server.js';
 
@@ -26,26 +26,31 @@ async function clip(ws,audio){
  writeFileSync(join(folder,'report.json'),JSON.stringify({id,passed:true,qa:{hash:await checksum(movie)}}));
  return id;
 }
-test('Pavilion works through chat and a requested local guide voice has a separate review',async t=>{
+test('Pavilion requests listening and rights approval without a default voice',async t=>{
  const ws=lab(t),review=reviews(ws,{inspect:ids=>ids.map(id=>({id,available:true,name:id}))});
- for(const [language,words,voice] of [['tr','İngilizce erkek sesiyle seslendirme','en-male'],['en','Turkish female voiceover','tr-female']]){
+ for(const [language,words] of [['tr','İngilizce erkek sesiyle seslendirme'],['en','Turkish female voiceover']]){
   const plan=await review.brief({language,mode:'story',world:'pavilion',prompt:words});
   assert.equal(plan.episode.layers[0].value,'pavilion');
-  assert.deepEqual(plan.toolPlan.narration.presets,[voice]);
-  assert.ok(plan.toolPlan.narration.requiresSeparateReview);
+  const {narration}=plan.toolPlan;
+  assert.equal(narration.source,'recording');
+  assert.ok(narration.requiresListeningApproval&&narration.requiresRightsCheck);
+  assert.equal(narration.presets,undefined);
  }
  const silent=await review.brief({language:'tr',prompt:'Seslendirme olmasın. Yazı animasyonu yap.'});
  assert.ok(!silent.toolPlan.narration);
- const guarded=await review.check('render_ready_voice',{voice:'en-male',text:'This project achieved LEED Gold.'});
- assert.equal(guarded.status,'needs_evidence');
- assert.equal(guarded.reviewId,undefined);
 });
-test('Offline voices mix with silent and scored MP4 without losing pictures or truncating speech',async t=>{
+test('Exact recording mixes with silent and scored MP4 without losing pictures or truncating speech',async t=>{
  const ws=lab(t);
- const voice=await renderReadyVoice(ws,{text:'Hello, morning.',voice:'en-female'});
+ const file=join(ws.state,'take.json');
+ await run(tools().ffmpeg,['-v','error','-f','lavfi','-i','sine=frequency=360:duration=0.5:sample_rate=48000',join(ws.state,'tone.wav')]);
+ writeFileSync(file,JSON.stringify({id:'take',fps:24,frames:24,lines:[{actor:'deniz',text:'Merhaba.',startFrame:0,endFrame:24,wav:'tone.wav'}]}));
+ const take=await renderDialogueFile(ws,file);
+ const {report}=await openDialogue(ws,take.id);
  for(const audio of [false,true]){
   const id=await clip(ws,audio);
-  const input={id,voiceId:voice.id,startMs:300};
+  const input={id,dialogueId:take.id,wavHash:report.wavHash,startMs:300};
+  await assert.rejects(mixNarration(ws,{id,voiceId:take.id}));
+  await assert.rejects(mixNarration(ws,{...input,wavHash:'0'.repeat(64)}),/changed/);
   const output=await mixNarration(ws,input);
   assert.equal(output.qa.frames,96);
   const levels=await measureLoudness(ws,{id:output.id});
@@ -60,28 +65,23 @@ test('Offline voices mix with silent and scored MP4 without losing pictures or t
    await assert.rejects(exportCaptions(ws,{id,cues:[...cues,{...cues[0],startMs:2000,endMs:3000,...extra}]}));
   }
  }
+ report.takes[0].engine='synthetic';
+ writeFileSync(take.report,JSON.stringify(report));
+ await assert.rejects(openDialogue(ws,take.id),/invalid/);
  assert.ok(readdirSync(ws.exports).every(item=>!item.startsWith('.')));
 });
-test('Studio publishes four sample files and local voice creation requires confirmation with an unchanged text',async t=>{
+test('Studio exposes neither voice generation nor samples',async t=>{
  const ws=lab(t),{url,server}=await serve(ws,0);
  t.after(()=>server.close());
- const res=await fetch(url+'voices.html');
+ const res=await fetch(url);
  assert.equal(res.headers.get('Referrer-Policy'),'no-referrer');
- assert.match(res.headers.get('Permissions-Policy'),/microphone=\(\)/);
+ assert.match(res.headers.get('Permissions-Policy'),/microphone=\(self\)/);
  const {token}=await (await fetch(url+'api/session')).json();
  const send=(data,secret=token)=>fetch(url+'api/voice',{method:'POST',
   headers:{'Content-Type':'application/json','X-Motion-Token':secret},body:JSON.stringify(data)});
  const input={voice:'tr-female',text:'Merhaba.'},request={input,language:'tr'};
- for(const {voice} of (await (await fetch(url+'api/voices')).json()).voices){
-  assert.equal((await fetch(url+'voice-samples/'+voice+'.wav',{method:'HEAD'})).headers.get('content-type'),'audio/wav');
- }
- assert.equal((await send(request,'bad')).status,403);
- const preview=await (await send(request)).json();
+ for(const path of ['voices.html','voices.js','api/voices','voice-samples/tr-female.wav'])
+  assert.equal((await fetch(url+path)).status,404,path);
+ assert.equal((await send(request)).ok,false);
  assert.deepEqual(readdirSync(ws.exports),[]);
- assert.equal((await send({...request,reviewId:preview.reviewId,input:{...input,text:'Başka.'}})).status,400);
- const {reviewId}=await (await send(request)).json();
- const body=await (await send({...request,reviewId})).json();
- assert.ok(!body.wav&&body.url.startsWith('/voice-exports/'));
- assert.equal((await fetch(url+body.url.slice(1))).status,200);
- assert.equal((await send({...request,reviewId})).status,400);
 });

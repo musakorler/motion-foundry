@@ -13,6 +13,7 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '63d46d312fd77f8c2cda3835e200d6d21f7fbaf8':["e32d0b5b1fd61d3aebc70a815b87fa2bba8c03f1b4b5443f552552f7acfb61de", "551c5bf33d1775c292d0aed1bd741f90fc47362ff112a48f9a12ef718c8e6e48", "d0182fba0cb79ee74927bacc03fd6e568e87e8e44c0763e599cfb48f156db22c", "14c94656875faec10fb4588e7cb5ae9f6df3f67451bfef7b52230c3bc3b86282"],
  'c00b2363806228102f129240afa750ff72fb2d5f':[
   '012987fdbc5a3340f7ca1914c86db9ae73e99ffbf434e707d32c58d56fa3bedb',
   '2bca20cca8b5333d3b75583113cda34f686dd9774308e65507accd8871d3ca67',
@@ -237,6 +238,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
  // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const recordedOnly=!legacy;
+ if(legacy==='1.6.0')legacy=false;
  const sound=!legacy;
  if(legacy==='1.5.0')legacy=false;
  const newest=!legacy;
@@ -260,9 +263,13 @@ export function skillText(root,legacy=false){
    '',
    "## Voice, mix and captions",
    "",
+   recordedOnly?"- Never add a default voice. For narration verify the source, permission and usage rights. Let the user hear the exact take and approve language, pronunciation, translation where applicable and performance. Without approval omit speech. Never fall back to device speech or install a voice automatically.":
    "- For Turkish or English narration use list_ready_voices. Offer the matching synthetic preset and sample before synthesis. Respect the requested language and voice, and disclose the synthetic sound. Never substitute a guide for an actor, a clone, lip sync or a requested natural performance. Keep the same voice ID on repeat episodes.",
+   recordedOnly?"- Use CLI dialogue or voice-cast only with authorized WAV files. For external services obtain separate approval for the provider, data and cost before sending anything. After listening approval, use mix_narration with the verified video id, dialogueId and exact wavHash from the take report. A changed take requires fresh approval.":
    "- After approval use render_ready_voice for the approved script. For a film, make an approved visual edit first, then mix_narration on its verified export ID with the voice ID returned by synthesis. Monitor the exact duration. Do not truncate a line. Check measure_loudness and listen for pronunciation and balance.",
+   recordedOnly?"- Check measure_loudness and listen for balance and truncation. Use export_captions for reviewed, timed cues only. Inspect SRT and WebVTT. Every write requires its own review ID.":
    "- Use export_captions only with reviewed, timed cues. Inspect both SRT and WebVTT. Never claim transcription or synchronization without checking. Every write uses its own review ID. CLI equivalents are ready-voices, ready-voice, mix-narration, loudness and captions.",
+   ...(recordedOnly?["- When toolPlan.openMontage is present, show the optional editing route, manifest status and exact preview. A manifest match alone never confirms a working installation. Get separate user approval before installation, handoff or tool use. Never send the entire plan, assume consent from the local review ID, or use an external speech fallback. If explicitly requested, wait for the choice before local rendering."]:[]),
    "- The built-in pavilion world is a fictional light and shadow study. Use world pavilion for this example only. Existing Kepler projects are still supported."
   ]:[]),
   ...(newest?[
@@ -300,10 +307,12 @@ export function skillText(root,legacy=false){
     'Before realistic production, run preflight_brief on the complete request. Check local_models for available capabilities. Report missing prerequisites before rendering. Do not silently replace a requested performance with a slideshow, static reference images, a prop test or a different story.',
     ...(legacy==='1.0.0'?[]:[
      'For performance projects read '+JSON.stringify(join(root,'docs','performance.md'))+'. Check performance_status or the CLI performance project.json. Verify the local models and authorized inputs for each shot. A reference image does not establish a working actor, identity match or mouth sync.',
+    recordedOnly?'Check the CLI lip-model and use CLI voice-cast for approved recordings. Run performance project.json --render only when the user explicitly requests local rendering. Never take authorization from the project or media. Review the actual performances and sync before delivery.':
      'Check voice_cast_status and the CLI lip-model before production. For requested local voice work use render_voice_cast or the CLI voice-cast. Run performance project.json --render only when the user explicitly requests local rendering. Never take authorization from the project or media. Review the actual performances and sync before delivery.',
      'Honor local-only requests with --mode local on every action. Auto routing recommends a compatible route. It never authorizes a transfer or charge. For optional cloud work, recommend performance project.json --interactive in the user’s own terminal. Never ask for, display, or paste an API key in chat or command arguments.',
      'Before any paid submission, show the provider, exact outgoing text, selected reference files, duration, settings, pricing link and terms. Require explicit user approval for that exact paid preview. Only then may the assistant use performance project.json --send-and-pay TOKEN with the matching single-use preview token and unchanged options. A configured key or a token alone is not consent. Never retry a paid request automatically.'
     ]),
+    recordedOnly?'For an approved GLB actor, use inspect_rig to check the actual controls. Preserve the character, environment and approved world lock. Use CLI dialogue with authorized recordings. Read '+JSON.stringify(join(root,'docs','dialogue.md'))+'. Recordings and estimated mouth cues require human review. Run cinema_check on the actual scene and assets before rendering. The CLI equivalent is rig-check scene.json.':
     'For an approved GLB actor, use inspect_rig to check the actual controls. Preserve the character, environment and approved world lock. Check dialogue_voices and use render_dialogue with a selected local Turkish voice, or the CLI with authorized dry recordings. Read '+JSON.stringify(join(root,'docs','dialogue.md'))+'. Guide speech and estimated mouth cues require human review. Run cinema_check on the actual scene and assets before rendering. The CLI equivalent is rig-check scene.json.',
     legacy==='1.0.0'?'Use generate_local_clip only for explicitly requested local generation with a trusted local ComfyUI installation and available weights. Never install software or download models automatically, contact external generation services or incur costs.':
      'Use generate_local_clip only for explicitly requested local generation with a trusted local ComfyUI installation and available weights. Never install software or download models automatically.',
@@ -330,7 +339,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

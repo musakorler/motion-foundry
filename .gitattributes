@@ -7,4 +7,3 @@
 /portable/** text eol=lf
 /engines/visual/observatory.js text eol=lf
 /engines/visual/pavilion.js text eol=lf
-/examples/voices/*.wav binary

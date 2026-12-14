@@ -4,6 +4,7 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {lstatSync,readFileSync,readdirSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {montageProposal} from './openmontage.js';
 import {connectorPlan,connectorReview,grantFields} from './connectors.js';
 import {reviewClaims} from './claim-review.js';
 import {z} from 'zod';
@@ -78,6 +79,8 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   // Never merge session metadata into the editable project or local consent.
   proposal.connectors=connectorPlan(b,catalog);
   screen(proposal,[b,result.project,result.episode,result.settings],b.language);
+  const optional=montageProposal(b,result,proposal);
+  if(optional)proposal.openMontage=optional;
   const keys=[];
   if(proposal.canProceed&&['story','promo'].includes(result.mode)){
    keys.push(fingerprint('render_brief',b,proposal.tools));
@@ -115,7 +118,7 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   if(action==='render_massing')planData(input);
   const copy=action==='render_story'?readStory(ws,input.id,input.revision):data;
   const lang=language??data.project?.promo?.language??'tr';
-  const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model,encodeVideo:action!=='render_ready_voice'});
+  const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model});
   screen(proposal,copy,lang);
   const key=fingerprint(action,data,proposal.tools);
   if(approvedReview){

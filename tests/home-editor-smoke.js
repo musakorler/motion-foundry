@@ -48,7 +48,7 @@ try{
  assert.equal(await page.$eval('[name=title]',el=>el.value),'Sesin biçimi');
  await page.click('#dimensions');
  assert.equal(await page.evaluate(()=>document.activeElement.name),'width');
- assert.ok(await page.$('#output a[href="/voices.html"]'));
+ assert.equal(await page.$('a[href="/voices.html"]'),null);
  await page.click('[data-tab="design"]');
  await page.focus('#film');
  await page.keyboard.press('Enter');

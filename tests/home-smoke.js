@@ -35,7 +35,7 @@ try{
  const desktop={width:1360,height:895};
  await p.setViewport(desktop);
  await home();
- assert.equal(await p.$eval('#voices',a=>a.getAttribute('href')),'/voices.html');
+ assert.equal(await p.$('a[href="/voices.html"]'),null);
  assert.equal(await p.$eval('#poster',e=>e.getAttribute('aria-pressed')),'false');
  const frame=()=>p.$eval('#preview',canvas=>{
   const small=document.createElement('canvas');

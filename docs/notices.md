@@ -11,10 +11,10 @@ Motion Foundry is a public preview under a [local-use license](../LICENSE.md). T
 - [ZWCAD](https://www.zwsoft.com/product/zwcad) is a separate product of ZWSOFT. This project includes its own experimental LISP exporter. No CAD software, third-party SDK, endorsement or certified compatibility is included.
 - [Git](https://git-scm.com/downloads) is used for version control. A ZIP checkout can run without Git. Coding clients and their account subscriptions are separate.
 
-## Optional services in 1.6.0
+## Optional services in 1.6.1
 
 - [Seedance via fal](https://fal.ai/models/bytedance/seedance-2.0/reference-to-video/api) handles explicitly approved reference video requests. See [privacy](legal/overview.md) and [usage](performance.md).
-- Separate local environments may use [Wan VACE](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers), [Diffusers](https://github.com/huggingface/diffusers), [LatentSync](https://github.com/bytedance/LatentSync), [Piper](https://github.com/OHF-Voice/piper1-gpl) and individually licensed checkpoints. The release includes adapters. Check each tool, model and voice license for your intended use before installing them.
+- Separate local environments may use [Wan VACE](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers), [Diffusers](https://github.com/huggingface/diffusers), [LatentSync](https://github.com/bytedance/LatentSync) and individually licensed checkpoints. The release includes adapters. Check each tool, model and voice license for your intended use before installing them.
 
 - [Browser speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) may process microphone audio on a remote server. Use keyboard input to avoid this step.
 - [Google Gemini Omni](https://aistudio.google.com/docs/omni) is an optional paid API requiring a separately configured key and explicit batch approval. Review the [terms](https://aistudio.google.com/docs/terms), [pricing](https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash) and [data flow](legal/overview.md) before sending prompts or images.
@@ -36,9 +36,10 @@ ABD Ulusal Park Servisi, aşağıdaki üç kaydın her birini kamu malı olarak 
 
 ## Optional local inputs
 
-Motion Foundry does not redistribute [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Wan weights](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged), [eSpeak NG](https://github.com/espeak-ng/espeak-ng) or Apple voices and frameworks. Review the components you choose before installation and distribution. [Model metadata and local storage](local-production.md#local-production).
+Motion Foundry does not redistribute [ComfyUI](https://github.com/Comfy-Org/ComfyUI), [Wan weights](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged) or Apple frameworks. Review the components you choose before installation and distribution. [Model metadata and local storage](local-production.md#local-production).
 
-## Offline narration and optional chat client
+## Optional external tools
 
-- The independent [eSpeak worker](../scripts/espeak-voice.mjs) is licensed under [GPL-3.0-or-later](../scripts/espeak-COPYING). The separate npm package espeak-ng 1.0.2 supplies JavaScript and WebAssembly at installation. The [voice guide](ready-voices.md) lists sources, regeneration and synthetic sample provenance.
 - [Antigravity CLI](antigravity.md) is an optional external client. The installer does not distribute the Google application or provide a Google account.
+
+[OpenMontage](https://github.com/OpenMontageInc/OpenMontage) is a separate AGPL-3.0 project. Motion Foundry includes a [timing preview](openmontage.md) and checksums only. Review the upstream license, dependencies and provider terms before use.

@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {workspace} from '../src/projects.js';
 import {openDialogue,waveHeader} from '../src/dialogue.js';
-import {cutVoiceStem,openVoiceStem,renderVoiceCast,renderVoiceCastFile,voiceCastSchema,voiceCastStatus} from '../src/voice-cast.js';
+import {cutVoiceStem,openVoiceStem,renderVoiceCastFile,voiceCastSchema,voiceCastStatus} from '../src/voice-cast.js';
 
 const line={actor:'deniz',speaker:'performer-a',text:'Merhaba!',wav:'one.wav',startFrame:1,endFrame:7};
 const reply={...line,actor:'efe',speaker:'performer-b',text:'Selam!',wav:'two.wav',startFrame:4,endFrame:10};
@@ -105,48 +105,8 @@ test('no substitution, silent retiming, shared actors, identical takes, or out-o
 
 const local={actor:'deniz',voice:'tr_TR-a',text:'Merhaba!',startFrame:1,endFrame:7};
 const duet={...manifest,lines:[local,{...local,actor:'efe',voice:'tr_TR-b',text:'Selam!'}]};
-test('MCP accepts only trusted host voice aliases and never falls back to system speech',async t=>{
- const {ws}=lab(t);
- assert.equal((await voiceCastStatus()).available,false);
- assert.ok(voiceCastSchema.safeParse(duet).success);
- assert.ok(!voiceCastSchema.safeParse(manifest).success);
- for(const field of [{wav:'one.wav'},{voice:'../tr'},{model:'/local/model'},{text:'[[voice]]'},{exe:'piper'}])
-  assert.ok(!voiceCastSchema.safeParse({...duet,lines:[{...local,...field}]}).success);
- await assert.rejects(renderVoiceCast(ws,duet),/unavailable/);
- assert.deepEqual(readdirSync(ws.exports),[]);
-});
-
-// The executable fixture validates the local interface. No neural model or real
-// speech is involved in this test.
-test('offline Piper contract checks Turkish models, catches renamed duplicates and pipes text privately',
- {skip:process.platform==='win32'},async t=>{
- const {ws,root}=lab(t);
- const exe=join(root,'mock piper');
- writeFileSync(exe,`#!/usr/bin/env node
-const fs=require('node:fs'),path=require('node:path'),args=process.argv.slice(2);
-if(args.length!==6||args[0]!=='--model'||args[2]!=='--config'||args[4]!=='--output_file'||args[3]!==args[1]+'.json')process.exit(1);
-const a=args[1].endsWith('-a.onnx'),text=fs.readFileSync(0,'utf8');
-if(text!==(a?'Merhaba!\\n':'Selam!\\n'))process.exit(2);
-fs.copyFileSync(path.join(path.dirname(args[1]),a?'one.wav':'two.wav'),args[5]);
-`,{mode:0o700});
- process.env.MOTION_PIPER_BIN=exe;process.env.MOTION_PIPER_DIR=root;
- for(const v of ['a','b','other']){
-  const path=join(root,'tr_TR-'+v+'.onnx');
-  writeFileSync(path,'stub');
-  writeFileSync(path+'.json',JSON.stringify({language:{code:v==='other'?'en_US':'tr_TR'},num_speakers:1}));
- }
- const status=await voiceCastStatus();
- assert.equal(status.available,true);assert.equal(status.distinctModels,1);assert.equal(status.voices.length,2);
- assert.ok(!JSON.stringify(status).includes(root));
- await assert.rejects(renderVoiceCast(ws,duet),/Distinct/);
- writeFileSync(join(root,'tr_TR-b.onnx'),'second stub');
- const pinned={...duet,lines:[local,{...duet.lines[1],modelSha256:status.voices[1].modelSha256}]};
- await assert.rejects(renderVoiceCast(ws,pinned),/configuration changed/);
- const out=await renderVoiceCast(ws,duet);
- assert.equal(out.cast[0].source,'piper');
- assert.notEqual(out.cast[0].modelSha256,out.cast[1].modelSha256);
- assert.equal((await openDialogue(ws,out.id)).report.takes[0].engine,'piper');
- assert.ok(!readdirSync(out.dir).includes('piper.wav'));
- await assert.rejects(renderVoiceCast(ws,{...duet,lines:[{...local,text:'Bilinmeyen!'}]}),/No fallback/);
- assert.deepEqual(readdirSync(ws.exports),[out.id]);
+test('cast accepts recordings and rejects model aliases even if a voice engine is installed',async()=>{
+ assert.equal(voiceCastSchema.safeParse(duet).success,false);
+ assert.equal(voiceCastSchema.safeParse(manifest).success,true);
+ assert.deepEqual((await voiceCastStatus()).voices,[]);
 });

@@ -2,7 +2,7 @@ import {clean,unquoted} from './intent.js';
 
 // Drop only named constraints. "No actors, with narration" still needs voice.
 // Quoted text remains untouched in the brief but never selects a tool.
-const tools=/cad|dwg|dxf|glb|gltf|bim|ifc|blender|three\.?js|remotion|hyperframes|gsap|comfyui|wan|vace|piper|espeak(?:[ -]ng)?|ffmpeg|ffprobe/;
+const tools=/cad|dwg|dxf|glb|gltf|bim|ifc|blender|three\.?js|remotion|hyperframes|gsap|comfyui|wan|vace|open[ -]?montage|ffmpeg|ffprobe/;
 const tr=[
  /(?:(?:gercek|canli|konusan) )?(?:oyuncu(?:lar)?|insan(?:lar)?)/,
  /altyazi|muzik|seslendirme|konusma|diyalog|replik|dis ses|sesli anlatim|anlatici|dudak senkronu?/,

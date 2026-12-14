@@ -4,17 +4,13 @@
 
 [English reference](#local-dialogue-reference) · [3B yapım](cinematic.md)
 
-Bir karaktere konuşma eklemek için önce hazır bir **yüz modeli** ve **ses** gerekir. Modelin ağız hareketlerini ayrı ayrı denetleyen şekil anahtarları (morph targets) olmalı. Kendi kaydınızı veya bu cihazda bulunan Türkçe bir sistem sesini kullanabilirsiniz. Motion Foundry burada bir oyuncu, yüz modeli veya ses klonu üretmez.
-
-Sohbette şu isteği deneyin.
-
-> Motion Foundry ile arşivdeki deniz karakterinin yüz kontrollerini ve bilgisayarımdaki Türkçe sesleri denetle. Yelda yüklüyse dört saniyelik, 24 kare/saniye sahnede on ikinci kareden itibaren sıcak bir tonla “Merhaba dünya!” dedirt. Önce sesi ve ağız hareketlerini yerelde üret. Önizlemede dudak kapanışını kontrol et. Model ya da ses eksikse dur ve eksiği bildir.
+Yüz modelinde ağız hareketlerini denetleyebilen şekiller olmalı. Yazılım Türkçe konuşma için kayıttan yaklaşık ağız hareketleri çıkarır.
 
 ## İlk ses denemesi
 
-1. Depo klasöründe `node src/cli.js voices` komutunu çalıştırın. Sonuç boşsa yerel bir kayıt kullanın. Program ek bir ses veya model indirmez.
-2. Şu içeriği `ses.json` olarak kaydedin. `Yelda` yerine listede görünen tam `voice` değerini kullanın. Örnek dört saniye ve 96 karedir.
-3. `node src/cli.js dialogue ses.json` komutunu çalıştırın. Üretilen `dialogue.wav` dosyasını dinleyin. Cümle sığmazsa süreyi uzatın veya metni kısaltın. Konuşma otomatik kesilmez.
+1. Müzik ve ortam sesi içermeyen, izinli bir konuşma kaydını `selam.wav` olarak hazırlayın. Kaydı dinleyin. Metnini, telaffuzunu ve kullanım hakkını doğrulayın.
+2. Aynı klasörde `ses.json` dosyasını oluşturun. Bu örnek 96 kare sürer. Kayıt üç saniyelik aralığa sığmalı.
+3. `node src/cli.js dialogue ses.json` komutunu çalıştırın. Planı onayladıktan sonra komutu `--approve-tools REVIEW_ID` ile tekrar çalıştırın. `dialogue.wav` dosyasını dinleyin. [Miksajda](sound.md) bu kayda ait `wavHash` değerini kullanın.
 
 ```json
 {
@@ -27,16 +23,11 @@ Sohbette şu isteği deneyin.
       "startFrame": 12,
       "endFrame": 84,
       "text": "Merhaba dünya!",
-      "voice": "Yelda",
-      "emotion": "warm"
+      "wav": "selam.wav"
     }
   ]
 }
 ```
-
-### Kendi kaydınız
-
-Kullanma izniniz olan, müzik ve ortam sesi içermeyen tek konuşmacı kaydını JSON dosyasının yanına koyun. Satırdaki `voice`, `emotion`, `wpm` ve `pitch` alanlarını kaldırıp `"wav": "deniz.wav"` ekleyin. Metin, kaydın tam dökümü olmalı. Kayıttaki sessizlik de süreye dahildir. Film boyunca duyulacak ortam sesi için en üst düzeye `"room": "oda.wav"` ve `"roomGain": 0.15` ekleyebilirsiniz. WAV dosyaları yalnızca yerel komut satırından okunur. Dosyaları sohbete yüklemeniz gerekmez.
 
 ### Filme bağlama
 
@@ -46,17 +37,14 @@ Sahne JSON dosyasının en üst düzeyindeki `dialogue` alanına komutun döndü
 
 ## Local dialogue reference
 
-Use `dialogue_voices` and `render_dialogue` in MCP. The CLI equivalents are `voices` and `dialogue path/to/manifest.json`. A local macOS `say` Turkish voice or `espeak-ng:tr` from an installed eSpeak NG on PATH must be selected explicitly for each synthesized line. An empty list still permits recorded speech through the CLI. No cloud fallback, auto-installation, voice cloning or speech recognition is performed. Chat providers may process text entered in their chat. Use the local CLI directly for sensitive scripts. Check rights for the selected voice and recordings before distribution.
+Run `node src/cli.js dialogue path/to/manifest.json` with an authorized WAV for every line. Review and approve the tools first. Check the actual performance and gain before use.
 
 | Field | Meaning |
 | --- | --- |
 | `id`, `actor` | Lowercase ASCII identifier starting with a letter, then letters, digits or hyphens. Up to 40 characters. Match the actor to the GLB part ID. |
 | `fps`, `frames` | 24, 25, 30 or 60 fps. Up to 120 seconds. Match the entire film. |
-| `startFrame`, `endFrame` | Zero-based inclusive start, exclusive end. At least two frames per line. Separate actors may overlap. Keep one synthesized voice per actor. |
+| `startFrame`, `endFrame` | Zero-based inclusive start, exclusive end. At least two frames per line. Separate actors may overlap. |
 | `text` | Turkish transcript up to 300 characters. Spell out numbers. Use ordinary punctuation. Up to 64 lines, 4,000 characters, 12 actors and 240 combined seconds of slots. |
-| `voice` | Exact value from the local list. Supply either this or a CLI-only `wav` filename. |
-| `emotion` | Optional guide presets `neutral`, `warm`, `calm`, `sad`, `urgent`, `angry`. They adjust pace and pitch only. |
-| `wpm`, `pitch` | Optional overrides for synthesized voices. Integer speed from 100 to 230 words per minute, pitch from −3 to +3 semitones. |
 | `gain`, `pan` | Per-line peak-normalized gain 0.01–1, default 1. Equal-power pan −1 to 1, default center. |
 | `wav`, `room` | CLI only. Bare filenames of regular WAV files in the manifest folder. No directories, links or URLs. Up to 64 MiB each and 256 MiB combined. Dry takes fold down to mono. The room bed starts at sample zero, may be shorter than the film and does not loop. |
 | `roomGain` | Optional room gain between 0 and 1. Defaults to 0.15. Keep the bed below the dialogue. |

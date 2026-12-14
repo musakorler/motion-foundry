@@ -1,75 +1,86 @@
-![Motion Foundry · Kıyıda kemerli bir yapının üzerinden geçen sabah ışığı](docs/pavilion.jpg)
-
 # Motion Foundry
 
-Kendi bilgisayarınızda kısa film, animasyon ve hareketli grafik üretin. Fikrinizi sohbete yazın veya Studio’da bir sahne açın. Motion Foundry hangi araçlara ihtiyaç duyduğunu ve neyi paylaşacağını gösterir. Üretim kararını siz verirsiniz.
+Motion Foundry, bilgisayarınızda çalışan bir **video düzenleme ve animasyon stüdyosudur**. Studio’da doğrudan çalışabilir veya fikrinizi Codex, Claude Code ya da Google Antigravity CLI sohbetinde tarif edebilirsiniz.
 
-**[İlk sahneyi açın](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html)** · [Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry-v1.6.0.zip) · [Sürüm ve doğrulama](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.0) · [English guide](docs/first.md)
+**[Tek dosyayla deneyin](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html)** · [Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry-v1.6.1.zip) · [Türkçe kılavuz](docs/handbook.tr.md) · [English examples](docs/use-cases.md)
 
-## Nerede çalışmak istiyorsunuz?
+![Işık ve Form sahnesinde kıyıdaki kemerli yapının gölgesi suya düşüyor.](docs/pavilion.jpg)
 
-| Başlangıç | Nasıl kullanılır? |
+## Motion Foundry ile neler yapabilirsiniz?
+
+| Proje | İlk deneme |
 | --- | --- |
-| **Hemen denemek istiyorum** | Tek HTML dosyasını indirip Chrome veya Safari’de açın. **Işık ve Form** sahnesini oynatın, başlığı değiştirin ve 3–15 saniyelik videoyu kaydedin. Hesap gerekmez. [İlk adımlar](docs/first.tr.md) |
-| **Sohbette üretmek istiyorum** | [Codex veya Claude Code](docs/sohbet.md), [Antigravity CLI](docs/antigravity.md) ya da [diğer MCP istemcileri](docs/assistants.md) ile çalışın. Planı inceleyin, kullanacağınız araçları onaylayın. |
-| **Kurgu yapmak istiyorum** | ZIP’i yerel bir klasöre çıkarıp `SETUP.html` dosyasını açın. Tam Studio ile video düzenleyin, sahne kurun ve ses ekleyin. [Mac ve Windows kurulumu](docs/setup.md) |
+| **Kurumsal tanıtım ve ürün videosu** | Ürün çekiminize başlık ekleyin. Bir parçanın nasıl çalıştığını [hareketli grafikle anlatın](docs/promo.md). |
+| **Mimari animasyon** | Gün ışığının bir odada nasıl ilerlediğini [2B çizim ve 3B modelde karşılaştırın](docs/promo.md). |
+| **Çizgi film ve eğitim serisi** | Kendi çizimlerinizi bir sahneye yerleştirin. [Aynı karakter ve mekânlarla ikinci bölümü oluşturun](docs/stories.tr.md). |
+| **Kısa film ve belgesel** | Bir çekimin giriş ve çıkışını seçin, ortam sesini koruyun ve [dikey bir fragman hazırlayın](docs/film.tr.md). |
 
-### Sohbete tek komutla kurulum
+[Altı video fikri ve uygulama adımları](docs/use-cases.tr.md) · [Studio önizlemesi](docs/welcome.png) · [Hareketli grafik editörü](docs/studio.png)
 
-Bilgisayarınızda Node.js 22.19 veya üzeri, npm ve seçtiğiniz istemci bulunmalı. Komut kaynak paketini indirir, bağımlılıkları kurar, bir test videosu oluşturur ve seçilen kullanıcı profiline skill ile MCP sunucusu ekler. Önce [değişecek dosyaları](docs/sohbet.md) ve [paket özetlerini](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/SHA256SUMS.txt) inceleyin.
+## İlk videomu nasıl oluştururum?
+
+**Tarayıcıda deneyin.** [Tek HTML dosyasını](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html) indirip bilgisayarınızda Chrome veya Safari ile açın. **Işık ve Form** sahnesinin başlığını değiştirin, süreyi 6 saniye seçin ve **Videoyu oluştur** düğmesine basın. Kaydı bitene kadar sekmeyi önde tutun. [İlk adımlar](docs/first.tr.md)
+
+**Studio’da düzenleyin.** ZIP’i yerel bir klasöre çıkarıp `SETUP.html` dosyasını açın. Kurulumdan sonra kendi çekiminizi düzenleyebilir, [DXF planından bina kütlesi oluşturabilir](docs/cad.tr.md) veya [zaman kodlu metni altyazıya çevirebilirsiniz](docs/sound.md). [Mac ve Windows kurulumu](docs/setup.md)
+
+## Sohbetten nasıl video üretirim?
+
+Node.js 22.19 veya üzeri, npm ve seçtiğiniz istemci gerekir. Yalnızca kendi istemcinizin komutunu çalıştırın. Kurulum bağımlılıkları indirir, örnek bir MP4 üretir ve kullanıcı profilinize bir skill ile MCP sunucusu ekler. [Kurulumun değiştirdiği dosyalar](docs/sohbet.md) · [Paket özetleri](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/SHA256SUMS.txt)
 
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz claude
 ```
 
-**Google Antigravity CLI** · [İsteğe bağlı kurulum](docs/antigravity.md)
+**[Google Antigravity CLI](docs/antigravity.md)**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/mf.tgz agy
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz agy
 ```
 
-Önceki kurulumunuzu yükseltmek için açık üretim işlemlerini sonlandırın. Değiştirilmemiş GitHub paketiyle kurduysanız komutun sonuna `--upgrade` ekleyin. Kurulumdan sonra yeni bir sohbette Codex için `$motion-foundry`, Claude Code ve Antigravity için `/motion-foundry` kullanın.
+Yeni sohbette Codex için `$motion-foundry`, Claude Code ve Antigravity için `/motion-foundry` yazın. Ardından fikrinizi ekleyin. Önerilen araçları inceleyip üretimi onaylayın.
 
-> Pavilion sahnesinde sabah ışığı suya yansısın. Başlık “Günün ilk ışığı”. Altı saniye, yatay. Türkçe kadın sesini önce dinlemek istiyorum.
+> Pavilion sahnesinde sabah ışığı suya yansısın. Kamera yavaşça yaklaşsın. Başlık “Günün ilk ışığı”. 6 saniye, yatay, müzikli ve konuşmasız.
 
-## Sesleri dinleyin
+[Önceki kurulumu güncelleme](docs/sohbet.md) · [Diğer MCP istemcileri](docs/assistants.md) · [Araç seçimi ve onay](docs/tool-review.md)
 
-Dört sentetik ses kurgu ve zamanlama denemeleri için hazır. Ses kayıtları aşağıda, okunan cümleler [ses kılavuzunda](docs/ready-voices.md). Kendi metninizi Studio’da **Ses kütüphanesi** ile çevrimdışı okutabilir, WAV olarak indirebilir ve bir MP4’e ekleyebilirsiniz.
+OpenMontage kullanıyorsanız [kurgu planının zamanlamasını ayrı bir oturuma aktarmak](docs/openmontage.md) için önizlemeyi inceleyin. Aktarım otomatik yapılmaz.
 
-| Dil | Kadın | Erkek |
-| --- | --- | --- |
-| Türkçe | [Dinle · WAV](examples/voices/tr-female.wav) | [Dinle · WAV](examples/voices/tr-male.wav) |
-| English | [Listen · WAV](examples/voices/en-female.wav) | [Listen · WAV](examples/voices/en-male.wav) |
+## Sık sorulan sorular
 
-[Ses miksajı ve altyazı](docs/sound.md) · [Profesyonel kayıt ve karakter sesleri](docs/voice-cast.md) · [Dudak senkronu](docs/lip-sync.md)
+### Yapay zekâ aboneliği gerekiyor mu?
 
-## Bir sahneden filme
+Tarayıcıdaki örnekler ve yerel Studio için gerekmez. İlk Studio kurulumu internet kullanır. Sohbet istemcileri ve isteğe bağlı bulut modellerinin hesap, veri paylaşımı ve ücret koşulları ayrıdır. [Bağlantı izinleri](docs/mcp-discovery.md)
 
-[Studio önizlemesi](docs/welcome.png) · [Hareketli grafik editörü](docs/studio.png) · [Tek dosyalık editör](docs/start.png) · [Ses ekranı](docs/voices.png)
+### Videoyu hangi formatlarda dışa aktarabilirim?
 
-- **Sahne kurun.** [Dizi ve karakter devamlılığı](docs/stories.tr.md) ile çizimleri ve mekânları sürümler arasında koruyun. [Kamera ve ışık rehberini](docs/cinema.tr.md) kullanın.
-- **Hareket tasarlayın.** [HyperFrames, GSAP ve Three.js](docs/promo.md) ya da [CAD verileri](docs/cad.tr.md) ile çalışın. Mimari örnekler temsili görselleştirmelerdir.
-- **Düzenleyin.** [Film editöründe](docs/film.tr.md) bir klibi kesip ses ve kadrajı değiştirin. Çıktı seçenekleri iş akışına göre MP4, WebM veya MOV’dur. Tarayıcıda kayıt gerçek zamanlıdır. Kesin kare sayısı için tam Studio’yu kullanın.
-- **Çekimi planlayın.** [Oyunculu sahneler](docs/performance.md) ayrı model, donanım veya izinli kaynak çekim gerektirebilir. Aşağıdaki istekle üretimden önce eksikleri görün.
+Tek dosyalık editör tarayıcı desteğine göre 3–15 saniyelik MP4 veya WebM kaydeder. Studio’nun [video düzenleyicisi](docs/film.tr.md) MP4, WebM ve kurgu için MOV ProRes sunar.
 
-> Motion Foundry ile yalnızca yerel çalış. 10 saniyelik filmimi beş eşit plana ayır. Aynı karakterleri kullan. Önce oyuncuların, sesin, ağız hareketlerinin ve bilgisayarımın her plana yetip yetmediğini göster. Eksikleri bildir. Model indirme.
+### Kendi ses kaydımı kullanabilir miyim?
 
-## Erişim ve güven
+Evet. [Karakterlere kendi kayıtlarınızı](docs/voice-cast.md) atayabilir veya çekiminizin sesini koruyabilirsiniz. [Ses ve altyazı kılavuzu](docs/sound.md) onayladığınız WAV kaydını filme eklemeyi ve ses düzeyini ölçmeyi anlatır. Uygulama kendiliğinden seslendirme eklemez.
 
-[Herkese açık önizleme 1.6.0](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.0) yerel kullanım içindir. Bulut kredisi, model hesabı veya hizmet aboneliği içermez. Kurulum internet kullanır. Yerel ses sentezi ve sahne çizimi kurulumdan sonra çevrimdışı çalışır. Dikte ve harici asistanların kendi veri koşulları geçerlidir.
+### Oyunculu bir kısa film hazırlayabilir miyim?
 
-[İzinler ve MCP seçimi](docs/mcp-discovery.md) · [Gizlilik](docs/legal/privacy.tr.md) · [Erişilebilirlik](docs/accessibility.md) · [Güvenlik bildirimi](SECURITY.md) · [Lisans](LICENSE.md) · [Bileşenler](docs/notices.md) · [Katkı](CONTRIBUTING.md)
+Kendi çekimlerinizi kurgulayabilirsiniz. Paket, metinden fotogerçekçi oyuncu üreten bir video modeli içermez. [Oyunculu film kılavuzu](docs/performance.md) ile önce ihtiyaçları kontrol edin.
 
-## English
+> Motion Foundry ile yalnızca yerel çalış. “Şehir Uyanmadan” adlı 10 saniyelik kısa filmi beş eşit plana ayır. 0–2 s Boş iskele. 2–4 s İlk vapur. 4–6 s Açılan kepenk. 6–8 s Islak kaldırım. 8–10 s Gün doğumu.
 
-Motion Foundry is a local video studio for animation, editing and motion graphics. [Try the single-file editor](https://github.com/musakorler/motion-foundry/releases/download/v1.6.0/Motion-Foundry.html), [install Studio](docs/setup.md) or choose a command above for your assistant. The four guide voices are synthetic. Review pronunciation and timing before publishing.
+## Kullanım ve gizlilik
 
-[User handbook](docs/handbook.md) · [Chat setup](docs/assistants.md) · [Voice and caption workflows](docs/sound.md) · [Development](docs/develop.md) · [Privacy and use](docs/legal/overview.md)
+[Herkese açık önizleme 1.6.1](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.1) yerel kullanım içindir. Müşteri işleri için [lisans kapsamını](LICENSE.md), [bileşen koşullarını](docs/notices.md) ve kullandığınız materyallerin haklarını kontrol edin.
+
+[Gizlilik](docs/legal/privacy.tr.md) · [Erişilebilirlik](docs/accessibility.md) · [Güvenlik bildirimi](SECURITY.md) · [Katkı](CONTRIBUTING.md)
+
+## Motion Foundry in English
+
+Motion Foundry is a local video editor and animation studio for motion graphics, architectural visualization and short films. Edit footage in Studio or describe a scene in Codex, Claude Code or Google Antigravity CLI.
+
+[Six video projects](docs/use-cases.md) · [First video](docs/first.md) · [User handbook](docs/handbook.md) · [Chat setup](docs/assistants.md) · [Development](docs/develop.md) · [Privacy and use](docs/legal/overview.md)

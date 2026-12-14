@@ -10,23 +10,18 @@ test('stdio handshake, listing, reading and validation',async()=>{
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,46);
+  assert.equal(tools.length,40);
   assert.ok(tools.find(t=>t.name==='plan_brief').inputSchema.properties.hostTools);
   assert.ok(tools.find(t=>t.name==='review_connector').inputSchema.properties.allowTransfer);
-  for(const name of ['render_ready_voice','export_captions','mix_narration','render_brief','assemble_clips','render_cinema','repair_shots','render_voice_cast','render_dialogue','generate_local_clip']){
+  for(const name of ['export_captions','mix_narration','render_brief','assemble_clips','render_cinema','repair_shots','generate_local_clip']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
    assert.equal(t.annotations.openWorldHint,false);
    assert.equal(t.inputSchema.additionalProperties,false);
   }
   const call=(name,args)=>c.callTool({name,arguments:args});
-  const inventory=JSON.parse((await call('list_ready_voices',{})).content[0].text);
-  assert.equal(inventory.voices.length,4);
-  const readout={voice:'en-female',text:'The light changes.'};
-  const preview=JSON.parse((await call('render_ready_voice',readout)).content[0].text);
-  assert.equal(preview.rendered,false);
-  assert.ok(preview.toolPlan.reviewId);
-  assert.ok((await call('render_ready_voice',{...readout,text:'Changed',approvedReview:preview.toolPlan.reviewId})).isError);
+  for(const name of ['render_ready_voice','list_ready_voices','voice_cast_status','render_voice_cast','render_dialogue','dialogue_voices'])
+   assert.ok(!tools.some(item=>item.name===name));
   assert.ok((await call('measure_loudness',{id:'../video'})).isError);
   const hostTools=[{server:'narration',tool:'create_voiceover'}];
   const idea={language:'en',prompt:'Create a voiceover for a 6-second title video.',hostTools};
@@ -54,7 +49,7 @@ test('stdio handshake, listing, reading and validation',async()=>{
   const checkedPlan=JSON.parse((await call('preflight_brief',{brief:{mode:'ai',world:'none',language:'tr',prompt:'Fotogerçekçi oyuncu. 4 saniye. 0–2s Gözleri açılır. 2–4s Gülümser.'},scene})).content[0].text);
   assert.equal(checkedPlan.status,'blocked');
   assert.equal(checkedPlan.shots.length,2);
-  for(const [name,params] of [['inspect_rig',{archive:'../outside',path:'x.glb'}],['generate_local_clip',{prompt:'x',url:'https://example.invalid'}],['render_dialogue',{wav:'input.wav'}],['review_vision',{id:'../unsafe'}]]){
+  for(const [name,params] of [['inspect_rig',{archive:'../outside',path:'x.glb'}],['generate_local_clip',{prompt:'x',url:'https://example.invalid'}],['review_vision',{id:'../unsafe'}]]){
    assert.ok((await call(name,params)).isError);
   }
   const guide=JSON.parse((await call('cinema_guide',{language:'tr',id:'documentary'})).content[0].text);
