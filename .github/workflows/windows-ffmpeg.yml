@@ -35,18 +35,19 @@ jobs:
           "TEMP=$work", "TMP=$work" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Bootstrap a verified private Node and run the full Studio base installation
         run: |
-          $env:CHROME_PATH = (Get-Command chrome.exe -ErrorAction SilentlyContinue).Source
-          if (!$env:CHROME_PATH) { $env:CHROME_PATH = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" }
-          if (!(Test-Path -LiteralPath $env:CHROME_PATH)) { throw 'Chrome not installed on runner' }
-          # Simulate first use without a compatible Node in PATH or Program Files.
-          # Only this step sees the reduced environment.
-          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$(Split-Path (Get-Command git.exe).Source)"
-          $env:ProgramFiles = Join-Path $env:RUNNER_TEMP 'Empty Programs'
-          if (Get-Command node.exe -ErrorAction SilentlyContinue) { throw 'Expected a clean PATH' }
+          # Select the same download and SHA-256 check used when Node is absent.
+          # Keep Program Files and PATH intact for Chrome and Windows tools.
+          $env:MOTION_PRIVATE_NODE = '1'
           & .\Install.cmd -Base -NoStart
           if ($LASTEXITCODE -ne 0) { throw "Install.cmd failed ($LASTEXITCODE)" }
-          if (!(Test-Path '.motion\tools.nosync\node-*-win-x64\node.exe')) { throw 'Private Node missing' }
+          $runtime = Resolve-Path '.motion\tools.nosync\node-*-win-x64\node.exe' -ErrorAction Stop
+          & $runtime.Path -p "process.execPath + ' ' + process.version"
           if (!(Test-Path '.motion\launch.json')) { throw 'Incomplete first-run setup' }
+      - name: Collect diagnostic output on setup failure
+        if: failure()
+        run: |
+          node -p "process.execPath + ' ' + process.version"
+          node --test --test-reporter=spec tests/agent-upgrade.test.js
       - name: Verify the application uses the packaged FFmpeg and FFprobe
         run: |
           @'
