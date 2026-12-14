@@ -2,11 +2,11 @@
 
 [MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.1)
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.2)
 
 ## Install from source
 
-The 1.6.1 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
+The 1.6.2 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
 
 To build the installer yourself, run `npm run pack:agent` in a trusted checkout. It packages the current commit. Run `npx --yes --package=file:./mf.tgz motion-foundry codex` in that folder. For Claude Code use `claude` in place of `codex`. For an existing installation, [follow the upgrade steps](#upgrade-an-existing-installation). The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
 
@@ -17,13 +17,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.

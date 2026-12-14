@@ -2,7 +2,7 @@
 
 [English](use-cases.md) · [Ana sayfa](../README.md) · [İlk videonuz](first.tr.md) · [Studio kurulumu](setup.md)
 
-Elinizde yalnızca bir fikir varsa odadaki ışık örneğiyle başlayın. Kendi çekiminiz varsa ürün tanıtımını, çizimleriniz varsa animasyon serisini deneyin. Aşağıdaki örnekler Motion Foundry 1.6.1 içindir.
+Elinizde yalnızca bir fikir varsa odadaki ışık örneğiyle başlayın. Kendi çekiminiz varsa ürün tanıtımını, çizimleriniz varsa animasyon serisini deneyin. Aşağıdaki örnekler Motion Foundry 1.6.2 içindir.
 
 ## 1. Mimari animasyon · Gölge nereye düşer?
 

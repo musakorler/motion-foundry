@@ -37,23 +37,36 @@ function aspectHint(s){
  if(/\bsquare\b|(?:^|[,;·]\s*|\b(?:oran|format)\s*[:=]?\s*)kare\b(?=\s*(?:$|[,;·]|\b(?:video|film|animasyon|format|cikti|kadraj|goruntu)))/m.test(s))return '1:1';
  return null;
 }
+// Work on the unquoted, time-range-masked copy only. A rejection applies
+// to the adjacent setting, never to the whole clause or to a later value.
+const setting=[
+ /\d{3,5}\s*[x×]\s*\d{3,5}/, /(?:16\s*:\s*9|9\s*:\s*16|4\s*:\s*5|1\s*:\s*1|2[.,]39(?:\s*:\s*1)?)/,
+ /\d+(?:[.,]\d+)?[ \t-]*(?:fps|frames per second|kare\s*\/\s*(?:sn|saniye|s)|saniye(?:lik)?|seconds?|secs?|sn|s|minutes?|min|dakika(?:lik)?|dk)/,
+ /(?:fps|kare hizi|frame rate)\s*[:=]?\s*\d+/, /(?:\d{3,4}p|[48]k|uhd|fhd|full hd|mov|webm|prores|mp4)/,
+ /(?:dikey|yatay|vertical|horizontal|square|portrait|landscape|mute[d]?|sessiz|silent|no sound|no audio)/
+].map(r=>r.source).join('|');
+const rejectedSetting=new RegExp(
+ '\\b(?:not|instead of|rather than|do not use|don[’\\x27]t use)\\s+(?:a |an )?(?:'+setting+')\\b'+
+ '|\\b(?:'+setting+')\\s+(?:degil|yerine|olma(?:sin|yan|dan)|istemiyor(?:um|uz)|kullanma(?:yin)?)\\b','g');
+const chosen=s=>s.replace(rejectedSetting,' ').replace(/\b(?:do not|don['’]t|never)\s+mute\b/g,' ');
+
 // A brief silence or a quiet gesture is a cue, not a request to mute the film.
 export function silentAudio(text){
- return /\b(?:no (?:audio|sound)\b|without (?:audio|sound)\b|mute(?:d)?\b|sessize al|ses kullanma\b|sessiz\b|silent\b)(?!\s+(?:for|bir an|bir sure|moment|pause|beat|briefly|\d))/.test(clean(text));
+ return /\b(?:no (?:audio|sound)\b|without (?:audio|sound)\b|mute(?:d)?\b|sessize al|ses kullanma\b|sessiz\b|silent\b)(?!\s+(?:for|bir an|bir sure|moment|pause|beat|briefly|\d))/.test(chosen(clean(unquoted(text))));
 }
 export function interpret(b){
  const ranges=timeRanges(b.prompt);
  const masked=unquoted(b.prompt);
  let i=0;
- const s=clean(ranges.map(r=>{
+ const s=chosen(clean(ranges.map(r=>{
   const head=masked.slice(i,r.at); i=r.until; return head;
- }).concat(masked.slice(i)).join(' '));
+ }).concat(masked.slice(i)).join(' ')));
  const from=/(?:\bfrom\b|\bbaslangic(?:ta)?\b)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:seconds?|secs?|saniye|sn\b|s\b)?|(\d+(?:[.,]\d+)?)\.?\s*(?:saniyeden|sn['’]?den|saniyede\b)/;
  const offset=s.match(from);
  const controls=s.replace(from,' ');
  const totals=[...controls.matchAll(total)].filter(m=>m[2]||m[4]||
   !/^\s*(?:frames?|shots?|scenes?|fps|kare|sahne|plan)\b/.test(controls.slice(m.index+m[0].length))).map(toDuration);
- const header=ranges.length?clean(masked.slice(0,ranges[0].at)).replace(from,' '):controls;
+ const header=ranges.length?chosen(clean(masked.slice(0,ranges[0].at))).replace(from,' '):controls;
  const generic=header.match(new RegExp('(?<![0-9:])(?<![0-9][.,])'+value));
  if(['ai','promo'].includes(b.mode)&&b.duration==null&&new RegExp('(?:^|[\\s:=])[-−]'+value).test(header))
   throw Error(b.language==='tr'?'Süre pozitif olmalı.':'Duration must be positive.');

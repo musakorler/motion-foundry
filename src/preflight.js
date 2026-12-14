@@ -1,5 +1,6 @@
 import {clean,unquoted} from './intent.js';
 import {positiveDirection,hasActor,hasSpeech,simulation} from './direction-cues.js';
+import {notesForScope} from './storyboard.js';
 import {slug} from './projects.js';
 import {tools} from './runtime.js';
 import {reviewClaims} from './claim-review.js';
@@ -26,7 +27,7 @@ function cues(text){
  const line=/(?:\b(?:ses|nefes|konus|soyl|bagir|fisilda|replik|dedi|says?\b|asks?\b|calls?\b|shouts?\b|whispers?\b|voice)[^.!?“"]{0,80}|^[ \t]*(?!(?:title|baslik|yazi|text|logo|caption)\b)[a-z]{2,30}[ \t]*:)\s*[“"][^"”\r\n]{1,250}["”]/m.test(raw)
   ||/[“"][^"”\r\n]{1,250}["”][,\s]*(?:der|diyor|dedi|diye|says?|said|whispers?|asks?)\b/.test(raw);
  const spoken=hasSpeech(s)||/\bspoken\b/.test(s);
- const noSpeech=!spoken&&(hasSpeech(direction)||/\b(?:diyalogsuz|konusmasiz|(?:without|no) (?:spoken )?speech)\b/.test(direction));
+ const noSpeech=!spoken&&(hasSpeech(direction)||/\b(?:diyalogsuz|konusmasiz|konusmadan|konusmasin|konusmaz|konusmuyor|(?:without|no) (?:spoken )?speech)\b/.test(direction));
  const dialogue=!noSpeech&&(line||spoken);
  const sync=/\b(?:dudak[^.!?\n]{0,50}senkron|lip[ -]?syn)/;
  const noSync=noSpeech||(sync.test(direction)&&!sync.test(s));
@@ -61,9 +62,9 @@ const fixes={
 const positive=obj=>Object.keys(obj).filter(k=>obj[k]);
 const unique=a=>[...new Set(a)];
 export function routeShots(plan,env,extra=[]){
- const common=cues(plan.context+'\n'+(plan.productionNotes??'')),shared=common.flags;
+ const common=cues(plan.context+'\n'+notesForScope(plan.productionNotes)),shared=common.flags;
  if(extra.some(s=>s.index>plan.scenes.length))throw Error('Requirement refers to a missing shot.');
- const inferred=plan.scenes.map(s=>cues(s.description));
+ const inferred=plan.scenes.map(s=>cues(s.description+'\n'+notesForScope(s.rules,s.index)));
  const lines=inferred.some(({flags})=>flags.dialogue||flags.lipSync)||
   extra.some(e=>e.requires.includes('dialogue')||e.requires.includes('lipSync'));
  const actors=env.scene?.actors??[];

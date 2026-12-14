@@ -92,7 +92,7 @@ export function workspace(base=root){
       review=existsSync(join(folder,'review.json'))?read(join(folder,'review.json')):null;
      }catch{return []}
      const p=r.project;
-     return [{id,title:p.title,profile:p.id,date:r.date,engine:p.engine,story:r.story,cad:!!r.cad,style:r.story?'story':r.cad?'massing':p.promo?'promo':p.style,camera:p.camera,motion:p.motion,seed:p.seed,
+     return [{id,title:p.title,source:r.story?'story':r.cad?'cad':'studio',format:'mp4',profile:p.id,date:r.date,engine:p.engine,story:r.story,cad:!!r.cad,style:r.story?'story':r.cad?'massing':p.promo?'promo':p.style,camera:p.camera,motion:p.motion,seed:p.seed,
        url:'/exports/'+id+'/movie.mp4',cover:'/exports/'+id+'/cover.jpg',duration:p.duration,passed:r.passed,
        daily:r.daily,file:join(folder,'movie.mp4'),review}];
     });

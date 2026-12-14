@@ -77,6 +77,8 @@ async function main(){
   console.log('CLI · '+JSON.stringify([process.execPath,join(root,'src','cli.js'),'brief',join(root,'examples','chat-brief.json')]));
   console.log('3/3 · '+host+' · '+cfg.skill);
   const skill=installSkill(cfg.skill,root,upgrade);
+  if(demo.version!==version||skillStatus(cfg.skill,root)!=='existing')throw Error('Verify the installed runtime, MCP and skill before using this profile.');
+  console.log('Runtime · MCP · Skill · '+version+' ✓');
   console.log('Skill · '+skill+' · '+(client==='codex'?'$':'/')+'motion-foundry');
   let registration;
   try{registration=await registerAgent({client,root})}

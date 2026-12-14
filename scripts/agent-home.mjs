@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '616f1e3cc4c96008c66de781c2073bf4278a9026':[
+  'b1c8ffa0a5c833cbec29ee10d33f847a9c6351979e655925f36575b5bbad2226',
+  '0b10370595aeb5f5d79b356f405d830b35f1a838682eb6eafbb10ad06bc6e276',
+  '6095333f694bc7dd53cb37fe6ec24cd857c3da2fbfe60cc54990ba17e69b9073',
+  '61bc8e42565af4cb19721b379aececc1bbad1a66ab3d4b3a6c1bf0aae3ed8e3a'
+ ],
  '63d46d312fd77f8c2cda3835e200d6d21f7fbaf8':["e32d0b5b1fd61d3aebc70a815b87fa2bba8c03f1b4b5443f552552f7acfb61de", "551c5bf33d1775c292d0aed1bd741f90fc47362ff112a48f9a12ef718c8e6e48", "d0182fba0cb79ee74927bacc03fd6e568e87e8e44c0763e599cfb48f156db22c", "14c94656875faec10fb4588e7cb5ae9f6df3f67451bfef7b52230c3bc3b86282"],
  'c00b2363806228102f129240afa750ff72fb2d5f':[
   '012987fdbc5a3340f7ca1914c86db9ae73e99ffbf434e707d32c58d56fa3bedb',
@@ -238,6 +244,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
  // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const currentBrief=!legacy;
+ if(legacy==='1.6.1')legacy=false;
  const recordedOnly=!legacy;
  if(legacy==='1.6.0')legacy=false;
  const sound=!legacy;
@@ -259,6 +267,8 @@ export function skillText(root,legacy=false){
    'description: Plan, create and review Motion Foundry videos in chat with local tools or optional approved cloud generation. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.',
   '---','','# Motion Foundry in chat','',
   'Use the user’s language. Work inside this chat. Use the motion-foundry MCP tools if available. Do not open Studio unless requested.',
+  ...(currentBrief?['Motion Foundry '+JSON.parse(read(new URL('../package.json',import.meta.url))).version+' · Check list_profiles for the installed runtime version.',
+   'Review the effective settings and exclusions before rendering. Check each shot prompt for shared constraints, local exceptions and private delivery notes. For a recording, select excerpts with the transcript and compare the cut with the speaker’s full statement. Verify visible counts, object state and action against the brief. For narrative work, check whether the action reads without explanatory titles. A passing technical check cannot certify meaning or factual accuracy.','']:[]),
   ...(sound?[
    '',
    "## Voice, mix and captions",
@@ -339,7 +349,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0','1.6.1'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

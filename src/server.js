@@ -19,27 +19,12 @@ import {validateSource} from './promo-schema.js';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {guide} from './director.js';
 import {editFilm,convertFilm,filmSettings} from './film.js';
-import {createWriteStream,mkdtempSync,rmSync,readdirSync,existsSync} from 'node:fs';
+import {createWriteStream,mkdtempSync,rmSync,existsSync} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
-import {produce,acquire} from './render.js';
+import {produce,acquire,interruptedExport,recoverExport} from './render.js';
 
-const take=/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/;
-function deliveries(ws){
- const out=[];
- for(const id of readdirSync(ws.exports).filter(k=>take.test(k)).sort().reverse()){
-  try{
-   const r=JSON.parse(readFileSync(join(ws.exports,id,'report.json'),'utf8'));
-   if(!r.passed||r.id!==id||!r.qa)continue;
-   const format=['mp4','mov','webm'].find(ext=>existsSync(join(ws.exports,id,'movie.'+ext)));
-   if(!format)continue;
-   const {width,height,duration,bytes}=r.qa;
-   out.push({id,format,width,height,bytes,duration,source:r.model?'ai':r.story?'story':r.cad?'cad':r.project?'studio':'film',
-    title:r.project?.title||r.settings?.title||id,url:'/exports/'+id+'/movie.'+format});
-   if(out.length>=60)break;
-  }catch{}
- }
- return out;
-}
+import {deliveries as listDeliveries,exportName as take} from './deliveries.js';
+const deliveries=ws=>Array.from(listDeliveries(ws,{limit:60}));
 async function upload(ws,req,progress,promo=false){
  const ext=promo?'mp4':req.headers['x-motion-ext'];
  const len=Number(req.headers['content-length']);
@@ -133,7 +118,7 @@ export async function serve(ws,port=4318,providerKey){
     if(ref)return json(readStory(ws,ref[1],ref[2]));
     if(path==='/api/state')return json({active:existsSync(join(ws.state,'active.json')),project:ws.get(),profiles:ws.profiles(),engines:tools().engines,history:ws.history(),token});
     if(path==='/sample.dxf')return stream(join(root,'examples/footprint.dxf'),req,res,'text/plain');
-    if(path==='/api/status')return json({busy,stage});
+    if(path==='/api/status')return json({busy,stage,...(!busy&&{interruption:interruptedExport(ws)})});
     if(path==='/promo-art.js'){
      promoArt??=(await build({entryPoints:[join(root,'engines/visual/promo-3d.js')],
       bundle:true,format:'esm',minify:true,write:false,legalComments:'inline'})).outputFiles[0].contents;
@@ -171,6 +156,11 @@ export async function serve(ws,port=4318,providerKey){
     let data;
     try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
     catch{return json({error:'Invalid JSON'},400)}
+    if(path==='/api/recover-export'){
+     if(busy||!data?.interruption||data.consent!=='RECOVER_LOCK')return json({error:'Confirm the interrupted export first.'},409);
+     recoverExport(ws,data.interruption);
+     return json({ok:true});
+    }
     if(path==='/api/brief')return json(await review.brief(data));
     if(path==='/api/tool-review'||path==='/api/render-approved'){
      const {project,language,reviewId}=data;

@@ -6,6 +6,7 @@ import {join,delimiter,resolve} from 'node:path';
 import {promisify} from 'node:util';
 import {root, localBlender} from '../scripts/blender.js';
 export {root};
+export const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
 export const run=promisify(execFile);
 const require=createRequire(import.meta.url), win=process.platform==='win32';
 export const hf=join(root,'node_modules/hyperframes/bin/hyperframes.mjs');
@@ -66,5 +67,5 @@ export async function diagnose(){
  for(const pkg of ['three','hyperframes','esbuild','@modelcontextprotocol/sdk'])versions[pkg]=JSON.parse(readFileSync(join(root,'node_modules',pkg,'package.json'))).version;
  const ok=t.engines.hyperframes&&['ffmpeg','ffprobe','chrome'].every(k=>!['missing','failed'].includes(checks[k]));
  const engines=Object.fromEntries(Object.entries(t.engines).map(([k,v])=>[k,ok&&v&&(k!=='blender'||checks.blender!=='failed')]));
- return {node:process.version,versions,checks,engines,ok};
+ return {version,node:process.version,versions,checks,engines,ok};
 }

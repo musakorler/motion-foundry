@@ -18,8 +18,8 @@ export function board(host,p,t,world=null){
  if(p.productionNotes){
   const notes=node('details');
   notes.append(node('summary',t('Yapım ve teslim notları','Production and delivery notes')),
-   node('p',t('Bu notlar yerel planda saklanır. Üretimden önce her klibin istemini kontrol et.',
-              'These notes stay in your local plan. Review each shot prompt before generation.')),
+   node('p',t('Görsel ve ses kısıtları klip istemlerine eklenebilir. Üretimden önce her istemi ve paylaşılacak bilgileri kontrol et.',
+              'Visual and audio constraints may be added to shot prompts. Check each prompt and what it shares before generating.')),
    node('p',p.productionNotes,'mf-description'));
   root.append(notes);
  }
@@ -38,6 +38,7 @@ export function board(host,p,t,world=null){
   card.append(node('div',num+'    /    '+range+' s    ·    '+Math.round(shot.duration*p.fps)+t(' kare',' frames'),'mf-time'),node('h3',shot.title));
   if(shot.description!==shot.title)card.append(node('p',shot.description,'mf-description'));
   const notes=node('dl');
+  if(shot.rules)notes.append(node('dt',t('Kısıtlar','Constraints')),node('dd',shot.rules,'mf-description'));
   for(const [label,key] of [[t('Kamera','Camera'),'camera'],[t('Işık','Light'),'light'],['VFX','vfx'],[t('Ses','Sound'),'sound'],[t('Devamlılık','Continuity'),'continuity']]){
    notes.append(node('dt',label),node('dd',shot[key]));
   }

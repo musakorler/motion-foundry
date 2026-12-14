@@ -1,7 +1,7 @@
 import {productionHistory} from './production-archive.js';
 // Shared by local stdio and the CLI. Only CLI arguments can name a JSON file.
 // The assistant supplies validated project data and export IDs, never paths.
-import {lstatSync,readdirSync,readFileSync} from 'node:fs';
+import {deliveries} from './deliveries.js';
 import {resolve} from 'node:path';
 import {z} from 'zod';
 import {assemble,assemblySchema} from './assembly.js';
@@ -60,21 +60,10 @@ export async function assembleClips(ws,input,onStage){
 }
 
 // Keep editorial feedback and scoring limited to profile renders, but let a
-// chat locate all completed MP4s. Assembly rechecks each file's hash on use.
+// chat locate all completed exports. Assembly rechecks each file's hash on use.
 export function chatHistory(ws){
  const rows=ws.history(),known=new Set(rows.map(r=>r.id));
- for(const id of readdirSync(ws.exports)){
-  if(known.has(id)||!/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/.test(id))continue;
-  try{
-   const folder=resolve(ws.exports,id),file=resolve(folder,'movie.mp4'),report=resolve(folder,'report.json');
-   if(!lstatSync(folder).isDirectory()||!lstatSync(file).isFile())continue;
-   const info=lstatSync(report);
-   if(!info.isFile()||info.size>1024*1024)continue;
-   const r=JSON.parse(readFileSync(report,'utf8'));
-   if(r.id!==id||r.passed!==true||!r.qa?.hash||!Number.isFinite(r.qa.duration))continue;
-   rows.push({id,file,duration:r.qa.duration,passed:true,...(r.engine==='cinema'?{title:r.title,world:r.world,revision:r.revision}:{}),...(r.engine==='performance'?{status:r.status,finalMovie:false,humanReviewRequired:true}:{}),engine:r.engine==='performance'?'performance':r.engine==='cinema'?'cinema':r.repair?'repair':r.assembly?'assembly':r.engine==='local-video'?'local-video':r.model?'ai':'film'});
-  }catch{ /* Ignore incomplete or unreadable outputs. */ }
- }
+ for(const row of deliveries(ws,{chat:true,known}))rows.push(row);
  const stamp=r=>r.id.replace(/^(\d{8})T(\d{9})Z-.+/,'$1T$2Z');
  return [...rows,...productionHistory(ws)].sort((a,b)=>{
   const key=r=>r.archiveId?r.date.replace(/[-:.]/g,''):stamp(r);

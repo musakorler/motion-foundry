@@ -8,7 +8,7 @@ Bu isteğe bağlı entegrasyon, Motion Foundry’yi Antigravity sohbetinde kulla
 2. [Kurulum gereksinimlerini](setup.md) inceleyin. Aşağıdaki komut yerel araçları kurar, örnek MP4 üretir ve kullanıcı düzeyinde bir beceri ile MCP sunucusu kaydeder. Bu ayarlar aynı kullanıcıya ait tüm projelerde ve Antigravity uygulamasında görülebilir.
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/mf.tgz agy
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz agy
 ```
 
 3. Yeni bir Antigravity sohbeti açın. Açık oturumda becerileri yenilemek için `/skills reload` kullanabilirsiniz. `/mcp` içinde `motion-foundry` bağlantısını ve araçları kontrol edin. Örnek istek aşağıdadır.

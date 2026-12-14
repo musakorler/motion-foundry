@@ -252,7 +252,10 @@ function help(){
 function download(r){
  const row=make('div','','row');row.append(make('strong',r.title||r.id));
  const info=r.qa||r,format=r.url.split('.').pop();
- row.append(make('small',format.toUpperCase()+' · '+info.width+' × '+info.height+' · '+Number(info.duration).toFixed(2)+' s · '+(info.bytes/1048576).toFixed(1)+' MiB'));
+ const kind={cinema:t('Sinema','Cinema'),assembly:t('Montaj','Assembly'),repair:t('Düzeltme','Repair'),
+  performance:t('Oyuncu','Performance'),film:t('Kurgu','Edit'),story:t('Hikâye','Story'),narration:t('Anlatım','Narration'),
+  studio:'Studio',ai:'AI',cad:'CAD','local-video':t('Yerel video','Local video')}[r.source];
+ row.append(make('small',(kind?kind+' · ':'')+format.toUpperCase()+' · '+info.width+' × '+info.height+' · '+Number(info.duration).toFixed(2)+' s · '+(info.bytes/1048576).toFixed(1)+' MiB'));
  const tools=make('div','','down'),save=link(t('İndir ↓','Download ↓'),r.url);
  save.download=r.id+'.'+format;tools.append(save);
  if(format!=='mov'){const view=link(t('İzle','Watch'),r.url);view.target='_blank';view.rel='noopener';tools.append(view)}
@@ -267,7 +270,18 @@ function download(r){
 }
 async function exportsPanel(){
  open(t('Son çıktılar','Recent exports'));
- const items=await api('deliveries');
+ const [items,{interruption}]=await Promise.all([api('deliveries'),api('status')]);
+ if(interruption){
+  const message=t('Önceki üretim yarıda kalmış. Başka üretim çalışmadığından emin olun. Kilidi kaldırmak videoyu veya ücretli bir işlemi yeniden başlatmaz.',
+   'An export was interrupted. Make sure no other export is running. Releasing the lock will not restart rendering or any paid request.');
+  const notice=make('div',message,'row');
+  notice.append(button(t('Kilidi kaldır','Release lock'),async()=>{
+   if(!confirm(message))return;
+   await api('recover-export',{interruption,consent:'RECOVER_LOCK'});
+   notice.textContent=t('Kilit kaldırıldı. Üretimi yeniden başlatabilirsiniz.','Lock released. You can start a new export.');
+  }));
+  body.append(notice);
+ }
  body.append(make('p',t('En son 60 çıktı. Dönüştürme ayrı dosya oluşturur. ProRes daha fazla disk alanı kullanır.','Last 60 exports. Conversion creates a new file. ProRes needs more disk space.')));
  if(!items.length)body.append(link(t('İlk videonu oluştur ↗','Make your first video ↗'),'/stories'));
  for(const d of items)body.append(download(d));

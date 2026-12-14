@@ -3,8 +3,8 @@
 ## Choose a starting point
 
 - **Codex or Claude Code.** [Install from the local assistant](assistants.md). Use this path for chat-based rendering across projects. [Türkçe](sohbet.md)
-- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
-- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.1/Motion-Foundry-v1.6.1.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
+- **A first video.** Download [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html) and open it in current desktop Chrome or Safari. The same editor is included as `START.html` in the ZIP. It runs locally without installation. Choose **Create video → Download video** to save a 3–15 second MP4 or WebM, depending on the browser. Use **Save project** to keep an editable copy for Studio.
+- **The local Studio.** [Download the ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip). Extract the entire package to a trusted, writable folder on a local disk outside cloud sync. Use `SETUP.html` in that folder to read the installation steps offline. Initial setup requires internet.
 
 ## Windows
 
@@ -28,7 +28,7 @@ node scripts/launch.mjs
 
 The launcher installs dependencies, sets up base tools, runs tests and opens your browser. Later launches reuse completed setup when possible. Keep the terminal open. Use the **exact URL printed there**. If 4318 is occupied, Studio can use another free loopback port. An explicit `MOTION_PORT` stays fixed and can fail when busy. Different folders keep separate project histories. To stop, wait for any export to finish, save and press **Ctrl+C**.
 
-**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.1). Only run software you trust. Neither route above requires opening a `.command` file.
+**Mac download warning.** The preview ships as source code without a signed, notarized Mac app. If a `.command` file triggers a warning, dismiss it and keep [macOS protections](https://support.apple.com/en-us/102445) enabled. Check that the release came from the [project repository](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.2). Only run software you trust. Neither route above requires opening a `.command` file.
 
 ## Installation options
 
@@ -68,4 +68,4 @@ Each smoke test creates a temporary three-second, 24 fps export, checks its deco
 
 If browser setup fails, launch Chrome once, verify your OS dependencies and set CHROME_PATH. If a hash check fails, stop and use a verified distribution. Never disable Gatekeeper. Existing system Blender is reused. Otherwise the installer verifies the official archive, mounts the macOS image read-only and checks signatures before and after copying. No administrator account is needed for the project’s own files.
 
-If setup stopped unexpectedly, confirm that the process recorded in `.motion/launch.lock` has exited before removing a stale setup lock and rerunning the launcher. For an interrupted export, confirm that the render process has stopped and check recent exports before removing an abandoned `.motion/render.lock`. A single checkout runs one export at a time. A new export never overwrites an old video. Separate checkouts have independent settings and histories. Back up projects, exports and .motion/active.json before removing a checkout. The software does not register background jobs or alter global chat-client configuration.
+If setup stopped unexpectedly, confirm that the process recorded in `.motion/launch.lock` has exited before removing a stale setup lock and rerunning the launcher. If an export stops unexpectedly, open Recent exports. Studio offers recovery only when it can verify that the recorded process has exited. Review the list and confirm to archive the abandoned lock. Recovery never starts a new render or retries a cloud request. A single checkout runs one export at a time. A new export never overwrites an old video. Separate checkouts have independent settings and histories. Back up projects, exports and .motion/active.json before removing a checkout. The software does not register background jobs or alter global chat-client configuration.

@@ -90,6 +90,7 @@ test('a wrapped Turkish line stays on its speaking shot while contact, physics a
  const shots=routeShots(board,env);
  const requiring=key=>shots.filter(s=>s.requires.includes(key)).map(s=>s.index);
  assert.deepEqual(shots.map(s=>[s.firstFrame,s.endFrameExclusive]),[[0,30],[30,66],[66,96],[96,120]]);
+ assert.deepEqual(board.scenes.filter(s=>s.prompt.includes('Doğal Türkçe erkek diyaloğu')).map(s=>s.index),[2]);
  assert.deepEqual(requiring('contact'),[1,3]);
  assert.deepEqual(requiring('physics'),[1,3,4]);
  assert.deepEqual(requiring('dialogue'),[2]);
