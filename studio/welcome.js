@@ -1,6 +1,5 @@
 import {sampleBrief} from './board.js';
 import {production} from './production.js';
-import {promoPreview} from './promo-preview.js';
 const $=id=>document.getElementById(id);
 const make=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 const modal=$('panel'),body=$('body');
@@ -70,6 +69,7 @@ function sync(){
  for(const id of ['promo','story','film','ai'])$(id).setAttribute('aria-pressed',String(id===mode));
  $('local').textContent=mode==='ai'?t('YEREL VE BULUT ÜRETİMİ','LOCAL AND CLOUD GENERATION'):t('YEREL STÜDYO','LOCAL STUDIO');
  $('cast').hidden=promo||mode==='film';$('fields').classList.toggle('simple',$('cast').hidden);
+ $('format-field').hidden=promo;$('promo-depth-field').hidden=!promo;
  $('format').disabled=promo||mode==='ai';if($('format').disabled)$('format').value='mp4';
  $('duration').max=mode==='film'?600:120;
  $('duration').placeholder=t('Otomatik','Auto');
@@ -78,8 +78,8 @@ function sync(){
  $('aspect').replaceChildren(new Option(t('Otomatik','Auto'),'auto'),...options.map(r=>new Option(r,r)));
  if(options.includes(ratio))$('aspect').value=ratio;
  if(promo){
-  $('details').textContent=t('3–120 sn · HyperFrames ile yerel hareketli grafik. Önce sahneleri düzenle, sonra MP4 üret.',
-   '3–120 s · Local motion graphics with HyperFrames. Edit the scenes first, then export an MP4.');
+  $('details').textContent=t('3–120 sn · HyperFrames ile yerel MP4. Gün ışığı ve rüzgâr sahnelerini planda tek tek 2B veya 3B yapabilirsin.',
+   '3–120 s · Local MP4 with HyperFrames. In the preview, choose 2D or 3D for each daylight and wind scene.');
   $('prompt').placeholder=example();
   return;
  }
@@ -100,12 +100,14 @@ function sync(){
 }
 function labels(){
  $('format').options[0].text=t('Otomatik','Auto');
+ for(const [i,label] of [t('Otomatik','Auto'),t('2B','2D'),t('3B','3D')].entries())$('promo-depth').options[i].text=label;
  for(const [i,label] of [t('Otomatik','Auto'),t('Müzikli','Music'),t('Sessiz','Silent'),t('Kaynak videonun sesi','Source audio')].entries())$('promo-audio').options[i].text=label;
  $('promo-points').placeholder=t('Sahne başlığı | Kısa açıklama','Scene headline | Short detail');
  $('promo-values').placeholder=t('Etiket | Sayı','Label | Number');
  document.documentElement.lang=tr?'tr':'en';
  const words={
   promo:t('Tanıtım','Promo'),'promo-heading':t('Metin ve ses','Text and sound'),
+  'promo-depth-label':t('Mimari sahne','Architecture'),
   'promo-load':t('Kayıtlı projeyi aç','Open saved project'),
   'promo-add':t('MP4 seç ve yerel arşive ekle','Select MP4 and add to local archive'),
   'promo-tip':t('İsteğe bağlı. Bu alanları doldurursan videoda buradaki metinler kullanılır.',
@@ -113,7 +115,7 @@ function labels(){
   'promo-brand-label':t('Marka','Brand'),'promo-title-label':t('Başlık','Title'),
   'promo-subtitle-label':t('Alt başlık','Subtitle'),'promo-endcard-label':t('Kapanış metni','Closing line'),
   'promo-extra-label':t('Sahneler, grafik ve kaynak video','Scenes, chart and source video'),
-  'promo-points-label':t('Her sahne için bir satır yaz. Açıklama isteğe bağlı.','Enter one line per scene. Details are optional.'),
+  'promo-points-label':t('Her sahne için bir satır yaz. 2B ve 3B sahneleri otomatik eşleştirmek için boş bırak.','Enter one line per scene. Leave blank for automatic 2D and 3D pairs.'),
   'promo-values-label':t('Sütun grafiği için 2–5 satır gir. Binlik ayırıcı kullanma.','For a bar chart enter 2–5 lines. Omit thousands separators.'),
   'promo-footage-label':t('İzinli yerel videonun arşiv kimliği','Approved local video archive ID'),
   importPlan:t('Kaydedilmiş planı aç','Open saved plan'),cadence:t('Teslim kare hızı','Delivery fps'),delivery:t('Teslim çözünürlüğü','Delivery resolution'),
@@ -245,6 +247,8 @@ async function loadBoard(file){
 }
 function promoOptions(){
  const copy={};
+ const depth=$('promo-depth').value;
+ if(depth!=='auto')copy.depth=depth;
  for(const key of ['title','brand','subtitle','endcard']){
   const value=$('promo-'+key).value.trim();
   if(value)copy[key]=value;
@@ -277,26 +281,39 @@ function promoOptions(){
  }
  return copy;
 }
-function promoPanel(result){
+async function promoPanel(result){
+ const {project:p,modules=[],blockers=[],suggestions=[]}=result;
+ const ready=result.status==='ready'&&!blockers.length&&p?.engine==='hyperframes'&&p.promo?.scenes?.length;
+ // Don't build or download the Three.js bundle on unrelated Studio screens.
+ const {promoPreview}=ready?await import('./promo-preview.js'):{};
  open(t('Tanıtım planı','Promo plan'));
  modal.classList.add('mf-wide');
- const {project:p,modules=[],blockers=[],suggestions=[]}=result;
- const names={hyperframes:'HyperFrames',score:t('Müzik','Music'),'source-audio':t('Kaynak sesi','Source audio'),
+ const names={hyperframes:'HyperFrames',gsap:'GSAP',three:'Three.js',score:t('Müzik','Music'),'source-audio':t('Kaynak sesi','Source audio'),
   performance:t('Oyunculuk','Performance'),voice:t('Seslendirme','Voice'),cad:'CAD',cinema:t('3B sahne','3D scene'),
-  type:t('Tipografi','Typography'),wind:t('Rüzgâr','Wind'),daylight:t('Gün ışığı','Daylight'),
+  type:t('Tipografi','Typography'),wind:t('Rüzgâr (2B)','Wind (2D)'),daylight:t('Gün ışığı (2B)','Daylight (2D)'),
+  wind3d:t('Rüzgâr (3B)','Wind (3D)'),daylight3d:t('Gün ışığı (3B)','Daylight (3D)'),
   flow:t('Akış','Flow'),bars:t('Sütun grafiği','Bar chart'),footage:t('Video','Footage'),close:t('Kapanış','Closing')};
  const labelOf=kind=>Object.hasOwn(names,kind)?names[kind]:kind;
- const ready=result.status==='ready'&&!blockers.length&&p?.engine==='hyperframes'&&p.promo?.scenes?.length;
  const seconds=new Intl.NumberFormat(tr?'tr-TR':'en-US',{maximumFractionDigits:3});
  if(p)body.append(make('div',['HyperFrames',p.width+' × '+p.height,p.duration+' s',p.fps+' fps',
   p.promo?.sourceAudio?names['source-audio']:p.audio?t('Müzikli','Music'):t('Sessiz','Silent'),'MP4'].join(' · '),'mf-summary'));
  const monitor=make('div','','promo-viewer');
  if(ready)body.append(monitor);
- const concept=make('p',result.concept||'');
- if(result.concept||modules.length){
+ const concept=make('p',result.concept||''),visuals=make('p','','mf-time');
+ function describeScenes(){
+  // A comparison keeps the same headline in both drawings.
+  if(!p.promo.footage)concept.textContent=p.promo.scenes.map(s=>s.headline)
+   .filter((line,i,lines)=>line&&line!==lines[i-1]).join(' → ');
+  const kinds=new Set(p.promo.scenes.map(s=>s.kind));
+  const spatial=kinds.has('wind3d')||kinds.has('daylight3d');
+  visuals.textContent=['gsap',...(spatial?['three']:[]),...kinds].map(labelOf).join(' · ');
+ }
+ if(ready||result.concept||modules.length){
   body.append(make('h3',t('Görsel fikir','Visual concept')));
-  if(result.concept)body.append(concept);
-  if(modules.length)body.append(make('p',modules.filter(m=>!p||!['hyperframes','score','source-audio'].includes(m)).map(labelOf).join(' · '),'mf-time'));
+  if(ready)describeScenes();
+  else visuals.textContent=modules.map(labelOf).join(' · ');
+  if(concept.textContent)body.append(concept);
+  if(visuals.textContent)body.append(visuals);
  }
  if(!ready){
   body.append(make('h3',t('Üretim için eksikler','Before you can export')));
@@ -315,7 +332,7 @@ function promoPanel(result){
  while(monitor.nextSibling)editor.append(monitor.nextSibling);
  const split=make('div','','promo-workspace');
  split.append(monitor,editor);body.append(split);
- const refresh=promoPreview(monitor,p,t);
+ const refresh=promoPreview(monitor,p,t,labelOf);
  refresh(0);
  editor.append(make('h3',t('Sahneleri düzenle','Edit scenes')));
  const grid=make('div','','mf-shots promo-scenes'),inputs=[];
@@ -339,8 +356,8 @@ function promoPanel(result){
   if(!p.promo.footage&&!scene.values){
    const kind=make('select');
    kind.setAttribute('aria-label',num+' · '+t('Görsel','Visual'));
-   for(const tag of ['wind','daylight','flow','type','close'])kind.add(new Option(labelOf(tag),tag));
-   kind.value=scene.kind;kind.onchange=()=>{scene.kind=kind.value;change(index)};
+   for(const tag of ['wind','wind3d','daylight','daylight3d','flow','type','close'])kind.add(new Option(labelOf(tag),tag));
+   kind.value=scene.kind;kind.onchange=()=>{scene.kind=kind.value;describeScenes();change(index)};
    controls.push(kind);card.append(kind);
   }else clock.textContent+=' · '+labelOf(scene.kind);
   if(scene.values?.length)card.append(make('p',scene.values.map(v=>v.label+'  '+v.value).join(' · ')));
@@ -354,7 +371,7 @@ function promoPanel(result){
     scene[key]=input.value.trim().replace(/[\r\n\t]+/g,' ');
     if(index===0)p[key==='headline'?'title':'subtitle']=scene[key];
     if(scene.kind==='close'&&key==='headline')p.endcard=scene[key].length<=48?scene[key]:'';
-    if(key==='headline'&&!p.promo.footage)concept.textContent=p.promo.scenes.map(x=>x.headline).join(' → ');
+    if(key==='headline')describeScenes();
     change(index);
    };
    input.onfocus=()=>refresh(index);
@@ -393,7 +410,7 @@ function promoPanel(result){
   }catch(error){status.textContent='';throw error}
   finally{for(const el of [...inputs,...controls,back,source])el.disabled=false}
  },'hot');
- render.id='promo-render';
+ source.id='promo-download';render.id='promo-render';
  actions.append(back,source,render);editor.append(grid);monitor.append(actions,status,output);
 }
 async function plan(saved){
@@ -516,8 +533,8 @@ async function start(){
   if(!file)return;
   if(file.size>256*1024)throw Error(t('En fazla 256 KB boyutunda bir JSON seç.','Choose a JSON up to 256 KB.'));
   const data=JSON.parse(await file.text());
-  if(data.promo?.scenes)promoPanel(await api('promo-review',data));
-  else if(data.mode==='promo')promoPanel(await api('brief',data));
+  if(data.promo?.scenes)await promoPanel(await api('promo-review',data));
+  else if(data.mode==='promo')await promoPanel(await api('brief',data));
   else throw Error(t('Bir tanıtım projesi seç.','Choose a promo project.'));
  });
  $('planFile').onchange=task(async()=>{
@@ -545,10 +562,10 @@ async function start(){
   const take=params.get('take'),profile=params.get('profile');
   if(take&&/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/.test(take)){
    const {project}=await (await fetch('/exports/'+take+'/report.json')).json();
-   if(project?.promo)promoPanel(await api('promo-review',project));
+   if(project?.promo)await promoPanel(await api('promo-review',project));
   }else if(profile){
    const p=(await api('state')).profiles.find(x=>x.id===profile);
-   if(p?.promo)promoPanel(await api('promo-review',p));
+   if(p?.promo)await promoPanel(await api('promo-review',p));
   }
  }
 }

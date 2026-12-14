@@ -30,7 +30,7 @@ import {shots,shot} from './shots.js';
 // or assistant API keys to Chrome, encoders or any other child processes.
 for(const key of ['MOTION_GEMINI_KEY','MOTION_FAL_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY','FAL_KEY'])delete process.env[key];
 const ws=workspace();
-const server=new McpServer({name:'motion-foundry',version:'1.2.1'});
+const server=new McpServer({name:'motion-foundry',version:'1.3.0'});
 function tool(name,description,inputSchema,readOnlyHint,fn){
  server.registerTool(name,{description,inputSchema,annotations:{readOnlyHint,openWorldHint:false,destructiveHint:name==='save_profile'||name==='rate_export'}},async data=>{
   try{

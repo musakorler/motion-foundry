@@ -1,0 +1,18 @@
+{
+  "mode": "promo",
+  "world": "none",
+  "language": "tr",
+  "prompt": "Gün ışığı ve rüzgâr sahnelerini hem 2B hem 3B üretip karşılaştır.",
+  "aspect": "16:9",
+  "resolution": "1080p",
+  "duration": 16,
+  "fps": 30,
+  "promo": {
+    "depth": "auto",
+    "accent": "#008b97",
+    "background": "#f8f8f3",
+    "ink": "#152e32",
+    "motion": "smooth",
+    "audio": true
+  }
+}

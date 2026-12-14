@@ -88,10 +88,24 @@ test('1.2.0 recognizes both ignore-file names on POSIX and Windows but still ver
  assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
  assert.equal(read(join(root,'projects','data')),'projects');
 });
-test('The 1.2.0 skill remains current and custom changes are preserved',t=>{
+test('1.2.1 recognizes both ignore-file names on POSIX and Windows and verifies installed bytes',t=>{
+ const {root,source}=lab(t);
+ const commit='0711b81a5d17c04d6b8fc9792eb3e84cc49edf12';
+ for(const digest of [
+  'c36c6d1a203ec1d4f2a1801c833c8ca7a9572b0e6405173f12e48f29e1eed9d2',
+  '9ad16cdfff5a1eb9217e6801dc4ba67af02b0c2bb6ff68b537cc7d2c607d11ee',
+  '320858b3e2d90cad9859ab3ff12476dc50355974d6c8f57cfb92ea95ca558931',
+  '137a7cdde432c7cb8a3dea0ccaa872def7fdef119794a4bb6ec177cd9468031b'
+  ]){
+  assert.ok(isKnownReleaseMarker({commit,digest}));
+  writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({commit,digest}));
+  assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('must verify installed bytes first')),/Unknown or modified/);
+ }
+ assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
+});
+test('Current skill covers both architecture pairs and preserves custom changes',t=>{
  const {root,file,dir}=lab(t);
- const template=skillText('mf-root').replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
- assert.equal(createHash('sha256').update(template).digest('hex'),'a248c4838f04647cb49e8aa652a9672ffda7564c0153cd64d6789e7de3d6bef9');
+ for(const token of ['architecture.json','daylight3d','wind3d','promo.depth','Three.js','GSAP'])assert.ok(skillText(root).includes(token),token);
  writeFileSync(file,skillText(root));
  assert.equal(installSkill(dir,root,true),'existing');
  writeFileSync(file,skillText(root)+'custom');
@@ -156,7 +170,8 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['0.8.0','ec39f800553965cf64b299d8e2e7f9d7213c92de7221d7040d5b716d6800b5c3'],
   ['1.0.0','0e88a723c308ac4642642028bd64c7f60fc52ce719a2191a513079fdf9f04879'],
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
-  ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3']
+  ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
+  ['1.2.1','a248c4838f04647cb49e8aa652a9672ffda7564c0153cd64d6789e7de3d6bef9']
  ]){
   const template=skillText('mf-root',version).replaceAll(JSON.stringify(process.execPath),'"node"').replaceAll('\\\\','/');
   assert.equal(createHash('sha256').update(template).digest('hex'),expected);

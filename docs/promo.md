@@ -9,12 +9,20 @@ Bir izleyicinin filmden sonra cevaplayabileceği tek bir soruyla başlayın. Har
 3. **Tanıtım planını göster** ile hareketi inceleyin. Zaman cetvelini sürükleyin. Bir metin alanına tıklamak ilgili sahneyi gösterir. Görsel türü, hareket hızı ve renkler değiştirilebilir. Önizleme sessizdir. Kaynak video kullanan planlarda görüntü ve ses, üretilen MP4 üzerinden kontrol edilir.
 4. **Projeyi indir** düzenlenebilir JSON'u saklar. **Yerel MP4 üret** ayrı bir çıktı oluşturur. Teknik doğrulamadan geçen filmin görüntüsünü, okunurluğunu ve sesini paylaşmadan önce kontrol edin.
 
+### Gün ışığı ve rüzgârı 2B ve 3B karşılaştırma
+
+**Mimari sahne** alanını **Otomatik** bırakın. “Gün ışığı ve rüzgâr sahnelerini hem 2B hem 3B üretip karşılaştır” yazın. [Hazır örnek](../examples/architecture.json) aynı isteği 16 saniyeye böler. Önce ofis kesitini, ardından kuleyi görürsünüz. Her konunun iki görünümü art arda dörder saniye oynar. Tek bir görünüm için **2B** veya **3B** seçin. Planda sahne menüsünden bu seçimi ayrı ayrı değiştirebilirsiniz. Kaydedilen proje, her sahnenin son seçimini saklar.
+
+* **Gün ışığı** için 2B çizim pencerenin zemine düşen izini gösterir. 3B modelde aynı güneş hareketiyle pencere kayıtlarının ve eşyaların gölgeleri yer değiştirir.
+* **Rüzgâr** için 2B çizimde akış izlerini sabit açıdan takip edin. 3B modelde kamera hareket ederken kulenin önünden, arkasından ve üzerinden geçen akış çizgilerini karşılaştırın.
+* 3B görünüm, WebGL 2 destekli tarayıcı gerektirir. Önizleme ve video aynı yerel Three.js sahnesini kullanır. HyperFrames, GSAP zaman çizelgesini kare kare ilerletir. 2B çıktılar Three.js yüklemez. Bu modeller temsili çizimlerdir. Gerçek bir binanın gün ışığı, rüzgâr hızı veya basınç değerlerini hesaplamaz.
+
 ### Hangi sahne ne zaman kullanılır?
 
 | İhtiyaç | Görüntü | Gereken kaynak |
 | --- | --- | --- |
 | Kısa fikir, slogan veya kapanış | Hareketli yazı veya kapanış | Gösterilecek metin |
-| Yapı çevresindeki rüzgâr, odada gün ışığı | Zamana bağlı çizim | Temsili anlatım yeterliyse ek dosya gerekmez |
+| Yapı çevresindeki rüzgâr, odada gün ışığı | 2B çizim veya 3B model | Temsili anlatım yeterliyse ek dosya gerekmez |
 | Akış, devre veya süreç | Hareketli bağlantılar | Sahneye ait kısa açıklama |
 | Değerlerin karşılaştırılması | Sıfır çizgili çubuk grafiği | 2–5 satır etiket ve sayı, örneğin `Ocak | 12,5` |
 | Gerçek konum, ürün görüntüsü, oyuncu veya ses | Tam kadraj MP4 üstüne yazı | Kullanma izni bulunan çekim, varsa gerekli ses |
@@ -38,6 +46,7 @@ Start with the reference and the subject. Inspect motion and audio, then select 
 
 * Use `plan_brief` with `mode: "auto"` for route selection, or `mode: "promo"` with `world: "none"`. Review modules and blockers. `ready` means a plan exists. Edit the returned project and call `validate_project` and `render_project` for an authorized export. Never upload, charge or publish through a fallback.
 * Copy in `promo.points` accepts optional `kind` and `detail`. For `bars` supply `values` with two to five label/value objects. For exact timing, put a contiguous range for every point in the prompt, beginning at zero. Attach chart values to their timed point. Without time codes, the planner allocates whole frames using reading load and chart density.
-* New drawings belong in reviewed source code. Add the kind in `src/promo-schema.js`, its selection rule in `src/promo.js`, the drawing in `engines/visual/promo.js` and the local controls in `studio/welcome.js`. The preview and HyperFrames export share the drawing function. Use absolute time, design for both orientations and keep imported data inert. Never evaluate scripts in a brief or imported project.
+* For architectural diagrams, `promo.depth` accepts `auto`, `flat` and `three`. Auto uses architectural context or a specific 3D request. Set `points[].kind` to `wind` / `daylight` for 2D or `wind3d` / `daylight3d` for 3D. An explicit 2D kind stays flat even with the 3D default. Explicit 3D with a flat-only request reports a conflict. Provide both kinds yourself when supplying points or timecodes for a comparison. For matched exports, duplicate the project and change only the relevant scene kinds and ID to preserve the seed, score and timing.
+* New drawings belong in reviewed source code. Add the kind in `src/promo-schema.js`, its selection rule in `src/promo.js`, the drawing in `engines/visual/promo.js` or its Three.js layer in `engines/visual/architecture.js` and the local controls in `studio/welcome.js`. The preview and HyperFrames export share the drawing function. Use absolute time, design for both orientations and keep imported data inert. Never evaluate scripts in a brief or imported project.
 * For specialized footage, prepare the necessary shot in a suitable local workflow and attach the authorized MP4. The promo planner can signal missing CAD, 3D, voice or actor sources. It cannot produce these performances itself. Keep the underlying sources and verify cuts, sync and content separately.
 * Run `npm test`, `npm run smoke:home`, `npm run smoke:promo` and `npm run smoke:stories`. Review actual decoded results as well.

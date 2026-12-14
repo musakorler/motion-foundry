@@ -1,4 +1,4 @@
-// Pure Canvas 2D. All motion, including individual tracers, is evaluated at the
+// Canvas composition. All motion, including individual tracers, is evaluated at the
 // requested time. The diagrams illustrate mechanisms, never measured results.
 const tau = Math.PI * 2
 const clamp = x => Math.max(0, Math.min(1, x))
@@ -162,14 +162,14 @@ function wind(c, s) {
   grid(c, plinth[0], plinth[1], plinth[3], plinth[2], 11, faint)
   grid(c, plinth[0], plinth[3], plinth[1], plinth[2], 10, faint)
   const low = [[-131, -104], [140, -104], [140, 104], [-131, 104]]
-  const high = low.map(([x, y]) => [x * .73 + 6, y * .87 + 5])
+  const high = low
   const height = 460 - 115 * strength * (1 - entry)
   const base = low.map(([x, y]) => iso(x, y, 0))
   const roof = high.map(([x, y]) => iso(x, y, height))
   function traces(front) {
     c.save()
-    for (let i = 0; i < 25; i++) {
-      const u = i / 24
+    for (let i = 0; i < 19; i++) {
+      const u = i / 18
       const offset = Math.sin(seed + i * 5.89)
       const phase = fract(.29 * t + .409 * i + seed)
       const y = 108 + u * 518
@@ -183,15 +183,15 @@ function wind(c, s) {
           7 * Math.sin(x * .012 - t + offset) +
           wake * 29 * Math.sin(x * .024 - 2.7 * t + u * 11)]
       }
-      const a = front ? blend(blue, ink, .26) : blue
+      const a = front ? blend(blue, ink, .42) : blend(blue, ink, .13)
       const pts = Array.from({ length: 76 }, (_, j) => sample(5 + j * 13.2))
-      c.globalAlpha = front ? .56 : .42
-      path(c, pts, null, gradient(c, [5, 0], [995, 0], [a+'00', a, a, a, a+'00']), i % 3 ? 1.4 : 2.1)
+      c.globalAlpha = front ? .73 : .55
+      path(c, pts, null, gradient(c, [5, 0], [995, 0], [a+'00', a, a, a, a+'00']), i % 3 ? 2.1 : 3.2)
       const x = 1000 * phase
       c.globalAlpha = clamp(Math.min(phase, 1 - phase) * 9)
       const stroke = front ? blend(accent, ink, .39) : thin
-      path(c, Array.from({ length: 9 }, (_, j) => sample(x - (8 - j) * 4)), null, stroke, 2.5)
-      disc(c, ...sample(x), 3.4, front ? accent : blue, stroke, 1)
+      path(c, Array.from({ length: 9 }, (_, j) => sample(x - (8 - j) * 5)), null, stroke, 3.6)
+      disc(c, ...sample(x), 4.5, front ? accent : blue, stroke, 1.4)
     }
     c.restore()
   }
@@ -201,8 +201,8 @@ function wind(c, s) {
     const fill = i === 2 ? [blend(warm, paper, .55), warm, blend('#ed7044', warm, .2)]
       : [blend(blue, ink, .3), blue, blend(blue, paper, .5)]
     path(c, [a, b, e, d], gradient(c, a, e, fill), ink, 3)
-    grid(c, a, b, d, e, i === 1 ? 9 : 12, ink+'9e', 1.65)
-    grid(c, a, d, b, e, 20, ink+'94', 1.4)
+    grid(c, a, b, d, e, 8, ink+'9e', 1.65)
+    grid(c, a, d, b, e, 16, ink+'94', 1.4)
     const sheen = .45 + .3 * Math.sin(t * .92)
     path(c, [between(a,b,sheen), between(d,e,sheen), between(d,e,sheen+.18), between(a,b,sheen+.06)], '#ffffff23')
   }
@@ -213,9 +213,8 @@ function wind(c, s) {
   traces(true)
 }
 
-function daylight(c, s) {
-  const { paper, ink, accent, t, progress, strength, entry } = s
-  const faint = blend(paper, ink, .21), thin = blend(paper, ink, .6)
+function sunPath(c, { paper, ink, accent, t, progress, strength }) {
+  const thin = blend(paper, ink, .6)
   const gold = blend('#ffc447', accent, .18)
   const angle = .48 + (progress - .5) * strength * .72
   const sun = [503 + 426 * Math.sin(angle), 459 - 407 * Math.cos(angle)]
@@ -237,13 +236,20 @@ function daylight(c, s) {
     const point = r => [sun[0] + Math.cos(a) * r, sun[1] + Math.sin(a) * r]
     path(c, [point(37), point(47)], null, gold, 3.5)
   }
+  return { angle, gold }
+}
+
+function daylight(c, s) {
+  const { paper, ink, accent, strength, entry } = s
+  const faint = blend(paper, ink, .21), thin = blend(paper, ink, .6)
+  const { angle, gold } = sunPath(c,s)
   const floor = slab(c, [-244,-193,488,386,-20], 20, [paper,faint,paper], thin, 2)
   const h = 243 - 75 * strength * (1-entry)
   const [back, right, front, left] = floor
   const top = floor.map(([x,y]) => [x,y-h])
-  const depth = .33 + angle * .45
+  const depth = .105 + angle * 1.22
   path(c, floor, gradient(c, iso(0,-193,0), iso(0,193,0),
-    [gold, blend(gold,paper,.38), blend(paper,accent,.38), blend('#4588ba',paper,.45)]))
+    [blend('#6e8494',paper,.52), blend('#758d9b',paper,.28)]))
   grid(c, back, right, left, front, 16, ink+'2c')
   grid(c, back, left, right, front, 12, ink+'2c')
   // The window bay projects onto the floor plane. Its mullion shadows move
@@ -252,17 +258,19 @@ function daylight(c, s) {
   path(c, floor, null, thin)
   c.closePath()
   c.clip()
-  const far = x => iso(x - angle * 145, -193 + 422 * depth, 0)
+  const ray = (x,k) => iso(x - (angle-.22) * 163 * k, -193 + 386 * depth * k, 0)
+  const sunshine = gradient(c,ray(0,0),ray(0,1),[blend(gold,paper,.36),blend(gold,paper,.64)])
   for (let i = 0; i < 6; i++) {
     const x = -244 + i * 488 / 6, y = x + 76
-    path(c, [iso(x,-193,0), iso(y,-193,0), far(y),far(x)], '#fff4b88c')
+    for (const [a,b] of [[.065,.485],[.515,1]])
+      path(c,[ray(x,a),ray(y,a),ray(y,b),ray(x,b)],sunshine)
   }
   c.restore()
   path(c, [back,left,top[3],top[0]], blend(paper,ink,.09), ink, 3)
   const glass = gradient(c, top[0], right, [blend('#97c7da',paper,.38),paper,blend('#8bc3d9',paper,.36)])
   path(c, [back,right,top[1],top[0]], glass, ink, 3)
   grid(c, back, right, top[0], top[1], 6, thin, 6)
-  grid(c, back, top[0], right, top[1], 4, thin, 1.6)
+  grid(c, back, top[0], right, top[1], 2, thin, 3.8)
   for (let i=0; i<=6; i++) {
     const x = 5 + i*29
     path(c, [iso(-243,x,58),iso(-243,x,h-25)], null, thin, 2)
@@ -276,7 +284,10 @@ function daylight(c, s) {
     for (const [a,b] of legs)
       path(c, [iso(x+a,y+b,0),iso(x+a,y+b,59)], null, thin, 4)
     slab(c, [x-5,y-4,123,62,56], 7, [paper,faint,paper], thin, 2)
-    slab(c, [x+43,y+8,44,28,63], 2, [blend(paper,accent,.68),thin,faint], thin)
+    slab(c, [x+35,y+8,44,28,63], 2, [faint,thin,faint], thin)
+    path(c,[iso(x+35,y+8,65),iso(x+79,y+8,65),iso(x+79,y+4,92),iso(x+35,y+4,92)],
+      blend('#62a1b3',paper,.25),thin,2)
+    slab(c,[x+86,y+8,22,28,63],2,[blend(gold,paper,.38),thin,faint],thin)
     slab(c, [x+31,y+80,49,36,33], 6, [paper,faint,faint], thin)
     slab(c, [x+31,y+111,49,5,39], 38, [paper,faint,paper], thin)
     path(c,[iso(x+55,y+98,0),iso(x+55,y+98,33)],null,thin,5)
@@ -436,16 +447,30 @@ function lettering(c,p,scene,s,wide) {
   if (!isEnd) {
     const y = top - u*(wide ? .042 : .022)
     c.fillStyle = accent
-    c.fillRect(x,y,u*(.055 + .073*entry),u*.008)
+    const length = u*(.055 + .073*entry)
+    c.fillRect(x,y,length,u*.008)
+    // Label matched views without changing the script or authored single shots.
+    const base = scene.kind.replace(/3d$/, '')
+    const spatial = base !== scene.kind
+    const other = spatial ? base : base+'3d'
+    if ((base === 'wind' || base === 'daylight') &&
+        !/\b[23][bd]\b/i.test(headline+' '+detail) &&
+        p.promo.scenes.some(shot => shot.kind === other && shot.headline === headline)) {
+      const label = (spatial ? '3' : '2') + (p.promo.language === 'tr' ? 'B' : 'D')
+      const mark = fit(c,label,u*.1,u*.043,u*.037,700)
+      textBlock(c,mark,x+length+u*.02,y+u*.004-mark.height*.5,ink,1,0,'left')
+    }
   }
   textBlock(c,heading,x,top,ink,entry,strength*.8,align)
   textBlock(c,fine,x,top+heading.height+gap,blend(ink,paper,.14),entry-.056,strength,align)
 }
 
-export function drawPromo(ctx, p, time) {
+export function drawPromo(ctx, p, time, spatial) {
   const { width:w, height:h, promo } = p
-  const scene = promo.scenes.find(s => time >= s.start && time < s.end)
-    || (time < promo.scenes[0].start ? promo.scenes[0] : promo.scenes.at(-1))
+  // GSAP can round seconds to six decimals. Compare frame numbers at
+  // fractional cuts just as the Studio playhead does, including after a seek.
+  const frame = Math.floor(time*p.fps + .0001)
+  const scene = promo.scenes.find(s => frame < Math.round(s.end*p.fps)) || promo.scenes.at(-1)
   const duration = scene.end - scene.start
   const progress = clamp((time-scene.start)/duration)
   const speed = p.motion === 'kinetic' ? 1.36 : p.motion === 'minimal' ? .45 : 1
@@ -471,19 +496,24 @@ export function drawPromo(ctx, p, time) {
       const scale = wide ? Math.min(w*.512/1000,h*.91/850) : Math.min(w*.978/1000,h*.535/850)
       const x = wide ? w*.731 : w*.5, y = h*(wide ? .5 : .697)
       ctx.save()
-      ctx.translate(x,y)
-      ctx.scale(scale,scale)
-      ctx.translate(-500,-425)
-      const wash = ctx.createRadialGradient(500,425,0,500,425,480)
-      wash.addColorStop(0,s.accent+'20')
-      wash.addColorStop(1,s.accent+'00')
-      disc(ctx,500,425,480,wash)
-      if (scene.kind === 'wind') wind(ctx,s)
-      else if (scene.kind === 'daylight') daylight(ctx,s)
-      else if (scene.kind === 'flow') flow(ctx,s)
-      else if (scene.kind === 'bars') bars(ctx,s,scene.values,promo.language==='tr'?'tr-TR':'en-US')
-      else fins(ctx,s)
-      ctx.restore()
+      try {
+        ctx.translate(x,y)
+        ctx.scale(scale,scale)
+        ctx.translate(-500,-425)
+        const wash = ctx.createRadialGradient(500,425,0,500,425,480)
+        wash.addColorStop(0,s.accent+'20')
+        wash.addColorStop(1,s.accent+'00')
+        disc(ctx,500,425,480,wash)
+        if (scene.kind === 'wind3d' || scene.kind === 'daylight3d') {
+          if (!spatial) throw Error('3D scenes require the Three.js promo renderer.')
+          if (scene.kind === 'daylight3d') s.sun = sunPath(ctx,s).angle
+          spatial(ctx,scene.kind,s,scale)
+        } else if (scene.kind === 'wind') wind(ctx,s)
+        else if (scene.kind === 'daylight') daylight(ctx,s)
+        else if (scene.kind === 'flow') flow(ctx,s)
+        else if (scene.kind === 'bars') bars(ctx,s,scene.values,promo.language==='tr'?'tr-TR':'en-US')
+        else fins(ctx,s)
+      } finally { ctx.restore() }
     }
     lettering(ctx,p,scene,s,wide)
   } finally {

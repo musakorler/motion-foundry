@@ -310,7 +310,7 @@ async function localEdit(ws,job,dialogue,stage,progress){
   for(const name of ['movie.mp4','report.json'])copyFileSync(join(from,name),join(to,name),constants.COPYFILE_EXCL);
  }
  const {fps,resolution,aspect}=plan;
- const cut=await assemble(temp,{clips,fps,resolution,aspect},progress);
+ const cut=await assemble(temp,{clips,fps,resolution,aspect},progress,{expectFinalBlack:job.shots.at(-1).expectFinalBlack});
  const raw=join(temp.exports,cut.id,'movie.mp4');
  return {raw,clips,upscaled:cut.qa.upscaled};
 }

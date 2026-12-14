@@ -29,7 +29,7 @@ export function promoMusic(p,rate){
  const scenes=p.promo.scenes;
  for(const [i,scene] of scenes.entries()){
   const {start,end,kind}=scene,length=end-start;
-  const light=kind==='daylight',wind=kind==='wind';
+  const light=kind==='daylight'||kind==='daylight3d',wind=kind==='wind'||kind==='wind3d';
   const active=kind==='flow'||kind==='bars'||fast;
   const chord=kind==='close'?[0,19,28,35]:light?[-5,14,23,33]:
    wind?[0,19,26,35]:[[0,19,28,35],[-3,16,24,31],[-5,14,23,30],[2,21,26,33]][i%4];

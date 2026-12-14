@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '0711b81a5d17c04d6b8fc9792eb3e84cc49edf12':[
+  'c36c6d1a203ec1d4f2a1801c833c8ca7a9572b0e6405173f12e48f29e1eed9d2',
+  '9ad16cdfff5a1eb9217e6801dc4ba67af02b0c2bb6ff68b537cc7d2c607d11ee',
+  '320858b3e2d90cad9859ab3ff12476dc50355974d6c8f57cfb92ea95ca558931',
+  '137a7cdde432c7cb8a3dea0ccaa872def7fdef119794a4bb6ec177cd9468031b'
+ ],
  '1cf5ca47e20b359ebbf9aa55a1781004a62538f9':[
   'b3263273527b7a53eda5e4af61efed4379085b95351f200f2fce252daddf265f',
   '3af274148f7dfba406b61b6dd1e834d83f71e5d7a42a9babc984292ddb8b0cd9',
@@ -211,6 +217,9 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // Keep true for the original 0.7 template. Compare released templates exactly
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
+ // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const architecture=!legacy;
+ if(legacy==='1.2.1')legacy=false;
  const current=!legacy,promo=current||legacy==='1.2.0-dev.1';
  if(legacy==='1.1.0'||legacy==='1.2.0-dev.1')legacy=false;
  // Use plain data for paths, including spaces and backslashes. The assistant
@@ -227,6 +236,7 @@ export function skillText(root,legacy=false){
    'Check status and blockers, then review project.promo.scenes and validate_project. For a requested export use render_project on the edited plan. Inspect motion, type, factual accuracy and the actual mix. Keep uploads and charges subject to separate explicit approval.',
    'If an open client still lists only story, film and ai, use the local CLI below with brief, then render on the edited project JSON when an export is requested. The promo example is '+JSON.stringify(join(root,'examples','promo.json'))+'.'
   ]:[]),
+  ...(architecture?['For daylight and wind comparisons use local HyperFrames with GSAP and Three.js. Start from the architecture example with promo.depth auto. For explicit points pair daylight with daylight3d and wind with wind3d, keeping timing, labels and audio consistent. Use flat for 2D or three for 3D. Check shadows, occlusion, motion and legibility in the exported frames. These are illustrative scenes. Do not infer daylight levels or airflow measurements. See '+JSON.stringify(join(root,'examples','architecture.json'))+'.']:[]),
   ...(current?['Preserve shot timecodes. In AI plans use firstFrame and endFrameExclusive at the selected fps. Check rounding warnings, the final frame count, and which shots actually have dialogue. For assembly use the planned duration of each shot, even when a model returns a longer clip. If preflight_brief is unavailable in chat, run the installed CLI with preflight brief.json (mode ai, world none). Read its JSON even on exit code 2, which signals a blocked plan.']:[]),
   ...(legacy===true?['For an explicit local animation request use render_brief with language tr or en, world kepler (Mira & Piko), winter (Yellowstone footage), or an approved world hash. Give duration, aspect, fps and resolution as fields. Quote any requested title in the prompt. Use existing artwork only. For branded motion graphics, use list_profiles, get_profile, validate_project and render_project with the approved design.']:[
    ...(legacy==='0.8.0'?[]:[
@@ -262,7 +272,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

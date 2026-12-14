@@ -53,6 +53,107 @@ test('technical topics follow brief order and beat count adapts to pace and time
  assert.equal(ready('Rüzgâr tanıtımı 12 saniye sakin').promo.scenes.length,2);
  assert.equal(ready('Hava akışı tanıtımı 4 sn').promo.scenes.length,1);
 });
+test('architectural routing requires context and leaves film, story and generic wind briefs alone',()=>{
+ const route=(prompt,opt={})=>routeBrief(briefSchema.parse({language:'tr',prompt,...opt}));
+ assert.equal(route('Rüzgâr için bir video yap.'),'ai');
+ assert.equal(route('Gün ışığı için animasyon hazırla.'),'ai');
+ assert.equal(route('Bina cephesindeki rüzgârı anlat.'),'promo');
+ assert.equal(route('Three.js ile gün ışığı animasyonu.'),'promo');
+ assert.equal(route('2D animation of airflow around a tower.',{language:'en'}),'promo');
+ assert.equal(route('Show daylight in 2D and 3D.',{language:'en'}),'promo');
+ assert.equal(route('Gün ışığı ve rüzgârı hem 2B hem 3B olarak göster.'),'promo');
+ assert.equal(route('3D animation of a dancer with dramatic shadows.',{language:'en'}),'ai');
+ assert.equal(route('Cephedeki gölgeleri 3B göster.'),'promo');
+ assert.equal(route('Rüzgâr animasyonu için videomu kırp. Cephe görünsün.'),'film');
+ assert.equal(route('3B gün ışığı animasyonu.',{world:'kepler'}),'story');
+ assert.throws(()=>preview('Tanıtım',{promo:{depth:'webgl'}}));
+});
+test('only inferred architectural shots gain depth. Explicit preferences and negations win',{skip:!canRender},()=>{
+ const kinds=(prompt,promo={},language='tr')=>ready(prompt,{promo,language,duration:5}).promo.scenes.map(s=>s.kind);
+ assert.deepEqual(kinds('Rüzgâr için tanıtım',{brand:'Workshop'}),['wind']);
+ assert.deepEqual(kinds('Binada gün ışığı ve rüzgâr tanıtımı',{depth:'auto'}),['daylight3d','wind3d']);
+ assert.deepEqual(kinds('Binada gün ışığı ve rüzgâr tanıtımı',{depth:'flat'}),['daylight','wind']);
+ assert.deepEqual(kinds('Gün ışığı ve rüzgâr tanıtımı',{depth:'three'}),['daylight3d','wind3d']);
+ for(const no of ['2B','iki boyutlu','3B olmasın','3D kullanmayın','Three.js istemiyorum','üç boyutlu değil','3B olmadan','3B kullanmadan','3B’yi kullanmaksızın'])
+  assert.deepEqual(kinds('Cephede rüzgâr tanıtımı. '+no),['wind'],no);
+ for(const no of ['without 3D','avoid Three.js','2D','no 3D','without using 3D','2D, not in 3D'])
+  assert.deepEqual(kinds('Daylight in a room. '+no,{},'en'),['daylight'],no);
+ assert.deepEqual(kinds('Rüzgâr tanıtımı, başlık “3B Cephe”.'),['wind']);
+ assert.deepEqual(kinds('2B değil, üç boyutlu rüzgâr tanıtımı.'),['wind3d']);
+ assert.deepEqual(kinds('2B olmadan gün ışığı tanıtımı.'),['daylight3d']);
+ assert.deepEqual(kinds('Show wind without using 2D.',{},'en'),['wind3d']);
+ assert.deepEqual(kinds('3D daylight and wind explainer.',{},'en'),['daylight3d','wind3d']);
+});
+test('wind flow is a single topic in both languages, alongside independent flows',{skip:!canRender},()=>{
+ const kinds=(prompt,language)=>ready(prompt,{language}).promo.scenes.map(x=>x.kind);
+ assert.deepEqual(kinds('Rüzgâr akışı ve gün ışığını hem 2B hem 3B göster.','tr'),['wind','wind3d','daylight','daylight3d']);
+ assert.deepEqual(kinds('Compare 2D and 3D wind flow around a tower.','en'),['wind','wind3d']);
+ assert.deepEqual(kinds('Rüzgârın akışını 2B + 3B göster.','tr'),['wind','wind3d']);
+ assert.deepEqual(kinds('Air flow and process flow explainer.','en'),['wind','flow']);
+});
+test('an unrelated product or styling cue cannot supply a 3D architectural subject',()=>{
+ for(const [language,prompt] of [
+  ['tr','Rüzgâr türbini için 3B tanıtım videosu.'],['en','3D animation of a wind turbine.'],
+  ['tr','3B tanıtım “Rüzgâr türbini”'],['en','Compare 2D and 3D wind farms.'],
+  ['tr','Güneş paneli için 3B tanıtım.'],['en','3D product launch of a car in daylight.'],
+  ['tr','Telefon için 3B tanıtım, dramatik aydınlatma ve gölgeler.'],['en','3D promo for a sports car with dramatic lighting.']
+ ]){
+  const p=preview(prompt,{language});
+  assert.equal(p.status,'blocked',prompt);
+  assert.ok(p.modules.includes('cinema'),prompt);
+  assert.ok(!p.modules.includes('three'),prompt);
+  assert.equal(p.project,null);
+ }
+});
+test('an architectural lighting brief still selects the office',{skip:!canRender},()=>{
+ assert.equal(ready('Cephedeki gölgeleri 3B göster.').promo.scenes[0].kind,'daylight3d');
+ assert.equal(ready('Show 3D lighting in a room.',{language:'en'}).promo.scenes[0].kind,'daylight3d');
+});
+test('authored kind survives copying, title insertion, timecodes and a JSON round trip',{skip:!canRender},()=>{
+ const points=[{kind:'wind',headline:'Rüzgâr'},{headline:'Gün ışığı'}];
+ const p=ready('Cephe tanıtımı. 0–2 sn rüzgâr. 2–6 sn gün ışığı.',{promo:{points}});
+ assert.deepEqual(p.promo.scenes.map(s=>[s.kind,s.start,s.end]),[['wind',0,2],['daylight3d',2,6]]);
+ assert.deepEqual(validate(JSON.parse(JSON.stringify(p))),p);
+ const q=ready('3B rüzgâr tanıtımı.',{duration:8,promo:{title:'Cephe',points}});
+ assert.deepEqual(q.promo.scenes.map(s=>s.kind),['wind3d','wind','daylight3d']);
+ assert.equal(points[1].kind,undefined);
+ const flat=preview('Cephede rüzgâr tanıtımı',{promo:{depth:'three',points:points.slice(0,1)}});
+ assert.equal(flat.project.promo.scenes[0].kind,'wind');
+ assert.ok(!flat.modules.includes('three'));
+ const spatial=preview('Tanıtım',{promo:{points:[{kind:'wind3d',headline:'A'},{kind:'daylight3d',headline:'B'}]}});
+ assert.equal(spatial.status,'ready');
+ for(const m of ['hyperframes','gsap','three','wind3d','daylight3d'])assert.ok(spatial.modules.includes(m));
+ assert.equal(preview('Tanıtım',{promo:{depth:'flat',points:[{kind:'wind3d',headline:'A'}]}}).status,'blocked');
+});
+test('an explicit comparison pairs like-for-like views without adding shots to authored timelines',{skip:!canRender},()=>{
+ const prompt='Gün ışığı ve rüzgâr sahnelerini hem 2B hem 3B üretip karşılaştıralım.';
+ const {promo:{scenes}}=ready(prompt);
+ assert.deepEqual(scenes.map(s=>s.kind),['daylight','daylight3d','wind','wind3d']);
+ for(const i of [0,2]){
+  const a=scenes[i],b=scenes[i+1];
+  assert.equal(a.headline,b.headline);
+  assert.equal(a.detail,b.detail);
+  assert.equal(a.end-a.start,b.end-b.start);
+ }
+ const en=ready('Compare 2D and 3D wind.',{language:'en',fps:25,duration:5});
+ assert.deepEqual(en.promo.scenes.map(s=>[s.kind,Math.round((s.end-s.start)*en.fps)]),[['wind',63],['wind3d',62]]);
+ assert.deepEqual(ready('Gün ışığı 2B ve 3B tanıtımı.').promo.scenes.map(s=>s.kind),['daylight','daylight3d']);
+ const points=[{kind:'wind3d',headline:'A'},{kind:'wind',headline:'B'}];
+ const tr=ready('2B ve 3B rüzgârı karşılaştır. 0–2 sn A. 2–5 sn B.',{promo:{points}});
+ assert.deepEqual(tr.promo.scenes.map(s=>[s.kind,s.start,s.end]),[['wind3d',0,2],['wind',2,5]]);
+ const mixed=ready('Rüzgâr 2B, gün ışığı 3B olsun.',{promo:{points:[{kind:'wind',headline:'A'},{kind:'daylight3d',headline:'B'}]}});
+ assert.deepEqual(mixed.promo.scenes.map(s=>s.kind),['wind','daylight3d']);
+ assert.equal(preview(prompt,{duration:3}).status,'blocked');
+});
+test('a generic 3D or custom asset requirement cannot be satisfied with an unrelated drawing',()=>{
+ for(const [prompt,module] of [['3B ürün tanıtımı “Masa”','cinema'],['3B gün ışığı tanıtımı, DWG kullan','cad'],
+  ['BIM ile rüzgâr tanıtımı','cad'],['Rüzgâr tanıtımı için GLTF modelim','cinema']]){
+  const p=preview(prompt);
+  assert.equal(p.status,'blocked');
+  assert.ok(p.modules.includes(module));
+  assert.equal(p.project,null);
+ }
+});
 test('short subject, typed copy, brand and negations do not trigger unwanted services',{skip:!canRender},()=>{
  const p=ready('Kahve makinesi için 8 saniyelik tanıtım videosu. Oyuncu yok, 3B olmasın. Seslendirme istemiyorum, müzik olmasın.');
  assert.equal(p.title,'Kahve makinesi');
@@ -163,6 +264,9 @@ test('promo score follows scene timing and movement while identical projects sta
  const a=promoMusic(settings(2),rate),b=promoMusic(settings(3),rate);
  assert.equal(a.length,2*rate*5);
  assert.deepEqual(a,promoMusic(settings(2),rate));
+ const spatial=settings(2);
+ for(const s of spatial.promo.scenes)s.kind+='3d';
+ assert.deepEqual(a,promoMusic(spatial,rate));
  assert.deepEqual(a.slice(0,2*rate),b.slice(0,2*rate));
  assert.ok(a.some((x,i)=>i>4*rate&&Math.abs(x-b[i])>.01));
  const fast=promoMusic(settings(2,'kinetic'),rate);

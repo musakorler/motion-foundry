@@ -8,27 +8,61 @@ import {verifyProductionMovie} from './production-archive.js';
 import {validateSource} from './promo-schema.js';
 
 const promoTerms=/\b(?:tanitim\w*|reklam\w*|lansman\w*|promosyon\w*|promo(?:tional)?|advert(?:ising|isement)?|commercial|product launch|explainer|motion graphics?|hareketli grafik\w*|hiperframes|hyperframes|infografik\w*)\b/;
+const spatialTopic=/\b(?:golgeleme\w*|gun(?:es)?\s*isig\w*|ruzgar\w*|hava\s+akis\w*|daylight\w*|sunlight|shading|wind|air[ -]?flow)\b/;
+const architecture=/\b(?:mimari\w*|bina\w*|cephe\w*|pencere\w*|golgeleme\w*|oda(?:da|nin|lar\w*)?|mekan(?:da|in|lar\w*)?|yapi(?:da|nin|lar\w*)?|kule\w*|facade\w*|architectur\w*|building\w*|window\w*|shading|room|tower\w*)\b/;
+// Lighting and shadows can describe the look of any product. Only infer a
+// 3D office from these cues if the brief places them in a building.
+const lightCue=/\b(?:aydinlatma\w*|gunes\w*|golge\w*|shadow\w*|lighting)\b/;
+const equipment=/\b(?:ruzgar\s+(?:turbin|santral|enerji|degirmen)\w*|wind[ -](?:turbines?|farms?|mills?|power|energy)|gunes\s+(?:panel|enerji|santral)\w*|solar[ -](?:panels?|farms?))\b/;
+const diagram=kind=>kind==='wind'||kind==='daylight';
+const model=kind=>kind==='wind3d'||kind==='daylight3d';
+function dimension(term){
+ const before=/(?:no|not(?: in| using)?|(?:without|avoid)(?: using)?|do not use|don['’]t use)\s+/;
+ const after=/(?:['’]?(?:siz|suz)|(?:['’]y?[iu])?\s+(?:olmasin|olmayacak|olmadan|olmaksizin|yok|istemiyor(?:um|uz)|(?:kullan|yap)ma(?:yin|dan|ksizin)?|gerekmesin|degil))/;
+ return {
+  yes:new RegExp('\\b'+term+'\\b'),
+  no:new RegExp('\\b(?:'+before.source+term+'|'+term+after.source+')\\b')
+ };
+}
+const flat=dimension('(?:2[db]|(?:2|iki) boyutlu|two[- ]dimensional)');
+const three=dimension('(?:3[db]|(?:3|uc) boyutlu|three[- ]dimensional|three[. ]?js)');
+function depthHint(s){
+ if(three.no.test(s))return 'flat';
+ if(flat.no.test(s))return 'three';
+ if(!flat.yes.test(s))return three.yes.test(s)?'three':'auto';
+ // A tool name alone does not override an explicit 2D request.
+ if(!three.yes.test(s.replace(/\bthree[. ]?js\b/g,'')))return 'flat';
+ const compare=/\b(?:karsilastir\w*|kiyasla\w*|hem|both|compar\w*|vs|versus)\b|\b[23][db]\s*(?:ve|and|\/|\+)\s*[23][db]\b/;
+ return compare.test(s)?'both':'mixed';
+}
 export function routeBrief(b){
  if(b.mode!=='auto')return b.mode;
  if(b.base||b.world!=='none')return 'story';
  const intent=clean(unquoted(b.prompt));
  if(b.promo||promoTerms.test(intent)||(b.language==='en'&&/\b(?:ad|teaser|infographic)\b/.test(intent)))return 'promo';
  if(/\b(?:trim|crop|kirp|videomu|montaj|remux|normalize|cut my video)\b/.test(intent))return 'film';
+ const building=architecture.test(intent);
+ if((spatialTopic.test(intent)||(building&&lightCue.test(intent)))
+   &&/\b(?:animasyon\w*|animat\w*|video\w*|anlat\w*|sahne\w*|scenes?|karsilastir\w*|compar\w*|goster\w*|show)\b/.test(intent)
+   &&(building||depthHint(intent)!=='auto'))return 'promo';
  return 'ai';
 }
 const subjects=[
  {kind:'wind',matches:/\b(?:ruzgar\w*|wind|cfd|hava akis\w*)\b/,
   tr:['Rüzgâr cepheyi nasıl etkiler?','Hava, yapının çevresinde yön değiştirir.','Köşelerde akış değişir.','Ön ve arka yüzlerdeki basınç farklıdır.'],
   en:['How does wind affect a façade?','Air changes direction around the building.','Flow changes at the corners.','Pressure varies between the front and rear faces.']},
- {kind:'daylight',matches:/\b(?:gun isig\w*|aydinlatma\w*|gunes\w*|daylight\w*|sunlight|shading|lighting)\b/,
+ {kind:'daylight',matches:/\b(?:gun(?:es)?\s*isig\w*|golgeleme\w*|daylight\w*|sunlight|shading)\b/,contextual:lightCue,
   tr:['Gün ışığı nereye ulaşır?','Işığın geliş açısı gün boyunca değişir.','Pencere konumu ışığın dağılımını etkiler.','Gölgeleme ile doğrudan ışık kontrol edilir.'],
   en:['How far does daylight reach?','The angle of sunlight changes throughout the day.','Window position affects light distribution.','Shading controls direct sunlight.']},
  {kind:'flow',matches:/\b(?:akis\w*|devre\w*|elektrik\w*|surec\w*|dagitim\w*|workflow|flow|process|circuit\w*|distribution)\b/}
 ];
-// Keep the order in the brief. "Hava akışı" refers to one topic.
-function topics(text){
- const input=clean(text).replace(/\bhava akis\w*/g,'ruzgar');
- return subjects.map(d=>({d,index:input.search(d.matches)}))
+// A wind-flow phrase is one topic. A separate process flow stays distinct.
+function topics(text,allowLightCue){
+ const input=clean(text).replace(/\b(?:(?:hava|ruzgar(?:in)?)\s+akis\w*|(?:air|wind)[ -]?flow)\b/g,'ruzgar');
+ return subjects.map(d=>{
+  const direct=input.search(d.matches),context=allowLightCue&&d.contextual?input.search(d.contextual):-1;
+  return {d,index:context>=0&&(direct<0||context<direct)?context:direct};
+ })
   .filter(x=>x.index>=0).sort((a,b)=>a.index-b.index).map(x=>x.d);
 }
 function shortSubject(prompt){
@@ -40,8 +74,13 @@ function shortSubject(prompt){
 }
 // Distribute spare frames according to the copy and graphics in each scene.
 // The final boundary is exact even when seconds are fractional at this fps.
-function boundaries(beats,duration,fps){
+function boundaries(beats,duration,fps,paired){
  const minimum=beats.map(b=>Math.ceil(fps*Math.max(1.5,(b.headline.length+b.detail.length)/26,b.values?2:0)));
+ if(paired){
+  // Keep the comparison on an even beat, including at fractional frame boundaries.
+  const cuts=Array.from({length:beats.length+1},(_,i)=>Math.round(i*duration*fps/beats.length)/fps);
+  return {cuts,short:minimum.some((n,i)=>Math.round((cuts[i+1]-cuts[i])*fps)<n)};
+ }
  const extra=duration*fps-minimum.reduce((a,b)=>a+b,0);
  const weights=beats.map(b=>1+(b.headline.length+b.detail.length)/55+(b.values?.length||0)*.25);
  const sum=weights.reduce((a,b)=>a+b,0),cuts=[0];
@@ -60,12 +99,25 @@ const positive=s=>s
  .replace(/\b(?:oyuncu|seslendirme|konusma|diyalog|dis ses|harita|3b|3d|uc boyutlu|dudak senkronu)(?:siz|suz| (?:olmasin|yok|istemiyorum|kullanma|gerekmesin))\b/g,'');
 export function planPromo(ws,b,p){
  const tr=b.language==='tr',t=(a,c)=>tr?a:c,opt=b.promo??{},s=p.s;
- const selected=topics([opt.title,p.title,b.prompt].filter(Boolean).join(' ')),subject=selected[0];
+ const depth=opt.depth&&opt.depth!=='auto'?opt.depth:depthHint(s);
+ const building=architecture.test(s),requiresModel=['three','both','mixed'].includes(depth);
+ const infer=text=>topics(text,building||!requiresModel);
+ const topicText=[opt.title,p.title,b.prompt].filter(Boolean).join(' ');
+ const selected=infer(topicText),subject=selected[0];
  const notes=subject?.[b.language]??[],requirements=positive(s);
- const blockers=[],suggestions=[],mods=new Set(['hyperframes']);
+ const blockers=[],suggestions=[],mods=new Set(['hyperframes','gsap']);
  const block=(a,c)=>blockers.push(t(a,c));
  const need=(mod,a,c)=>{mods.add(mod);block(a,c)};
  const pic=opt.footage,sourceAudio=!!opt.sourceAudio;
+ // A product name in the title can contain a topic word (e.g. wind farm).
+ // Don't substitute the built-in tower for an unprovided product model.
+ const product=/\b(?:urun\w*|products?)\b/.test(requirements)||equipment.test(clean(topicText));
+ const infer3D=requiresModel||(depth==='auto'&&building&&selected.some(x=>diagram(x.kind)));
+ const custom=/\b(?:cad|dxf|dwg|bim|ifc|glb|gltf)\b/.test(requirements)
+  ||(infer3D&&product&&!opt.points?.some(x=>model(x.kind)));
+ // A comparison without a supplied timeline can be expanded in pairs.
+ // Never insert extra shots into authored points, timecodes or footage.
+ const paired=depth==='both'&&!custom&&!pic&&!opt.points&&!opt.values&&!p.ranges.length&&selected.length>0&&selected.every(x=>diagram(x.kind));
  let movie;
  if(pic){
   try{movie=verifyProductionMovie(ws,pic)}
@@ -79,7 +131,8 @@ export function planPromo(ws,b,p){
  const [aw,ah]=sizes[aspect]||[16,9],unit=short/Math.min(aw,ah);
  const width=2*Math.round(aw*unit/2),height=2*Math.round(ah*unit/2);
  const fps=b.fps??Number(digits(s)??30);
- const duration=p.duration??Math.min(120,movie?Math.floor(movie.duration):Infinity,Math.max(8,4*((opt.points?.length??Math.max(1,selected.length-1))+1+(opt.endcard?1:0))));
+ const count=paired?selected.length*2:(opt.points?.length??Math.max(1,selected.length-1))+1;
+ const duration=p.duration??Math.min(120,movie?Math.floor(movie.duration):Infinity,Math.max(8,4*(count+(opt.endcard?1:0))));
  const audio=opt.audio??(!p.muted&&!/\b(?:muzik (?:olmasin|yok|istemiyorum|kullanma)|without music)\b/.test(s));
  if(![24,25,30,60].includes(fps))block('24, 25, 30 veya 60 fps seçin.','Choose 24, 25, 30 or 60 fps.');
  const frames=s.match(/\b(\d+)\s*(?:kare(?!\s*\/)|frames(?!\s+per))\b/)?.[1];
@@ -96,8 +149,8 @@ export function planPromo(ws,b,p){
  const wantsVoice=/\b(?:voice[ -]?over|narrat(?:ion|or)|seslendirme\w*|sesli anlatim\w*|dis ses\w*|konusma(?:li)?|diyalog\w*|dialogue|konusan|speaking actor|replik\w*|dudak senkron\w*|lip[ -]?sync)\b/.test(requirements);
  if(/\b(?:dudak senkron\w*|lip[ -]?sync|oyuncu\w*|konusan|talking head|actors?|actress)\b/.test(requirements)&&!pic)
   need('performance','Oyunculuk için performans ön kontrolü ve onaylı çekim gerekli.','Check performance requirements and provide approved footage.');
- if(/\b(?:3d|3b|uc boyutlu|glb|cad|dxf|bim)\b/.test(requirements)&&!pic)
-  need(/\b(cad|dxf|bim)\b/.test(s)?'cad':'cinema','3B planı ilgili yerel motorda hazırlayın ve çekimi bağlayın.','Prepare the 3D shot in the appropriate local engine and attach it.');
+ if(custom&&!pic)
+  need(/\b(cad|dxf|dwg|bim|ifc)\b/.test(s)?'cad':'cinema','3B planı ilgili yerel motorda hazırlayın ve çekimi bağlayın.','Prepare the 3D shot in the appropriate local engine and attach it.');
  if(/\b(?:parsel\w*|harita\w*|uydu\w*|kadastro\w*|drone|satellite|aerial|map|parcel|fotogercekci\w*|photorealis\w*|live action|gercek (?:cekim|goruntu)\w*|referans video\w*|footage)\b/.test(requirements)&&!pic)
   need('footage','İzinli, tam kadraj görüntüyü bağlayın. Konum ve sınır çizgileri kaynaktan gelmeli.','Supply authorized full-frame footage, including any required map boundaries.');
  if(wantsVoice&&!sourceAudio)need('voice','Seslendirmeyi içeren onaylı bir kaynak bağlayın. Müzik tek başına anlatımı karşılamaz.','Attach a source with the requested voice. A score cannot supply narration.');
@@ -115,10 +168,14 @@ export function planPromo(ws,b,p){
  const title=opt.title||p.title||opt.points?.[0].headline||notes[0]||shortSubject(b.prompt)||opt.brand;
  if(!title)block('Gösterilecek başlığı tırnak içinde yazın veya başlık alanını doldurun.','Quote a display title or supply a title field.');
  const headline=title||'',subtitle=opt.subtitle||'',brand=opt.brand||'',endcard=opt.endcard||'';
+ // Resolve inferred kinds before copying the points. Authored kinds remain
+ // exact even when the intro shifts their indices or the project is reopened.
+ const spatial=!pic&&!custom&&(depth==='three'||(depth==='auto'&&building));
+ const inferred=kind=>spatial&&diagram(kind)?kind+'3d':kind;
  const primary=pic?'footage':subject?.kind||'type';
- const point=(x)=>({...x,kind:x.kind??(x.values?'bars':pic?'footage':topics(x.headline+' '+x.detail)[0]?.kind||primary)});
- const intro={kind:primary,headline,detail:subtitle};
- const beats=opt.points?.map(point)??[];
+ const point=x=>({...x,kind:x.kind??(x.values?'bars':pic?'footage':inferred(infer(x.headline+' '+x.detail)[0]?.kind||primary))});
+ const intro={kind:inferred(primary),headline,detail:subtitle};
+ let beats=opt.points?.map(point)??[];
  if(beats.length&&beats[0].headline===headline&&!beats[0].detail)beats[0].detail=subtitle;
  if(ranges.length){
   if(opt.values)block('Değerleri zaman kodlu grafik sahnesine ekleyin.','Attach chart data to a timed scene.');
@@ -133,18 +190,29 @@ export function planPromo(ws,b,p){
   if(!opt.points&&!pic&&selected.length){
    for(const topic of selected.slice(1)){
     const label=topic[b.language]?.[0]??t('Akış nasıl ilerler?','How does the flow progress?');
-    beats.push({kind:topic.kind,headline:label,detail:''});
+    beats.push({kind:inferred(topic.kind),headline:label,detail:''});
    }
-   const target=Math.floor(duration/(p.pace==='fast'?3:p.pace==='slow'?6:4))-(endcard?1:0);
+   const slots=Math.floor(duration/(p.pace==='fast'?3:p.pace==='slow'?6:4))-(endcard?1:0);
+   const target=paired?Math.floor(slots/2):slots;
    for(let i=1;i<4&&beats.length<target;i++)for(const topic of selected){
     const line=topic[b.language]?.[i];
     if(!line||beats.length>=target||beats.some(x=>x.headline===line))continue;
-    beats.push({kind:topic.kind,headline:line,detail:t('Temsili çizim','Illustrative drawing')});
+    beats.push({kind:inferred(topic.kind),headline:line,detail:t('Temsili çizim','Illustrative drawing')});
    }
+   if(paired)beats=beats.flatMap(beat=>[beat,{...beat,kind:beat.kind+'3d'}]);
   }
   if(endcard)beats.push({kind:'close',headline:endcard,detail:''});
  }
- const {cuts,short:tooShort}=boundaries(beats,duration,fps);
+ const hasThree=beats.some(x=>model(x.kind)),hasFlat=beats.some(x=>diagram(x.kind));
+ if(hasThree&&depth==='flat')block('2B isteğiyle 3B sahne seçimi çelişiyor.','A 3D scene conflicts with the flat drawing setting.');
+ if(!custom&&(depth==='both'||depth==='mixed')&&(!hasThree||!hasFlat))
+  block('Karşılaştırma için 2B ve 3B sahne türlerini ayrı ayrı seçin.','Select both 2D and 3D scene types for the comparison.');
+ if(depth==='three'&&!hasThree&&!pic&&!custom&&!hasFlat)
+  need('cinema','Bu 3B konu için özgün bir model veya çekim gerekli. Hazır teknik sahneler gün ışığı ve rüzgârı gösterir.','This 3D subject needs a model or footage. Built-in architectural scenes show daylight and wind.');
+ if(depth==='three'&&!custom&&!hasThree&&hasFlat)
+  suggestions.push(t('Sahne bazında seçtiğiniz 2B türler korundu.','Your explicit 2D scene selections were preserved.'));
+ if(hasThree)mods.add('three');
+ const {cuts,short:tooShort}=boundaries(beats,duration,fps,paired);
  if(beats.length>24)block('En fazla 24 sahne kullanın.','Use at most 24 scenes.');
  if(!ranges.length&&tooShort)block('Sahne sayısı için daha fazla okuma süresi gerekiyor.','Allow more reading time for these scenes.');
  if(!ranges.length&&!pic&&duration/beats.length>8)block('Tekrarı önlemek için daha fazla sahne metni girin veya süreyi kısaltın.','Add more scene copy or shorten the timeline to avoid repeating content.');
@@ -158,9 +226,9 @@ export function planPromo(ws,b,p){
  if(audio)mods.add(sourceAudio?'source-audio':'score');
  if(scenes.length&&scenes.every(x=>['type','close'].includes(x.kind)))
   suggestions.push(t('Bu planda hareketli yazı ve soyut çizgiler var. Ürünün kendisini göstermek için çekim veya özel çizim ekleyin.','This plan uses animated type and abstract lines. Add a shot or custom artwork to show the actual product.'));
- if(scenes.some(x=>x.kind==='wind'||x.kind==='daylight'))suggestions.push(t('Teknik çizim temsilidir. Sayısal simülasyon sonucu olarak kullanmayın.','The drawing is illustrative. Do not present it as a measured simulation.'));
+ if(hasFlat||hasThree)suggestions.push(t('Yapıyı ve ışık veya akış yönünü inceleyin. Bu çizimler ölçüm ya da simülasyon sonucu içermez.','Check the geometry and light or flow direction. These illustrations contain no measured or simulated results.'));
  const concept=pic?t('Çekimi tam kadrajda tut, kısa metinleri görüntünün üzerine yerleştir.','Keep the shot full-frame with short on-screen copy.'):
-  scenes.map(x=>x.headline).filter(Boolean).join(' → ');
+  scenes.map(x=>x.headline).filter((line,i,lines)=>line&&line!==lines[i-1]).join(' → ');
  suggestions.push(t('Önce görüntüyü telefon boyutunda inceleyin, varsa sesi dinleyin.','Review at phone size and listen to the mix if present.'));
  const key=createHash('sha256').update(JSON.stringify([b.prompt,b.language,opt])).digest('hex').slice(0,10);
  let project=null;

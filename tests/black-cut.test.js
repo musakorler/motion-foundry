@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,renameSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {tools,run} from '../src/runtime.js';
 import {saveJson,workspace} from '../src/projects.js';
 import {checksum,inspect} from '../src/quality.js';
+import {assemble} from '../src/assembly.js';
 import {reviewShots} from '../src/shot-review.js';
 import {loadPerformance,perform} from '../src/performance.js';
 
@@ -85,6 +86,16 @@ test('the editorial cut does not count as motion in a still take',async ctx=>{
  assert.ok(shot.meanChange<.15);
 });
 
+test('assembly rechecks the take before neutralizing chroma on a requested cut',async ctx=>{
+ const root=dir(ctx),ws=workspace(root),id='20260101T120000000Z-performance-take-example';
+ const folder=join(ws.exports,id),file=join(folder,'movie.mp4');
+ mkdirSync(folder);
+ renameSync(await video(root,{color:'0x000002'}),file);
+ saveJson(join(folder,'report.json'),{id,passed:true,qa:{hash:await checksum(file),finalFrameBlack:true}});
+ const edit={clips:[{id,duration:1}],aspect:'16:9',fps:24,resolution:'720p'};
+ await assert.rejects(assemble(ws,edit,undefined,request),/Requested cut to black missing/);
+});
+
 test('a local performance carries the requested black cut through take, edit and audit',async ctx=>{
  const {root,ws,file,data}=await fixture(ctx);
  const movie=await video(root,{frames:72});
@@ -98,6 +109,13 @@ test('a local performance carries the requested black cut through take, edit and
  assert.equal(out.qa.frames,72);
  assert.equal(out.checks[0].finalFrameBlack,true);
  assert.equal(out.checks[0].flatFrames,0);
+ // Check every decoded sample after 4x upscaling and BT.709 conversion.
+ const {stdout}=await run(t.ffmpeg,['-v','error','-i',out.file,'-vf',"select='eq(n,71)'",
+  '-frames:v','1','-pix_fmt','yuv420p','-f','rawvideo','pipe:1'],{encoding:'buffer',maxBuffer:2**21});
+ const pixels=1280*720;
+ assert.equal(stdout.length,pixels*3/2);
+ assert.ok(stdout.subarray(0,pixels).every(y=>y===16));
+ assert.ok(stdout.subarray(pixels).every(c=>c===128));
  const absent=await video(root,{frames:72,size:'1280x720',tail:0});
  const review=await perform(ws,file,{mode:'local',audit:absent});
  assert.equal(review.status,'blocked');
