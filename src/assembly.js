@@ -4,7 +4,7 @@ import {appendFileSync,constants,lstatSync,mkdirSync,mkdtempSync,readFileSync,re
 import {join,resolve} from 'node:path';
 import {z} from 'zod';
 import {filmLayout} from './film.js';
-import {checksum} from './quality.js';
+import {checksum,isFinalBlack} from './quality.js';
 import {run,tools} from './runtime.js';
 
 const MiB=1024**2;
@@ -106,18 +106,23 @@ export async function snapshot(dir,src,ffprobe){
 
 // Bound memory to a single decoder and encoder, even for a 40-shot edit.
 // PCM is joined before AAC encoding so encoder priming never accumulates at cuts.
-async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration){
+async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration,preserveBlack){
  // All supported rates divide 48 kHz. Derive sound and pictures from one integer clock.
  const frames=Math.round(duration*fps),samples=frames*(48000/fps);
  const name='shot'+index+'.mp4',pcm=join(dir,'shot'+index+'.pcm');
  const {filters}=filmLayout(src.width,src.height,{aspect,size:parseInt(resolution,10),look:'natural',fit:'contain'});
+ // A verified black take may have sparse ±1 chroma rounding. Lanczos and
+ // BT.709 conversion can turn it into non-black luma. Neutralize only that
+ // frame's chroma before scaling and encode it independently of the scene.
+ const last='eq(n,'+(frames-1)+')';
  const vf=['setpts=PTS-STARTPTS','fps='+fps,'tpad=stop_mode=clone:stop_duration='+duration,
-  'trim=end_frame='+frames,...filters,'format=yuv420p'];
+  'trim=end_frame='+frames,...(preserveBlack?["hue=s=0:enable='"+last+"'"]:[]),...filters,'format=yuv420p'];
  const af=['aresample=48000:async=1:first_pts=0','apad=pad_len='+samples,'atrim=end_sample='+samples];
  const audio=src.hasAudio?['-map','0:a:0','-af',af.join(','),'-ar','48000','-ac','2','-f','s16le',pcm]:[];
  await run(ffmpeg,[...encoding,'-threads','2','-t',String(duration),...mp4,'-i',src.file,
   '-map','0:v:0','-vf',vf.join(','),'-map_metadata','-1','-map_metadata:s','-1','-map_chapters','-1','-colorspace','bt709','-color_range','tv',
   '-c:v','libx264','-crf','18','-preset','veryfast','-threads','3','-bf','0','-maxrate',rate+'M','-bufsize',rate+'M',
+  ...(preserveBlack?['-force_key_frames','expr:'+last]:[]),
   '-video_track_timescale','90000','-fs',String((duration+1)*rate*MiB/8+MiB),join(dir,name),...audio],options);
  const data=src.hasAudio?readFileSync(pcm):Buffer.alloc(samples*4);
  if(data.length!==samples*4)throw Error();
@@ -143,7 +148,7 @@ async function verify(ffprobe,file,target,duration,clips){
   sound:clips.some(c=>c.hasAudio),audioCodec:audio.codec_name,upscaled,warnings,hash:await checksum(file)};
 }
 
-export async function assemble(ws,input,onStage=()=>{}){
+export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}={}){
  const parsed=assemblySchema.safeParse(input);
  if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 frame-aligned seconds each, with supported aspect, resolution and frame rate.');
  const {clips,aspect,fps,resolution}=parsed.data;
@@ -180,7 +185,13 @@ export async function assemble(ws,input,onStage=()=>{}){
    edits.push({...clip,firstFrame,endFrameExclusive:firstFrame+frames,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
     upscaled:src.upscaled||(src.width<width&&src.height<height)});
    reason='Could not prepare clip '+(i+1)+'. Check its video and audio tracks and available disk space.';
-   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps);
+   const preserveBlack=expectFinalBlack&&i===clips.length-1;
+   if(preserveBlack&&(src.fps!==fps||Math.abs(src.duration*fps-frames)>.5||
+    !await isFinalBlack(src.file,ffmpeg,frames,src.width,src.height))){
+    reason='Requested cut to black missing on the last frame.';
+    throw Error();
+   }
+   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps,preserveBlack);
    rmSync(src.file);
   }
   reason='Could not write the edit list. Check local disk space and permissions.';
