@@ -9,7 +9,7 @@ import {installSkill,isKnownReleaseMarker,materialize,skillStatus,skillText,upgr
 const read=file=>readFileSync(file,'utf8');
 const from='a'.repeat(40),to='b'.repeat(40);
 function lab(t){
- const tmp=mkdtempSync(join(tmpdir(),'mf upgrade '));
+ const tmp=mkdtempSync(join(tmpdir(),'mf upgrade Çekim alanı '));
  t.after(()=>rmSync(tmp,{force:true,recursive:true}));
  const original=join(tmp,'previous release'),source=join(tmp,'new release'),root=join(tmp,'installed here'),dir=join(tmp,'skills','motion-foundry');
  for(const [code,version] of [[original,'0.7.0'],[source,'0.8.0']]){

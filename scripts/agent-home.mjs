@@ -2,7 +2,7 @@
 import {homedir} from 'node:os';
 import {join,dirname,resolve,isAbsolute} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
-import {cpSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
+import {constants,copyFileSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 
 const stat=path=>lstatSync(path,{throwIfNoEntry:false});
 const read=path=>readFileSync(path,'utf8');
@@ -82,6 +82,18 @@ function treeDigest(root,other=root,installed=false){
  walk('');
  return digest.digest('hex');
 }
+// Stage regular files individually. Nested directories in a Windows Unicode
+// path must work on Node 22 as well as on the bundled runtime.
+function stageFiles(source,target){
+ for(const name of readdirSync(source)){
+  const file=join(source,name),dest=join(target,name),info=lstatSync(file);
+  if(info.isDirectory()){
+   mkdirSync(dest,{mode:0o700});
+   stageFiles(file,dest);
+  }else if(info.isFile())copyFileSync(file,dest,constants.COPYFILE_EXCL);
+  else throw Error('Cannot stage links or special files.');
+ }
+}
 export function materialize(source,target,commit){
  if(!/^[a-f0-9]{40}$/.test(commit))throw Error('Invalid release identifier.');
  const digest=treeDigest(source);
@@ -96,8 +108,7 @@ export function materialize(source,target,commit){
  const staged=target+'.install-'+randomUUID();
  try{
   mkdirSync(staged,{mode:0o700});
-  for(const file of readdirSync(source))
-   cpSync(join(source,file),join(staged,file),{recursive:true,force:false,errorOnExist:true});
+  stageFiles(source,staged);
   if(treeDigest(source,staged)!==digest)throw conflict();
   // npm can rename .gitignore during extraction. Keep local projects private.
   if(stat(join(staged,'.npmignore'))&&!stat(join(staged,'.gitignore')))
