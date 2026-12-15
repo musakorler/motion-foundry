@@ -55,9 +55,11 @@ function stream(file,req,res,type){
  res.setHeader('Accept-Ranges','bytes');
  let start=0,end=size-1;
  if(req.headers.range){
-  const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
-  start=Number(match?.[1]);end=match?.[2]?Math.min(end,Number(match[2])):end;
-  if(!match||start>end){res.writeHead(416,{'Content-Range':'bytes */'+size});res.end();return}
+  const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+  const suffix=match&&!match[1];
+  if(suffix)start=match[2]?Math.max(0,size-Number(match[2])):NaN;
+  else{start=Number(match?.[1]);end=match?.[2]?Math.min(end,Number(match[2])):end}
+  if(!match||!(start<=end)||suffix&&!Number(match[2])){res.writeHead(416,{'Content-Range':'bytes */'+size});res.end();return}
   res.statusCode=206;res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);
  }
  res.setHeader('Content-Length',end-start+1);
