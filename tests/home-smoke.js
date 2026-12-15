@@ -169,6 +169,23 @@ try{
   sample.getContext('2d').drawImage(canvas,canvas.width/2,0,canvas.width/2,canvas.height,0,0,128,144);
   return sample.toDataURL();
  },frame);
+ // A fresh WebGL context may rasterize a few antialiased edge pixels one level apart.
+ const sameArt=(a,b)=>a===b||p.evaluate(async(a,b)=>{
+  const pixels=async src=>{
+   const image=new Image();image.src=src;await image.decode();
+   const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
+   const ctx=c.getContext('2d');ctx.drawImage(image,0,0);
+   return ctx.getImageData(0,0,c.width,c.height).data;
+  };
+  const [x,y]=await Promise.all([pixels(a),pixels(b)]);
+  let changed=0;
+  for(let i=0;i<x.length;i++){
+   const d=Math.abs(x[i]-y[i]);
+   if(d>4)return false;
+   if(d)changed++;
+  }
+  return changed<=x.length*.001;
+ },a,b);
  for(const lang of ['tr','en']){
   if(await p.evaluate(()=>document.documentElement.lang)!==lang)await p.click('#lang');
   assert.equal(await p.$eval('#promo',e=>e.textContent),lang==='tr'?'Tanıtım':'Promo');
@@ -220,7 +237,7 @@ try{
   await (await p.$('#promo-file')).uploadFile(file);
   await p.waitForSelector('#panel[open] #promo-render');
   assert.deepEqual(await kinds(),expected);
-  assert.ok(await artAt(30)===edited,'Reopened project changed the artwork');
+  assert.ok(await sameArt(await artAt(30),edited),'Reopened project changed the artwork');
   assert.match(await p.$eval('.promo-editor .mf-time',e=>e.textContent),/GSAP.*Three\.js/);
   await p.setViewport({width:360,height:750});
   assert.ok(await p.$eval('#panel',e=>e.scrollWidth<=e.clientWidth+1));
