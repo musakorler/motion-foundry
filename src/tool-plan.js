@@ -53,7 +53,10 @@ export function actionTools(action,data){
  switch(action){
   case 'render_project':case 'render_episode':return projectTools(data.project);
   case 'render_story':return engines('story');
-  case 'render_massing':case 'render_cinema':return engines('three');
+  case 'create_pavilion':return ['blender'];
+  case 'edit_export':return data.settings?.title?['chrome','puppeteer']:[];
+  case 'render_realism':case 'render_massing':case 'render_cinema':return engines('three');
+  case 'finish_movie':return data.cues?.length?['captions']:[];
   case 'mix_narration':return [];
   case 'export_captions':return ['captions'];
   case 'render_voice_cast':case 'render_dialogue':return [];
@@ -61,6 +64,12 @@ export function actionTools(action,data){
   case 'repair_shots':case 'assemble_clips':return [];
   default:throw Error('No tool selection for '+action);
  }
+}
+
+export function recordingReview(language){
+ return {source:'recording',requiresRightsCheck:true,requiresListeningApproval:true,
+  note:language==='tr'?'Ses kaynağını ve kullanım iznini doğrulayın. Kaydı dinleyip onaylamadan videoya eklemeyin.':
+   'Verify the source and permission. Listen to the recording and approve it before mixing.'};
 }
 
 export async function selectTools(plan,brief,inspect=inspectTools){
@@ -98,9 +107,7 @@ export async function selectTools(plan,brief,inspect=inspectTools){
  const noDownloads=excluded.length>0||/\b(?:indirme(?:yin)?|kurma(?:yin)?|kurulum (?:yapma|istemiyorum)|indirmeden|do not (?:install|download)|no (?:installs?|downloads?)|without (?:installing|downloading))\b/.test(raw);
  const proposal=await describe(ids,language,{shots,blockers,inspect,noDownloads});
  if((narration||plan.modules?.includes('voice')||plan.preflight?.shots.some(s=>s.requires.includes('dialogue')))&&!plan.modules?.includes('source-audio')){
-  proposal.narration={source:'recording',requiresRightsCheck:true,requiresListeningApproval:true,
-   note:language==='tr'?'Ses kaynağını ve kullanım iznini doğrulayın. Kaydı dinleyip onaylamadan videoya eklemeyin.':
-    'Verify the source and permission. Listen to the recording and approve it before mixing.'};
+  proposal.narration=recordingReview(language);
  }
  if(ids.includes('captions'))proposal.captions={tool:'export_captions',requiresTimedText:true};
  if(plan.modules?.includes('custom-transition')){

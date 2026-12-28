@@ -21,7 +21,7 @@ const options={windowsHide:true,timeout:180000,maxBuffer:2**20};
 const key=kind=>new Date().toISOString().replace(/[-:.]/g,'')+'-'+kind+'-'+randomUUID().slice(0,12);
 const save=(path,data)=>writeFileSync(path,data,{mode:0o600,flag:'wx'});
 
-async function withMovie(ws,id,action){
+export async function withMovie(ws,id,action){
  const {ffmpeg,ffprobe}=tools();
  if(!ffmpeg||!ffprobe)throw Error('FFmpeg and FFprobe are required.');
  const original=source(ws,{id});
@@ -53,6 +53,12 @@ function stamp(ms,separator){
  const clock=new Date(ms).toISOString().slice(11,23);
  return clock.replace('.',separator);
 }
+export function captionText(cues,ext){
+ const srt=ext==='srt',sep=srt?',':'.';
+ const blocks=cues.map(({startMs,endMs,text},n)=>(srt?n+1+'\n':'')+
+  stamp(startMs,sep)+' --> '+stamp(endMs,sep)+'\n'+(srt?text:text.replaceAll('&','&amp;')));
+ return (srt?'':'WEBVTT\n\n')+blocks.join('\n\n')+'\n\n';
+}
 export async function exportCaptions(ws,input){
  const data=captionsSchema.parse(input);
  assertClaims(data);
@@ -67,12 +73,7 @@ export async function exportCaptions(ws,input){
   const result=join(dir,'text');
   mkdirSync(result,{mode:0o700});
   const id='captions-'+randomUUID(),root=join(ws.exports,id);
-  for(const ext of ['srt','vtt']){
-   const srt=ext==='srt',sep=srt?',':'.';
-   const blocks=cues.map(({startMs,endMs,text},n)=>(srt?n+1+'\n':'')+
-    stamp(startMs,sep)+' --> '+stamp(endMs,sep)+'\n'+(srt?text:text.replaceAll('&','&amp;')));
-   save(join(result,'captions.'+ext),(srt?'':'WEBVTT\n\n')+blocks.join('\n\n')+'\n\n');
-  }
+  for(const ext of ['srt','vtt'])save(join(result,'captions.'+ext),captionText(cues,ext));
   renameSync(result,root);
   return {id,sourceSha256:clip.hash,count:cues.length,srt:join(root,'captions.srt'),vtt:join(root,'captions.vtt'),
    review:'User-timed sidecars. Review reading speed, speaker names and sound cues.'};

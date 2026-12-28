@@ -2,11 +2,11 @@
 
 [MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
 
-[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.2)
+[Türkçe kurulum ve kaldırma](sohbet.md) · [GitHub release](https://github.com/musakorler/motion-foundry/releases/tag/v1.7.0)
 
 ## Install from source
 
-The 1.6.2 preview includes [HyperFrames promos](promo.md). For the published installer, use the one-command instructions below.
+Version 1.7.0 includes [HyperFrames promos](promo.md) and [local audio and caption finishing](#finish-a-movie). For the published installer, use the one-command instructions below.
 
 To build the installer yourself, run `npm run pack:agent` in a trusted checkout. It packages the current commit. Run `npx --yes --package=file:./mf.tgz motion-foundry codex` in that folder. For Claude Code use `claude` in place of `codex`. For an existing installation, [follow the upgrade steps](#upgrade-an-existing-installation). The installer verifies the previous code and skill. Check that `plan_brief` supports `promo` in a fresh chat.
 
@@ -17,13 +17,13 @@ Open a local Codex or Claude Code session with terminal access. Ask the assistan
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz claude
 ```
 
 Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
@@ -42,8 +42,70 @@ Use `$motion-foundry` in Codex or `/motion-foundry` in Claude Code to invoke the
 
 - **Render an animation.** Use `render_brief` with [these fields](../examples/chat-brief.json). Supported worlds include Kepler, Yellowstone (`winter`) and saved local world hashes. For sequels reuse the returned `story.world` and set `base` to the previous story ID and revision. The tool uses existing assets and reports the absolute MP4 and QA report paths. It cannot visualize arbitrary new subjects without suitable assets.
 - **Plan a film.** Use `plan_brief` as described below. This is a local storyboard, with no billable API. Hosted model generation remains a separate opt-in [Studio workflow](providers.md).
-- **Assemble clips.** Use `recent_exports` then `assemble_clips` with the confirmed output order. Supply `clips` as objects containing an export `id` and a `duration` of 1–15 s each, including fractions that land on whole frames at the output rate, plus `aspect` (16:9 or 9:16), `fps` (24, 25, 30 or 60) and `resolution` (720p, 1080p or 2160p). Use export IDs rather than episode IDs. The edit can run up to 120 s. Each full MP4 source must be at most 121 s and 512 MiB. Trim longer media in Film first. Studio rechecks each selected export before starting a production batch.
+- **Assemble clips.** Use `recent_exports` then `assemble_clips` with the confirmed output order. Each of the 1–40 entries in `clips` takes an export `id`, optional `start` in source seconds and `duration` of 1–15 seconds. Duration must span whole output frames. Choose `aspect` (16:9 or 9:16), `fps` (24, 25, 30 or 60) and `resolution` (720p, 1080p or 2160p). The edit can run up to 120 s. Each full MP4 source must be at most 121 s and 512 MiB. Trim longer media in Film first. Studio rechecks each selected export before starting a production batch.
 - **Continue immediately.** Use the printed Node and CLI paths. From the installation directory, run `node src/cli.js profiles` to verify local access. Use `node src/cli.js render-brief examples/chat-brief.json` to create a new MP4. Use `node src/cli.js assemble clips.json` for the corresponding assembly request. Keep private input files out of version control.
+
+### Cut multiple excerpts from one export
+
+Replace both `VIDEO_ID` values with the same verified MP4 export ID. The following `clips.json` plays 8.25–10.25 seconds first, followed by 1–4 seconds, with the corresponding source audio.
+
+```json
+{"clips":[{"id":"VIDEO_ID","start":8.25,"duration":2},{"id":"VIDEO_ID","start":1,"duration":3}],"aspect":"16:9","fps":24,"resolution":"1080p"}
+```
+
+`start` defaults to zero and must fall before the end of the source. If the remaining footage is too short, the final picture holds and missing sound becomes silence. Review the cut points and warnings in `report.json`.
+
+### Finish a movie
+
+Use `finish_movie` to adjust existing sound or add timed audio and captions to a verified local MP4 up to 121 seconds long. Select the export ID from `recent_exports`. The source stays intact. The result includes a new MP4 and its technical checks. New captions appear as a selectable track in the MP4 and as separate SRT and WebVTT files.
+
+To use your own recording, listen to it and confirm permission first. In the same installation as the MCP server, run `node src/cli.js finish-audio "/path/to/take.wav"`. The command accepts mono 16-bit PCM WAV at 44.1 or 48 kHz, up to 121 seconds and 12 MiB. It removes file metadata, saves a copy in `.motion/finish-audio/` and prints the normalized file’s `audioHash`. MCP takes this hash only. It cannot import files by path or access isolated Studio uploads.
+
+Replace the placeholders below with the export ID and the recorded file’s exact hash. Omit the voice entry to use just the built-in click and captions.
+
+```json
+{
+  "id": "VIDEO_ID",
+  "bedGain": 0.3,
+  "tracks": [
+    {"kind":"voice","sound":"upload","audioHash":"AUDIO_HASH","startMs":500,"gain":1},
+    {"kind":"effect","sound":"click","startMs":100,"gain":0.5}
+  ],
+  "cues": [{"startMs":500,"endMs":2000,"text":"First signal."}]
+}
+```
+
+Supply at least one track or cue, or change the level of an existing soundtrack. Set `bedGain` from 0 to 1 for existing audio (default 1) and `gain` from 0 to 2 for each added track. Choose up to 12 tracks. Voice tracks require a recording. Effects accept a recording or a built-in `click` (80 ms), `impact` (320 ms) or `whoosh` (480 ms).
+
+Keep all timings in integer milliseconds within the movie. Use up to 240 ordered, non-overlapping cues of up to 240 characters and two lines each. Use plain text without angle or curly brackets.
+
+Preview with `finish_movie` or save the request as `finish.json` and run `node src/cli.js finish-movie finish.json`. Review the source, timing, text and audio before approval. Repeat the same request with `approvedReview` in MCP or append `--approve-tools REVIEW_ID` in the CLI. A change requires a fresh review. Play the result and check caption timing and the final mix.
+
+### Prepare a video notebook
+
+Use `cloud_notebook` to prepare a Jupyter notebook locally for a short Wan video. It returns a suggested `filename`, a `notebook` object and the planned model, frame size, rate and frame count. Save only the `notebook` object as UTF-8 JSON with an `.ipynb` extension. The CLI prints that object directly.
+
+Save the following example as `settings.json`.
+
+```json
+{
+  "target": "colab",
+  "model": "wan-1.3b",
+  "prompt": "A slow camera move across sunlit sandstone arches.",
+  "aspect": "16:9",
+  "seconds": 3,
+  "seed": 42,
+  "language": "en"
+}
+```
+
+```sh
+node src/cli.js cloud-notebook settings.json > arches.ipynb
+```
+
+Choose a new output filename because shell redirection replaces an existing file. All seven fields are required. Targets are `colab`, `kaggle`, `runpod` and `jupyter`. Choose `wan-1.3b` or `wan-14b`, `16:9` or `9:16`, and `tr` or `en`. Supply a prompt of 1–1500 characters, an integer duration of 1–5 seconds and an integer seed from 0 through 2147483647.
+
+The notebook contains the prompt. Keep personal details and credentials out of it. Preparing the file leaves it unexecuted and makes no provider requests. Review its cells, model terms, GPU requirements and account price before use. Get separate approval before transferring the notebook, downloading models or starting billable compute. Verify an actual video after execution.
 
 ## Check, troubleshoot and disconnect
 
@@ -67,7 +129,7 @@ The [local production guide](local-production.md#local-production) covers `prefl
 
 ## Upgrade an existing installation
 
-The installer recognizes unmodified packages from **0.7.0**, **0.8.0**, **1.0.0**, **1.1.0**, **1.2.0**, **1.2.1**, **1.3.0** and the **1.2.0-dev.1** source package at commit `8e181fa`. See [dynamic routing and reference projects](performance.md#performance-projects).
+The installer recognizes unmodified packages from **0.7.0**, **0.8.0**, **1.0.0**, **1.1.0**, **1.2.0**, **1.2.1**, **1.3.0**, **1.4.0**, **1.5.0**, **1.6.0**, **1.6.1**, **1.6.2** and the **1.2.0-dev.1** source package at commit `8e181fa`. See [dynamic routing and reference projects](performance.md#performance-projects).
 
 Finish active renders and back up your work. Append `--upgrade` to the new GitHub installation command for your client. Use the same Node executable and installation path. The installer verifies the previous release and generated skill, prepares the new version in a separate directory and keeps a sibling backup of the previous code. Local projects and exports stay in place. Edited files or unknown releases require manual reconciliation. Repeat for each assistant you use and open a fresh session. If host registration fails after the swap, inspect the reported backup and MCP registration before retrying.
 
@@ -99,7 +161,7 @@ Use the Node entry directly. npm can print status lines that interfere with MCP.
 
 Try “List Motion Foundry profiles. Use the stack profile to draft a six-second portrait title in Turkish. Save it under a new ID, render one local video, then report its path and technical checks.” A new folder does not inherit history from another copy.
 
-The server offers 40 tools including [mix_narration, measure_loudness, export_captions](sound.md), `plan_brief`, `review_connector`, list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
+The server offers 47 tools including [`production_options`](production-options.md), [`cloud_notebook`](#prepare-a-video-notebook), `video_tools`, `edit_export`, [`finish_movie`](#finish-a-movie), `render_realism`, `create_pavilion`, [mix_narration, measure_loudness, export_captions](sound.md), `plan_brief`, `review_connector`, list_shots, read_shot, list_profiles, get_profile, validate_project, save_profile, render_project, [render_massing](cad.md#assistant-input), recent_exports, rate_export, next_episode and render_episode. It provides no arbitrary shell or file-reading tool. If a long render times out, inspect recent_exports first.
 
 ## Stories
 

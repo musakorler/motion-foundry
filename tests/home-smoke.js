@@ -20,7 +20,11 @@ try{
  p.setDefaultTimeout(30000);
  const errors=[];
  let artRequests=0;
- p.on('request',r=>{if(r.url()===url+'promo-art.js')artRequests++});
+ p.on('request',r=>{
+  if(r.url()===url+'promo-art.js')artRequests++;
+  if(/\/(?:api\/)?(?:realism|video-tools|pavilion-blend)/.test(new URL(r.url()).pathname))
+   errors.push('Unexpected optional tool on the home path');
+ });
  p.on('pageerror',e=>errors.push(e.message));
  p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status())});
  p.on('request',r=>{if(r.url().endsWith('/api/generate'))errors.push('Unexpected generation request')});
@@ -72,6 +76,9 @@ try{
  console.log('Keyboard sample preview, reduced motion, localized unsaved project and legacy examples passed');
  if(process.env.SNAPSHOT)await p.screenshot({path:process.env.SNAPSHOT});
  assert.equal(await p.$eval('#auto',el=>el.getAttribute('aria-pressed')),'true');
+ assert.deepEqual(await p.$$eval('#modes button',els=>els.map(el=>el.id)),['auto','promo','story','film','ai']);
+ assert.deepEqual(await p.$$eval('.tool-grid a',els=>els.map(el=>el.pathname)),
+  ['/film','/stories','/studio','/cad','/finish','/realism','/cloud','/video-tools']);
  await p.click('#story');
  assert.equal(await p.$eval('#world',el=>el.value),'pavilion');
  await p.click('#idea');

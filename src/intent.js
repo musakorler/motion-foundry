@@ -6,7 +6,7 @@ const seconds=value=>value.replace(',','.').split(':').reduce((total,part)=>tota
 const time='(?:\\d{1,3}:){0,2}\\d{1,6}(?:[.,]\\d{1,5})?';
 const unit='(?:saniye(?:lik)?|seconds?|secs?|sn|s)\\b';
 const dash='[-‐‑‒–—−]';
-const range=new RegExp('(?<![0-9:])(?<![0-9][.,])('+time+')\\s*(?:'+unit+')?\\s*(?:'+dash+'|to\\b|ile\\b)\\s*('+time+')(?:\\s*('+unit+'))?(?![\\d:.,]\\d|[\\da-zA-Z]|\\s*'+dash+'\\s*\\d)','gi');
+const range=new RegExp('(?<![0-9:])(?<![0-9][.,])('+time+')\\s*(?:'+unit+')?\\s*(?:'+dash+'|to\\b|ile\\b)\\s*('+time+')(?:\\s*('+unit+'|saniye(?:yi|leri)\\b))?(?![\\d:.,]\\d|[\\da-zA-Z]|\\s*'+dash+'\\s*\\d)','gi');
 export function timeRanges(text){
  const matches=[];
  // Locale-independent /i misses the dotted I in SANİYE. Avoid NFD here:
@@ -70,7 +70,10 @@ export function interpret(b){
  const generic=header.match(new RegExp('(?<![0-9:])(?<![0-9][.,])'+value));
  if(['ai','promo'].includes(b.mode)&&b.duration==null&&new RegExp('(?:^|[\\s:=])[-−]'+value).test(header))
   throw Error(b.language==='tr'?'Süre pozitif olmalı.':'Duration must be positive.');
- const timeline=ranges.length?Math.max(...ranges.map(r=>r.end)):undefined;
+ // Film ranges refer to source material, including excerpts late in a long
+ // recording. Other modes use absolute positions on the destination timeline.
+ const sourceCuts=b.mode==='film'&&ranges.length>0;
+ const timeline=ranges.length&&!sourceCuts?Math.max(...ranges.map(r=>r.end)):undefined;
  const declared=totals[0]??(generic?toDuration(generic):undefined);
  const duration=b.duration??declared??timeline;
  const cap={promo:120,story:120,film:600,ai:120}[b.mode];
@@ -83,8 +86,8 @@ export function interpret(b){
  const direction=/sola|to the left|move left|westward/.test(s)?-1:/saga|to the right|move right|eastward/.test(s)?1:0;
  const zoom=/uzaklas|zoom out|pull back|geri cek/.test(s)?-1:/yakin|yaklas|close.up|push in|zoom in/.test(s)?1:0;
  const pace=/hizli|fast|kinetik|energetic/.test(s)?'fast':/slow|yavas|sakin|calm|belgesel|docum/.test(s)?'slow':'normal';
- const muted=silentAudio(s)||(b.mode!=='ai'&&/\b(?:muziksiz|no music)\b/.test(s));
- const sound=muted?false:/muzik|music|score/.test(s)?true:undefined;
+ const muted=silentAudio(s)||(b.mode!=='ai'&&b.mode!=='film'&&/\b(?:muziksiz|no music)\b/.test(s));
+ const sound=muted||b.mode==='film'&&/\b(?:muziksiz|no music)\b/.test(s)?false:/muzik|music|score/.test(s)?true:undefined;
  const speed=/0[.,]5x|yarim hiz|half speed|slow motion|agir cekim/.test(s)?.5:/2x|double speed|iki kat hiz/.test(s)?2:/1[.,]5x/.test(s)?1.5:1;
  const start=Number((offset?.[1]??offset?.[2]??'0').replace(',','.'));
  const fade=/fade|karar|acilis gecis|yumusak gecis/.test(s);

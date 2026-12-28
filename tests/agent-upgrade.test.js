@@ -189,6 +189,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
   ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
   ['1.3.0','599bf24ab032da7cd0a9b1ee491659382fd8bc8100ffc6762de643e1d5212435'],
+  ['1.6.2','9775b3a2aae8fa0b33dc42dd85ef8c4664c88d1ebf15705670d7adcb89b8a18d'],
   ['1.6.1','85ae2bbf1e3d1eade8a608cb84dc70e70a1ff133fe8dc7fb13310b5837b922d6'],
   ['1.6.0','a2ad1e9cd82e36532a1ed37b25d894fbec2c47144f3d3d6d5ce163bc7392c7dc'],
   ['1.5.0','a46a87b25232a1b1cfee7256248f1e58ba7472bcf1efe7d05a07116f7b232bdf'],
@@ -246,4 +247,38 @@ test('Repo and both managed chat clients ship identical live MCP and claims guid
  assert.ok(section.includes('review_connector')&&section.includes('hostTools')&&section.includes('primary sources'));
  assert.ok(skillText('sample root').includes(section));
  assert.ok(!skillText('sample root','1.4.0').includes(section));
+});
+
+// Git archive v1.6.2, with both ignore filenames and both path separators.
+test('1.6.2 release markers stay bound to the exact tree and prior skill',t=>{
+ const {root,source}=lab(t);
+ const commit='28d9f89759774fc433c30a6fa372f049abc918b6';
+ const digests=[
+  '20fe3da5d0c18fefeae23efce55ee7fb58b7f7bef7a91cb39444405e2a744216',
+  '5c34470ed8c3b4bedceced9cde41096e61fa22e56682ee126c95d41040a46194',
+  '50e1fd446b2f0040f940a6adf2c6a385b4c086d7a20d35c16255cb86a44b7f23',
+  '1eb4bc375fd1e153a8577d39fcb8587ca422181f61569bd674b6b01e9ee1a9ca'
+ ];
+ for(const digest of digests){
+  assert.ok(isKnownReleaseMarker({commit,digest}));
+  assert.ok(!isKnownReleaseMarker({commit:from,digest}));
+ }
+ assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
+ writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({commit,digest:digests[0]}));
+ assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('untrusted source tree')),/modified release/);
+ assert.equal(read(join(root,'projects','data')),'projects');
+ assert.ok(skillText(root,'1.6.2').includes('Motion Foundry 1.6.2 ·'));
+});
+
+test('Current managed and repository skills share editing and pavilion guidance',()=>{
+ const guide=read(new URL('../skills/motion-foundry/SKILL.md',import.meta.url)).replace(/\r\n/g,'\n');
+ const version=JSON.parse(read(new URL('../package.json',import.meta.url))).version;
+ const section=guide.slice(guide.indexOf('## Editing, camera'),guide.indexOf('## Voice, mix')).trim();
+ for(const tool of ['edit_export','assemble_clips','optional start','video_tools','cameraMove','render_realism','create_pavilion'])
+  assert.ok(section.includes(tool),tool);
+ for(const text of [guide,skillText('sample root')]){
+  assert.ok(text.includes('Motion Foundry '+version+' ·'));
+  assert.ok(text.includes(section));
+ }
+ assert.ok(!skillText('sample root','1.6.2').includes(section));
 });

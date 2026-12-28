@@ -194,11 +194,16 @@ function labels(){
   'promo-footage-label':t('İzinli yerel videonun arşiv kimliği','Approved local video archive ID'),
   importPlan:t('Kaydedilmiş planı aç','Open saved plan'),cadence:t('Teslim kare hızı','Delivery fps'),delivery:t('Teslim çözünürlüğü','Delivery resolution'),
   skip:t('Fikir alanına geç','Skip to brief'),
+  capacity:t('Cihaz ve bulut','Device and cloud'),
   'tools-heading':t('Düzenleme araçları','Editing tools'),
   heading:t('Yeni proje','New project'),knowledge:t('Sinema rehberi','Field guide'),exports:t('Çıktılar','Exports'),help:t('İlk adımlar','First steps'),lang:t('EN','TR'),
   story:t('Sahne kur','Direct a scene'),film:t('Video düzenle','Edit a video'),ai:t('Yapay zekâ','Generate with AI'),
   speak:t('Konuş','Dictate'),idea:t('Örnek istemi kullan','Use example'),source:t('Evren veya bölüm','World or episode'),ratio:t('Kadraj','Aspect'),length:t('Süre (sn)','Seconds'),type:t('Çıktı','Format'),
   try:t('Örnek projeler','Sample projects'),learn:t('Çekimden önce','Before the shoot'),all:t('Tüm rehber ↗','All topics ↗'),
+  finishTitle:t('Ses ve altyazı','Sound and captions'),finishTip:t('Efekt, seslendirme ve zamanlı metin','Effects, narration and timed text'),
+  labTitle:t('3B ışık ve malzeme','3D light and materials'),labTip:t('Örnek sahnede efektleri karşılaştır','Compare effects on a sample scene'),
+  cloudTitle:t('Bulut GPU','Cloud GPU'),cloudTip:t('Colab, Kaggle ve Jupyter için defter hazırla','Create a Colab, Kaggle or Jupyter notebook'),
+  toolsTitle:t('Video araçları','Video tools'),toolsTip:t('10 proje için kurgu dosyaları ve notlar','Edit files and briefs for 10 projects'),
   f1:t('Video düzenle','Edit footage'),f2:t('Kes, renklendir, sesi ayarla','Trim, grade and mix'),
   s1:t('Sahneler','Stories'),s2:t('Karakterler ve animasyon','Cast and animation'),
   m1:t('Motion grafik','Motion graphics'),m2:t('Tipografi ve 3B tasarım','Typography and 3D'),
@@ -252,13 +257,19 @@ function help(){
 function download(r){
  const row=make('div','','row');row.append(make('strong',r.title||r.id));
  const info=r.qa||r,format=r.url.split('.').pop();
- const kind={cinema:t('Sinema','Cinema'),assembly:t('Montaj','Assembly'),repair:t('Düzeltme','Repair'),
+ const kind={finish:t('Ses ve altyazı','Sound and captions'),cinema:t('Sinema','Cinema'),assembly:t('Montaj','Assembly'),repair:t('Düzeltme','Repair'),
   performance:t('Oyuncu','Performance'),film:t('Kurgu','Edit'),story:t('Hikâye','Story'),narration:t('Anlatım','Narration'),
-  studio:'Studio',ai:'AI',cad:'CAD','local-video':t('Yerel video','Local video')}[r.source];
+  studio:'Studio',ai:'AI',realism:'Solstice',cad:'CAD','local-video':t('Yerel video','Local video')}[r.source];
  row.append(make('small',(kind?kind+' · ':'')+format.toUpperCase()+' · '+info.width+' × '+info.height+' · '+Number(info.duration).toFixed(2)+' s · '+(info.bytes/1048576).toFixed(1)+' MiB'));
  const tools=make('div','','down'),save=link(t('İndir ↓','Download ↓'),r.url);
  save.download=r.id+'.'+format;tools.append(save);
  if(format!=='mov'){const view=link(t('İzle','Watch'),r.url);view.target='_blank';view.rel='noopener';tools.append(view)}
+ if(format==='mp4'&&info.duration<=121&&info.bytes<=512*1024*1024)
+  tools.append(link(t('Ses ve altyazı','Sound and captions'),'/finish?id='+encodeURIComponent(r.id)));
+ if(r.captions)for(const ext of ['srt','vtt']){
+  const sub=link(ext.toUpperCase()+' ↓','/exports/'+r.id+'/captions.'+ext);
+  sub.download=r.id+'.'+ext;tools.append(sub);
+ }
  const sel=make('select');sel.setAttribute('aria-label','Format');
  for(const ext of ['mp4','webm','mov'])if(ext!==format)sel.add(new Option(ext==='mov'?'MOV · ProRes':ext.toUpperCase(),ext));
  tools.append(sel,button(t('Dönüştür','Convert'),async e=>{
@@ -267,6 +278,51 @@ function download(r){
  }));
  row.append(tools);
  return row;
+}
+async function capacityPanel(){
+ open(t('Cihaz ve bulut','Device and cloud'));
+ const status=make('p',t('Cihaz denetleniyor…','Checking this device…'));
+ status.setAttribute('role','status');
+ body.append(status);
+ const {hardware:h,local,localAI:ai,cloud}=await api('production-options',{});
+ if(!status.isConnected||!modal.open)return;
+ const gib=n=>new Intl.NumberFormat(tr?'tr':'en',{maximumFractionDigits:1}).format(n/1024)+' GiB';
+ status.textContent=[h.threads+t(' işlemci iş parçacığı',' CPU threads'),gib(h.totalMiB)+' RAM',
+  gib(h.freeDiskMiB)+t(' boş disk',' free disk')].join('  ·  ');
+ const list=make('section','','capacity-list');
+ const section=(title,tag,copy)=>{
+  const box=make('div'),head=make('div','','line');
+  head.append(make('strong',title),make('small',tag));
+  box.append(head,make('p',copy));list.append(box);return box;
+ };
+ const found=[['ffmpeg','FFmpeg'],['hyperframes','HyperFrames'],['three','Three.js'],
+  ['blenderProject','Blender'],['remotion','Remotion']].filter(([key])=>local[key]).map(([,name])=>name);
+ const device=section(t('Bu bilgisayarda','On this device'),t('Yerel','Local'),found.length?
+  found.join('  ·  '):t('Yerel motor bulunamadı. Kurulumu kontrol edin.','No engines detected. Check setup.'));
+ if(local.ffmpeg)device.append(make('small',t('Film’de cihaza göre kodlamayı seçerseniz 1080p için önerilen iş parçacığı sayısı ',
+  'With adaptive encoding in Film, the suggested thread count for 1080p is ')+local.adaptive1080p.encoder+'.'));
+ const limits=ai.choices.filter(m=>m.blocks.includes('memory')).map(m=>m.minimumGiB);
+ let message=!ai.online?t('ComfyUI bağlantısı yok.','ComfyUI offline.'):ai.selected?
+  ai.selected+t(' için ilk kontroller geçti. Üretim henüz denenmedi.',' passed initial checks. Inference is untested.'):
+  t('Yerel model dosyalarını ve donanımı kontrol edin.','Check local weights and hardware.');
+ if(limits.length===ai.choices.length&&limits.length)message+=' '+t('Bu yapılandırmada en küçük modelin tahmini bellek eşiği ',
+  'The smallest model in this configuration needs an estimated ')+Math.min(...limits)+' GiB.';
+ section(t('Yerel yapay zekâ','Local AI'),ai.selected||'Wan',message);
+ section(t('Ücretsiz çalışma','No-charge workflow'),t('Kendi araçlarınız','Your tools'),
+  t('Kendi MP4 dosyalarınızı kullanın veya çekim metnini alıp kullandığınız araca kendiniz aktarın. Ücretsiz kotayı hesabınızdan kontrol edin.',
+    'Use your own MP4s or take the shot prompt to a tool you use. Check any free allowance with that service.'));
+ section(t('Bulut modelleri','Cloud models'),t('Ücretli · Onay gerekir','Paid · Approval required'),
+  cloud.map(m=>m.label).join('  ·  ')+'. '+t('Hesap erişimi ve bakiye kontrol edilmedi.','Account access and balance have not been checked.'));
+ const host=make('details');
+ host.append(make('summary',t('Sohbette bağlı araçlar · MCP','Connected tools in chat · MCP')),
+  make('p',t('Sohbette etkin araçlar için bir üretim planı isteyin. Veri aktarımı ve varsa ücret ayrı ayrı onaylanır. Studio, sohbet hesaplarınıza erişmez.',
+   'Ask for a plan with tools enabled in your chat. Review transfers and charges separately. Studio cannot read your chat accounts.')));
+ const choose=button(t('Yapay zekâ planı hazırla →','Plan with AI →'),()=>{
+  modal.close();selectMode('ai');$('prompt').focus();
+ },'hot');choose.id='choose-ai';
+ const notebook=link(t('GPU çalışma defteri hazırla ↗','Prepare a GPU notebook ↗'),'/cloud');
+ body.append(list,host,notebook,choose,make('small',t('Bu kontrol dış servislere bağlanmaz ve üretim başlatmaz.',
+   'This check runs locally and does not start production.')));
 }
 async function exportsPanel(){
  open(t('Son çıktılar','Recent exports'));
@@ -409,6 +465,89 @@ function toolSummary(plan,title=t('Üretim araçları','Production tools')){
  }
  return panel;
 }
+function cameraEditor(scene,num,change,preview){
+ const group=make('fieldset','','promo-camera'),toggle=make('input'),settings=make('div');
+ group.setAttribute('aria-label',num+' · '+t('Kamera','Camera'));
+ const label=make('label','','camera-toggle');
+ toggle.type='checkbox';toggle.checked=!!scene.cameraMove;
+ label.append(toggle,t('Kamera hareketini ayarla','Customize camera move'));
+ group.append(label,settings);
+ let move=scene.cameraMove??{from:{zoom:100},to:{zoom:120},easing:'smooth'};
+ function sync(){
+  settings.replaceChildren();
+  group.hidden=['bars','footage','close'].includes(scene.kind);
+  if(!toggle.checked||group.hidden){delete scene.cameraMove;return}
+  const spatial=scene.kind.endsWith('3d');
+  scene.cameraMove=move;
+  const heading=make('label',t('Hız eğrisi','Easing')),ease=make('select');
+  for(const [key,text] of [['smooth',t('Yumuşak','Smooth')],['linear',t('Sabit hız','Linear')],
+    ['ease-in',t('Hızlan','Ease in')],['ease-out',t('Yavaşla','Ease out')]])ease.add(new Option(text,key));
+  ease.value=move.easing;
+  ease.onchange=()=>{move.easing=ease.value;change()};
+  heading.append(ease);settings.append(heading);
+  const columns=make('div','','camera-poses');
+  const axes=[['zoom',t('Yakınlık','Zoom'),75,175],['x',t('Yatay','Pan X'),-25,25],['y',t('Düşey','Pan Y'),-25,25]];
+  if(spatial)axes.push(['orbit',t('Dönüş','Orbit'),-30,30]);
+  for(const [key,name] of [['from',t('İlk kare','First frame')],['to',t('Son kare','Last frame')]]){
+   const pose=move[key],column=make('div'),show=make('button',name,'pill');
+   if(!spatial)delete pose.orbit;
+   show.type='button';show.onclick=()=>preview(key);
+   column.append(show);
+   for(const [axis,title,min,max] of axes){
+    const line=make('label'),caption=make('span'),value=make('output'),slider=make('input');
+    slider.type='range';slider.min=min;slider.max=max;slider.value=pose[axis]??0;
+    slider.setAttribute('aria-label',[num,name,title].join(' · '));
+    slider.name=key+'-'+axis;
+    const display=()=>{
+     value.textContent=slider.value+(axis==='orbit'?'°':'%');
+     slider.setAttribute('aria-valuetext',value.textContent);
+    };
+    display();
+    slider.oninput=()=>{pose[axis]=slider.valueAsNumber;display();change(key)};
+    caption.append(title,value);line.append(caption,slider);column.append(line);
+   }
+   columns.append(column);
+  }
+  settings.append(columns,make('small',t('Pozitif değerler kamerayı sağa ve aşağı kaydırır.','Positive pan moves the camera right and down.')));
+ }
+ toggle.onchange=()=>{sync();change()};
+ sync();
+ return {group,sync};
+}
+function environmentEditor(scene,num,change){
+ const group=make('fieldset','','promo-camera'),details=make('details');
+ const title=make('summary');
+ group.setAttribute('aria-label',num+' · '+t('Işık ve renk','Lighting and color'));
+ group.append(details);details.append(title);
+ const effects=[
+  ['shadowMap',t('Gölge haritası','Shadow map'),true],
+  ['hdri',t('Çevre ışığı','HDRI lighting'),false],
+  ['atmosphere',t('Atmosfer','Atmosphere'),false],
+  ['bloom',t('Işık halesi','Bloom'),false],
+  ['grading',t('Renk düzenleme','Color grading'),false]
+ ];
+ const settings={...scene.environment};
+ function sync(){
+  group.hidden=!scene.kind.endsWith('3d');
+  const customized=Object.keys(settings).length>0;
+  title.textContent=t('Işık ve renk','Lighting and color')+(customized?t(' · Özel',' · Custom'):'');
+  if(group.hidden||!customized)delete scene.environment;
+  else scene.environment=settings;
+ }
+ for(const [key,label,initial] of effects){
+  const line=make('label','','camera-toggle'),toggle=make('input');
+  toggle.type='checkbox';toggle.name=key;
+  toggle.checked=settings[key]??initial;
+  toggle.onchange=()=>{
+   if(toggle.checked===initial)delete settings[key];
+   else settings[key]=toggle.checked;
+   sync();change();
+  };
+  line.append(toggle,label);details.append(line);
+ }
+ sync();
+ return {group,sync};
+}
 async function promoPanel(result){
  const {project:p,modules=[],blockers=[],suggestions=[]}=result;
  const ready=result.status==='ready'&&!blockers.length&&p?.engine==='hyperframes'&&p.promo?.scenes?.length;
@@ -476,7 +615,7 @@ async function promoPanel(result){
  for(const [value,label] of [['minimal',t('Sakin','Subtle')],['smooth',t('Akıcı','Smooth')],['kinetic',t('Dinamik','Kinetic')]])
   pace.add(new Option(label,value));
  // Never carry approval across edits, including changes from flat to 3D.
- const change=index=>{review.replaceChildren();refresh(index);status.textContent='';output.replaceChildren()};
+ const change=(index,pose)=>{review.replaceChildren();refresh(index,pose);status.textContent='';output.replaceChildren()};
  pace.value=p.motion;pace.onchange=()=>{p.motion=pace.value;change()};
  speed.append(pace);styles.append(speed);
  for(const [key,label] of [['background',t('Zemin','Paper')],['ink',t('Yazı','Ink')],['accent',t('Vurgu','Accent')]]){
@@ -489,11 +628,13 @@ async function promoPanel(result){
   const card=make('article','','mf-shot'),num=String(index+1).padStart(2,'0');
   const clock=make('div',num+'  /  '+seconds.format(scene.start)+'–'+seconds.format(scene.end)+' s','mf-time');
   card.append(clock);
+  const camera=cameraEditor(scene,num,key=>change(index,key),key=>refresh(index,key));
+  const lighting=environmentEditor(scene,num,()=>change(index));
   if(!p.promo.footage&&!scene.values){
    const kind=make('select');
    kind.setAttribute('aria-label',num+' · '+t('Görsel','Visual'));
    for(const tag of ['wind','wind3d','daylight','daylight3d','flow','type','close'])kind.add(new Option(labelOf(tag),tag));
-   kind.value=scene.kind;kind.onchange=()=>{scene.kind=kind.value;describeScenes();change(index)};
+   kind.value=scene.kind;kind.onchange=()=>{scene.kind=kind.value;camera.sync();lighting.sync();describeScenes();change(index)};
    controls.push(kind);card.append(kind);
   }else clock.textContent+=' · '+labelOf(scene.kind);
   if(scene.values?.length)card.append(make('p',scene.values.map(v=>v.label+'  '+v.value).join(' · ')));
@@ -513,7 +654,7 @@ async function promoPanel(result){
    input.onfocus=()=>refresh(index);
    inputs.push(input);wrap.append(input);card.append(wrap);
   }
-  grid.append(card);
+  controls.push(camera.group,lighting.group);card.append(camera.group,lighting.group);grid.append(card);
  }
  const actions=make('div','','mf-actions'),status=make('p'),output=make('div');
  status.setAttribute('role','status');
@@ -630,7 +771,8 @@ async function plan(saved){
    body.append(make('p',(motion.join(' · ')||t('Mevcut hareketler korunur.','Existing motion is preserved.'))+'\n'+t('Düzenleyicide yeni bir bölüm açılır. Kaynak çizimlerin kimliği sabit kalır. Tanınmayan eylemler otomatik üretilmez.','Opens a new episode. Source art stays locked. Unrecognized actions are not generated.')));
   }else{
    const p=result.settings;
-   body.append(make('p',[t('Başlangıç ','Start ')+p.start+' s · '+(p.duration?t('Süre ','Length ')+p.duration+' s':t('dosya sonuna kadar','to end')),p.aspect,p.speed+'×',p.look,p.format.toUpperCase(),p.title].filter(Boolean).join(' · ')));
+   const bounds=p.cuts?p.cuts.map(c=>c.start+'–'+c.end+' s').join(' → '):t('Başlangıç ','Start ')+p.start+' s';
+   body.append(make('p',[bounds+' · '+(p.duration?t('Süre ','Length ')+p.duration+' s':t('dosya sonuna kadar','to end')),p.aspects?.join(' + ')||p.aspect,p.speed+'×',p.look,p.format.toUpperCase(),p.title].filter(Boolean).join(' · ')));
   }
   body.append(toolSummary(result.toolPlan));
   if(result.toolPlan?.canProceed){
@@ -718,6 +860,7 @@ async function start(){
  $('voice').hidden=true;$('speak').onclick=voice;$('help').onclick=help;
  $('plan').onclick=task(()=>plan());$('knowledge').onclick=$('all').onclick=()=>library();
  $('exports').onclick=task(exportsPanel);
+ $('capacity').onclick=task(capacityPanel);
  $('prev').onclick=()=>{page--;showSample().catch(fail)};
  $('next').onclick=()=>{page++;showSample().catch(fail)};
  $('open-sample').onclick=task(async()=>{

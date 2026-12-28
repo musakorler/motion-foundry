@@ -1,8 +1,14 @@
-# Using the Motion Foundry public preview
+# Using Motion Foundry
 
-**1.6.2 · 15 December 2026 · English summary**
+**1.7.0 · 29 December 2026 · English summary**
 
 The [public preview license](../../LICENSE.md) sets the permissions for the original software. The Turkish guides cover [usage](terms.tr.md), [data handling and deletion](privacy.tr.md) and [decisions before commercial sales](release.tr.md).
+
+## Recordings and notebooks
+
+Studio caches up to twelve uploaded mono WAV files in memory for 30 minutes after the last upload. A private temporary folder holds the selected recordings during a mix. A clean server shutdown removes them. A crash can leave files behind. CLI imports persist in `.motion/finish-audio`. Review copies of captions in MP4, SRT, WebVTT and the render report before sharing or deleting files.
+
+A [GPU notebook](../cloud.md) includes the selected prompt and settings. Encoding is reversible. Review sensitive information, provider access, cost and retention before taking that file to another environment.
 
 ## Single-file Start editor
 

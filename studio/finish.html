@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Foundry · Sound &amp; captions</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/finish.css">
+<script type="module" src="/finish.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
+  <a href="/film" data-t="film"></a>
+  <button id="lang">TR</button>
+</header>
+<main>
+  <h1 data-t="title"></h1>
+  <div class="grid">
+    <section class="monitor">
+      <label for="source" data-t="source"></label>
+      <select id="source" disabled></select>
+      <div id="stage">
+        <p id="empty"><span data-t="empty"></span><a href="/film" data-t="film"></a></p>
+        <video id="video" preload="metadata" controls playsinline hidden></video>
+        <span id="caption" dir="auto"></span>
+      </div>
+      <div class="rail">
+        <output id="time">0.000</output>
+        <input id="seek" type="range" value="0" min="0" max="1" step="0.001" disabled>
+        <span id="duration"></span>
+      </div>
+      <p class="hint" data-t="hint"></p>
+      <p id="sourceError" role="alert"></p>
+    </section>
+    <div class="controls">
+      <fieldset id="editor" disabled>
+        <section>
+          <h2 data-t="mix"></h2>
+          <label class="rail"><span data-t="bed"></span><input id="bed" type="range" min="0" max="1" value="1" step=".01"><output id="level">100%</output></label>
+          <div class="bar">
+            <button id="pick" data-t="pick"></button>
+            <input hidden type="file" id="audioInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac">
+            <button id="effect" data-t="effect"></button>
+          </div>
+          <p class="hint" id="audioNote" data-t="audioNote"></p>
+          <div id="tracks"></div>
+          <label class="check" id="approval" hidden><input type="checkbox" id="rights"><span data-t="rights"></span></label>
+          <p id="audioError" role="alert"></p>
+        </section>
+        <section>
+          <div class="bar">
+            <h2 data-t="captions"></h2>
+            <button id="import" data-t="import"></button>
+            <input hidden type="file" id="srtInput" accept=".srt,application/x-subrip">
+          </div>
+          <p class="hint" data-t="cueNote"></p>
+          <div id="cues"></div>
+          <button id="addCue" data-t="addCue"></button>
+          <p id="cueError" role="alert"></p>
+        </section>
+      </fieldset>
+      <section class="save">
+        <p id="problem" role="status"></p>
+        <button id="export" class="primary" data-t="export" disabled></button>
+        <p class="hint" data-t="exportNote"></p>
+        <p role="status" id="status"></p>
+        <div id="result" hidden>
+          <h2 data-t="ready"></h2>
+          <video id="output" controls playsinline preload="metadata"></video>
+          <div class="bar">
+            <a id="mp4" download>MP4 ↓</a>
+            <a id="srt" download>SRT ↓</a>
+            <a id="vtt" download>WebVTT ↓</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

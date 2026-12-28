@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Foundry · Solstice</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/realism.css">
+<script type="module" src="/realism.js"></script>
+</head>
+<body>
+<header>
+ <a href="/" class="brand"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ffab79" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
+ <a href="/film" data-t="film"></a><button id="lang">EN</button>
+</header>
+<main>
+ <section class="screen">
+  <div class="row heading"><h1 data-t="title"></h1><span id="type">WEBGL 2</span></div>
+  <div id="view"><canvas id="preview" width="960" height="540"></canvas><span id="wait" role="status"></span></div>
+  <div class="row timeline">
+   <button id="play" data-t="play"></button>
+   <input type="range" id="time" min="0" max="8" value="0" step=".001">
+   <output id="stamp" for="time"></output>
+  </div>
+  <div class="row"><strong id="scene">Solstice</strong><output id="current"></output></div>
+  <p data-t="tip"></p>
+  <fieldset id="delivery" disabled>
+   <label><span data-t="aspect"></span><select id="aspect"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option></select></label>
+   <label><span data-t="size"></span><select id="size"><option>360</option><option selected>720</option><option>1080</option><option>2160</option></select></label>
+   <label><span data-t="seconds"></span><select id="duration"><option>3</option><option selected>8</option><option>12</option><option>16</option><option>24</option></select></label>
+   <button id="render" class="primary" data-t="render"></button>
+  </fieldset>
+  <label class="switch"><input id="accelerate" type="checkbox"><span data-t="accelerate"></span></label>
+  <small id="sizeHint"></small>
+  <p id="status" role="status"></p>
+  <div class="row" id="results"></div>
+ </section>
+ <aside>
+  <fieldset id="controls" disabled>
+   <div class="row"><h2 data-t="effects"></h2><button id="toggle" data-t="off"></button></div>
+   <label class="switch"><input type="checkbox" id="build"><span data-t="build"></span></label>
+   <div id="layers"></div>
+  </fieldset>
+  <div class="blend">
+   <div class="row"><h2>Blender · Cycles</h2><span class="dot" id="state"></span></div>
+   <p data-t="blendTip"></p>
+   <button id="blend" disabled data-t="blend"></button>
+   <small id="blenderHelp"></small>
+  </div>
+ </aside>
+</main>
+</body>
+</html>

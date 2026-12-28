@@ -1,5 +1,6 @@
 // Canvas composition. All motion, including individual tracers, is evaluated at the
 // requested time. The diagrams illustrate mechanisms, never measured results.
+import {cameraAt} from './camera.js'
 const tau = Math.PI * 2
 const clamp = x => Math.max(0, Math.min(1, x))
 const ease = x => 1 - (1 - clamp(x)) ** 3
@@ -504,15 +505,29 @@ export function drawPromo(ctx, p, time, spatial) {
         wash.addColorStop(0,s.accent+'20')
         wash.addColorStop(1,s.accent+'00')
         disc(ctx,500,425,480,wash)
+        const view = cameraAt(scene,frame,p.fps)
         if (scene.kind === 'wind3d' || scene.kind === 'daylight3d') {
           if (!spatial) throw Error('3D scenes require the Three.js promo renderer.')
           if (scene.kind === 'daylight3d') s.sun = sunPath(ctx,s).angle
+          s.view = view
+          s.environment = scene.environment
           spatial(ctx,scene.kind,s,scale)
-        } else if (scene.kind === 'wind') wind(ctx,s)
-        else if (scene.kind === 'daylight') daylight(ctx,s)
-        else if (scene.kind === 'flow') flow(ctx,s)
-        else if (scene.kind === 'bars') bars(ctx,s,scene.values,promo.language==='tr'?'tr-TR':'en-US')
-        else fins(ctx,s)
+        } else {
+          if (view) {
+            // Keep enlarged vectors inside the illustration, away from copy.
+            ctx.beginPath()
+            ctx.rect(0,0,1000,850)
+            ctx.clip()
+            ctx.translate(500-1000*view.x,425-850*view.y)
+            ctx.scale(view.zoom,view.zoom)
+            ctx.translate(-500,-425)
+          }
+          if (scene.kind === 'wind') wind(ctx,s)
+          else if (scene.kind === 'daylight') daylight(ctx,s)
+          else if (scene.kind === 'flow') flow(ctx,s)
+          else if (scene.kind === 'bars') bars(ctx,s,scene.values,promo.language==='tr'?'tr-TR':'en-US')
+          else fins(ctx,s)
+        }
       } finally { ctx.restore() }
     }
     lettering(ctx,p,scene,s,wide)

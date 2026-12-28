@@ -1,7 +1,7 @@
 {
   "name": "motion-foundry-studio",
   "private": true,
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Local motion studio for people and their creative agents",
   "type": "module",
   "engines": {
@@ -28,10 +28,16 @@
     "smoke": "node tests/smoke.js",
     "build:portable": "node scripts/build-portable.mjs",
     "smoke:portable": "node tests/portable-smoke.js && node tests/record-smoke.js",
-    "smoke:production": "node tests/production-smoke.js && node tests/assembly-smoke.js && node tests/production-sources-smoke.js",
+    "smoke:production": "node tests/production-smoke.js && node tests/assembly-smoke.js && node tests/production-sources-smoke.js && node tests/production-free-smoke.js",
     "smoke:home": "node tests/home-smoke.js && node tests/home-editor-smoke.js",
     "smoke:promo": "node tests/promo-native-smoke.js && node tests/promo-media-smoke.js && node tests/promo-3d-smoke.js",
-    "smoke:film": "node tests/film-smoke.js",
+    "smoke:film": "node tests/film-smoke.js && node tests/film-list-smoke.js && node tests/film-ui-smoke.js",
+    "smoke:capacity": "node tests/capacity-smoke.js && node tests/gpu-smoke.js",
+    "smoke:camera": "node tests/camera-smoke.js && node tests/promo-environment-smoke.js",
+    "smoke:realism": "node tests/realism-layers-smoke.js && node tests/realism-smoke.js",
+    "smoke:finish": "node tests/finish-smoke.js",
+    "smoke:cloud": "node tests/cloud-smoke.js",
+    "smoke:video-tools": "node tests/video-tools-smoke.js",
     "smoke:stories": "node tests/story-smoke.js && node tests/footage-smoke.js",
     "connect": "node scripts/connect.js"
   },

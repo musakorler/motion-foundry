@@ -43,3 +43,15 @@ test('Film job paths are confined and nonmedia input cannot become a delivery',a
  await assert.rejects(editFilm(ws,invalid,base),/extension|read the selected/);
  assert.deepEqual(readdirSync(ws.exports),[]);
 });
+
+test('Edit lists are exclusive, ordered and bounded. Batch ratios are unique and include the preview first',()=>{
+ const {start,end,...options}=base;
+ const cuts=[{start:2,end:3},{start,end}];
+ const data={...options,cuts,focusX:0,focusY:1,aspects:['source','1:1','4:5']};
+ assert.deepEqual(filmSettings.parse(data),data);
+ for(const change of [{start},{end},{cuts:[]},{cuts:Array(13).fill(cuts[0])},{cuts:[{start,end:500},{start,end:101}]},
+  {cuts:[{start,end:.2}]},{cuts:[{start,end,file:'invalid'}]},{focusX:1.1},{focusY:-1},
+  {aspects:['source']},{aspects:['1:1','source']},{aspects:['source','source']},{aspects:['source','other']}]){
+  assert.equal(filmSettings.safeParse({...data,...change}).success,false);
+ }
+});

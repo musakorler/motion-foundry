@@ -9,7 +9,7 @@ import {verifyProductionMovie} from './production-archive.js';
 import {validateSource} from './promo-schema.js';
 
 const promoTerms=/\b(?:tanitim\w*|reklam\w*|lansman\w*|promosyon\w*|promo(?:tional)?|advert(?:ising|isement)?|commercial|product launch|explainer|motion graphics?|(?:motion|hareketli) grafik\w*|hiperframes|hyperframes|infografik\w*|infographics?|kinetic type|typography|tipografi\w*|baslik kart\w*|title cards?|logo (?:animasyon\w*|animation|reveal)|(?:animate|reveal) (?:the |my )?logo|(?:yazi|metin) animasyon\w*|(?:logoyu|logomu|logomuzu) (?:canlandir|hareketlendir)\w*)\b/;
-const editTerms=/\b(?:trim|crop|kirp\w*|videomu|montaj\w*|remux|normalize|sesi dengele|(?:edit|cut|shorten|reframe|convert) (?:my |the |this |these |existing |uploaded )*(?:(?:promo|ad|commercial|source|raw) )?(?:video|footage|clip|film|reel)s?|(?:join|merge|combine|splice) (?:\w+ ){0,3}(?:videos?|clips?|footage)|(?:video|klip|cekim|goruntu|film|kayit)\w* (?:\w+ ){0,4}(?:duzenle\w*|kisalt\w*|birlestir\w*|kes|kesin))\b/;
+const editTerms=/\b(?:trim|crop|kirp\w*|montaj\w*|remux|normalize|sesi dengele|(?:edit|cut|shorten|reframe|convert) (?:my |the |this |these |existing |uploaded )*(?:(?:promo|ad|commercial|source|raw) )?(?:video|footage|clip|film|reel)s?|(?:join|merge|combine|splice) (?:\w+ ){0,3}(?:videos?|clips?|footage)|(?:video|klip|cekim|goruntu|film|kayit)\w* (?:\w+ ){0,4}(?:duzenle\w*|kisalt\w*|birlestir\w*|kes|kesin))\b/;
 const productTerms=/\b(?:urun\w*|products?|telefon\w*|smartphones?|otomobil\w*|araba\w*|cars?|sise\w*|bottles?|sneakers?|ayakkabi\w*|wristwatch\w*|kol saat\w*)\b/;
 const orbit=/\b(?:orbit\w*|turntable|camera (?:goes|moves|circles|flies) around|360\s*(?:°|derece|degrees)|(?:etraf|cevre)\w* (?:\w+ ){0,3}(?:don|dolas)\w*)/;
 const productShot=s=>productTerms.test(s.replace(/\btelefon (?:ekran\w*|boyut\w*|format\w*)/g,''));
@@ -57,7 +57,10 @@ export function routeBrief(b){
  if(b.promo)return 'promo';
  const intent=positiveDirection(b.prompt);
  // Existing material takes precedence over the genre of that material.
- if(editTerms.test(intent)||recordingSummary(b.prompt))return 'film';
+ if(editTerms.test(intent)||recordingSummary(b.prompt)||
+  (/\bvideomu\b/.test(intent)&&!/\b(?:olustur\w*|uret\w*|hazirla\w*)\b/.test(intent))||
+  (/\bvideomu[n]?\b/.test(intent)&&/\b(?:mevcut|aktar\w*|donustur\w*|kesit\w*)\b|\d\s*[-–—]\s*\d/.test(intent))||
+  /\b(?:videomdan|klibimden|kaydimdan|kesit\w* (?:birlestir\w*|sec|sirala)|(?:join|combine|reorder) (?:the |my )?(?:cuts|excerpts|segments))\b/.test(intent))return 'film';
  // Route performances through shot-level preflight even for commercials.
  if(hasActor(intent)||simulation(intent)||/\b(?:live[ -]action|gercek oyuncu|konusur|speaks?)\b/.test(intent))return 'ai';
  const depth=depthHint(clean(unquoted(b.prompt)));
@@ -269,14 +272,18 @@ export function planPromo(ws,b,p){
  const concept=pic?t('Çekimi tam kadrajda tut, kısa metinleri görüntünün üzerine yerleştir.','Keep the shot full-frame with short on-screen copy.'):
   scenes.map(x=>x.headline).filter((line,i,lines)=>line&&line!==lines[i-1]).join(' → ');
  suggestions.push(t('Önce görüntüyü telefon boyutunda inceleyin, varsa sesi dinleyin.','Review at phone size and listen to the mix if present.'));
- const key=createHash('sha256').update(JSON.stringify([b.prompt,b.language,opt])).digest('hex').slice(0,10);
+ const signature=omitView=>createHash('sha256').update(JSON.stringify([b.prompt,b.language,opt],
+  omitView?(name,value)=>name==='cameraMove'||name==='environment'?undefined:value:null)).digest('hex').slice(0,10);
+ const key=signature(false);
+ // Visual adjustments to one shot must not reseed the rest of the project.
+ const seedKey=opt.points?.some(point=>point.cameraMove||point.environment)?signature(true):key;
  let project=null;
  if(!blockers.length){
   try{
    const draft={id:'promo-'+key,title:headline,subtitle,brand,endcard,width,height,duration,fps,audio,
     engine:'hyperframes',background:opt.background??'#fbfbf7',ink:opt.ink??'#162320',accent:opt.accent??'#e4eb36',
     style:'wave',camera:'front',motion:opt.motion??(/\b(?:dinamik|dynamic)\b/.test(s)?'kinetic':{normal:'smooth',slow:'minimal',fast:'kinetic'}[p.pace]),
-    seed:1+parseInt(key,16)%999999,intensity:.65,memory:'',
+    seed:1+parseInt(seedKey,16)%999999,intensity:.65,memory:'',
     promo:{language:b.language,scenes,...(pic?{footage:pic,sourceAudio}:{})}};
    if(contrast(draft.background,draft.ink)<4.5)block('Yazı ve zemin kontrastını artırın.','Increase text contrast.');
    else project=validate(draft);

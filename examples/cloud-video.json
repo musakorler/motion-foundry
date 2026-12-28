@@ -1,0 +1,9 @@
+{
+  "language": "en",
+  "target": "colab",
+  "model": "wan-1.3b",
+  "prompt": "Slow, steady dolly towards a circular opening in a concrete lakeside pavilion. The setting sun shines through the aperture. Gentle ripples reflect amber light on the ceiling. A single uninterrupted architectural shot.",
+  "aspect": "16:9",
+  "seconds": 3,
+  "seed": 42
+}

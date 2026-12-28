@@ -1,16 +1,18 @@
 # Motion Foundry user handbook
 
+[Edit footage](film.md) · [Sound and captions](finish.md) · [Cloud GPU](cloud.md)
+
 [Türkçe](handbook.tr.md) · [Six video projects](use-cases.md) · [GitHub](https://github.com/musakorler/motion-foundry) · [Installation details](setup.md) · [ZWCAD and building models](cad.md)
 
-**[Try the single-file editor](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html)** in desktop Chrome or Safari. Create a 3–15 second video with Light and Form or your own image. Use **Save project** before closing the tab. In Studio, use **Stories → Open** to import that project.
+**[Try the single-file editor](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry.html)** in desktop Chrome or Safari. Create a 3–15 second video with Light and Form or your own image. Use **Save project** before closing the tab. In Studio, use **Stories → Open** to import that project.
 
-This handbook covers the installed Studio public preview. In this walkthrough you will animate a stack of layers, check a six-second vertical MP4 and use the same design for a daily series. You can make your first film without an AI account.
+This handbook covers the installed Studio. In this walkthrough you will animate a stack of layers, check a six-second vertical MP4 and use the same design for a daily series. You can make your first film without an AI account.
 
 For your own characters, footage and locations, see the [Stories guide](stories.md). Stories has a separate timeline and locked worlds. The walkthrough below covers the profile editor.
 
 ## 1. Open Studio
 
-1. [Download the Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip) and extract the entire folder to a writable local disk outside cloud sync. `SETUP.html` explains installation. `START.html` opens the single-file editor.
+1. [Download the Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry-v1.7.0.zip) and extract the entire folder to a writable local disk outside cloud sync. `SETUP.html` explains installation. `START.html` opens the single-file editor.
 2. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm. [Open a terminal](first.md) in the folder containing `SETUP.html` and run `node scripts/launch.mjs`. On Mac, type `cd` followed by a space, drag the folder into Terminal and press Return before entering the command. No `.command` file is needed.
 3. Initial setup downloads dependencies and runs tests. Keep the terminal open. If the browser does not open, copy the printed address, which may use a different port from 4318. Select **EN** if Studio opens in Turkish.
 4. To quit, wait for the export to finish, save and press **Ctrl+C** in the terminal. Use the same launch command next time.

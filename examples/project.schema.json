@@ -127,6 +127,215 @@
         "remotion",
         "blender"
       ]
+    },
+    "promo": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "tr",
+            "en"
+          ]
+        },
+        "footage": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sourceAudio": {
+          "type": "boolean"
+        },
+        "scenes": {
+          "minItems": 1,
+          "maxItems": 24,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "headline": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 70,
+                "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+              },
+              "detail": {
+                "default": "",
+                "type": "string",
+                "maxLength": 110,
+                "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+              },
+              "values": {
+                "minItems": 2,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 30,
+                      "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "cameraMove": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "zoom": {
+                        "type": "integer",
+                        "minimum": 75,
+                        "maximum": 175,
+                        "description": "Zoom percent. 100 is the reference view."
+                      },
+                      "x": {
+                        "description": "Pan right in percent of the drawing width.",
+                        "type": "integer",
+                        "minimum": -25,
+                        "maximum": 25
+                      },
+                      "y": {
+                        "description": "Pan down in percent of the drawing height.",
+                        "type": "integer",
+                        "minimum": -25,
+                        "maximum": 25
+                      },
+                      "orbit": {
+                        "description": "3D only. Azimuth offset in degrees.",
+                        "type": "integer",
+                        "minimum": -30,
+                        "maximum": 30
+                      }
+                    },
+                    "required": [
+                      "zoom"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "zoom": {
+                        "type": "integer",
+                        "minimum": 75,
+                        "maximum": 175,
+                        "description": "Zoom percent. 100 is the reference view."
+                      },
+                      "x": {
+                        "description": "Pan right in percent of the drawing width.",
+                        "type": "integer",
+                        "minimum": -25,
+                        "maximum": 25
+                      },
+                      "y": {
+                        "description": "Pan down in percent of the drawing height.",
+                        "type": "integer",
+                        "minimum": -25,
+                        "maximum": 25
+                      },
+                      "orbit": {
+                        "description": "3D only. Azimuth offset in degrees.",
+                        "type": "integer",
+                        "minimum": -30,
+                        "maximum": 30
+                      }
+                    },
+                    "required": [
+                      "zoom"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "easing": {
+                    "type": "string",
+                    "enum": [
+                      "linear",
+                      "smooth",
+                      "ease-in",
+                      "ease-out"
+                    ]
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "easing"
+                ],
+                "additionalProperties": false,
+                "description": "First and last frame of a type, flow, wind or daylight drawing, including 3D architecture. Text stays fixed."
+              },
+              "environment": {
+                "type": "object",
+                "properties": {
+                  "shadowMap": {
+                    "type": "boolean"
+                  },
+                  "hdri": {
+                    "type": "boolean"
+                  },
+                  "atmosphere": {
+                    "type": "boolean"
+                  },
+                  "bloom": {
+                    "type": "boolean"
+                  },
+                  "grading": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Optional wind3d/daylight3d lighting and finish. Shadows are on by default, other effects are off."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "type",
+                  "wind",
+                  "daylight",
+                  "wind3d",
+                  "daylight3d",
+                  "flow",
+                  "bars",
+                  "footage",
+                  "close"
+                ]
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "end": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "headline",
+              "detail",
+              "kind",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "language",
+        "scenes"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

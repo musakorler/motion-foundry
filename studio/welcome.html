@@ -14,7 +14,7 @@
 <a id="skip" href="#prompt"></a>
 <header><a href="/" class="brand"><svg width="32" height="29" viewBox="0 0 36 32" fill="#ffab79" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
 <div id="flag"><i></i><span id="local"></span></div>
-<nav><button id="knowledge"></button><button id="exports"></button><button id="help"></button><button id="lang"></button></nav></header>
+<nav><button id="capacity" aria-haspopup="dialog"></button><button id="knowledge"></button><button id="exports"></button><button id="help"></button><button id="lang"></button></nav></header>
 <main>
 <div class="columns">
 <section class="demo" id="samples" aria-labelledby="try">
@@ -90,11 +90,23 @@
 <a href="/cad">
 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 13 7v13l-13 7-13-7V10Zm0 27V17l13-7M3 10l13 7m-7-4v13m13-12v12m-6-23v7"/></svg>
 <div><strong id="c1"></strong><small id="c2"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/finish">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 12v6m5-10v14m5-18v22m5-16v10m5-13v16m5-12v7M3 28h5m10 0h10"/></svg>
+<div><strong id="finishTitle"></strong><small id="finishTip"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/realism">
+<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><path d="M16 2v28M2 16h28M16 6a10 10 0 0 1 0 20Z" fill="currentColor"/></svg>
+<div><strong id="labTitle"></strong><small id="labTip"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/cloud">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 24H8a6 6 0 0 1-1-12 9 9 0 0 1 17 1 5.5 5.5 0 0 1 0 11h-2m-6-10v14m-5-5 5 5 5-5"/></svg>
+<div><strong id="cloudTitle"></strong><small id="cloudTip"></small></div><span aria-hidden="true">↗</span></a>
+<a href="/video-tools">
+<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="10" width="14" height="12" rx="2"/><path d="M17 16h12M23 10l6 6-6 6M6 6h12M6 26h12"/></svg>
+<div><strong id="toolsTitle"></strong><small id="toolsTip"></small></div><span aria-hidden="true">↗</span></a>
 </div>
 </section>
 <section id="checklist"><div class="line"><h2 id="learn"></h2><button id="all"></button></div><div id="picks"></div></section>
 </main>
-<footer><span>Motion Foundry · 1.6.2</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
+<footer><span>Motion Foundry · 1.7.0</span><a href="https://github.com/musakorler/motion-foundry" target="_blank" rel="noreferrer">GitHub ↗</a><a id="privacy" rel="noreferrer" target="_blank"></a></footer>
 <dialog id="panel" aria-labelledby="title"><div class="line"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
 <div id="warning" hidden role="alert"></div>
 </body>

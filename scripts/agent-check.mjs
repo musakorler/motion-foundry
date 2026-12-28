@@ -27,7 +27,7 @@ export async function checkAgent(){
  try{
   await client.connect(transport);
   const {tools}=await client.listTools();
-  for(const name of ['mix_narration','measure_loudness','export_captions','review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
+  for(const name of ['production_options','cloud_notebook','video_tools','edit_export','finish_movie','create_pavilion','render_realism','mix_narration','measure_loudness','export_captions','review_connector','render_brief','assemble_clips','plan_brief','render_project','list_profiles','preflight_brief','local_models','inspect_rig',
    'cinema_check','review_vision','generate_local_clip',
    'performance_status'])
    if(!tools.some(t=>t.name===name))throw Error('Missing tool '+name);

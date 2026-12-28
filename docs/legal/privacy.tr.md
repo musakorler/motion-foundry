@@ -1,12 +1,18 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Herkese açık önizleme 1.6.2 · 15 Aralık 2026 · Teknik bilgilendirme**
+**Sürüm 1.7.0 · 29 Aralık 2026 · Teknik bilgilendirme**
 
 Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu adres doluysa başlatıcı boş bir yerel bağlantı noktası seçer. Terminalde yazan adresi kullanın. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 
 **Yerel çalışmak için** fikrinizi klavyeyle yazın, “Sahne kur” veya “Video düzenle” seçin. Dikte, ücretli yapay zekâ üretimi ve harici asistanlar ayrı veri akışlarıdır. Aşağıdaki açıklamaları önce gözden geçirin.
 
 **Müşteriye yalnızca video teslim edecekseniz** önce seçtiğiniz `movie.mp4`, `movie.webm` veya `movie.mov` dosyasını izleyin. Gerekiyorsa kontrol ettiğiniz `cover.jpg` dosyasını da ekleyin. Çıktı klasörünün tamamını göndermek, videoda görünmeyen marka notlarını ve kaynakları da paylaşabilir.
+
+## Ses dosyaları ve GPU çalışma defterleri
+
+Studio, dışa aktarımda seçili kayıtları yerel olarak tek kanallı WAV biçimine dönüştürür. Ses önbelleği her sunucunun kendi belleğindedir. Yalnızca seçilen kayıtlar işlem sırasında geçici bir klasöre yazılır. Normal sunucu kapanışında veya 30 dakika kullanılmadığında temizlenir. Ani kapanışta geçici kopyalar kalabilir. Komut satırındaki `finish-audio` ise kaydı `.motion/finish-audio` içinde saklar. Altyazılar MP4’e, eşlik eden SRT ve VTT dosyalarına ve işlem raporuna yazılır. Silme sırasında bu kopyaları da inceleyin.
+
+[GPU defteri](../cloud.md) seçtiğiniz çekimin metnini ve ayarları içerir. Metnin kodlanması onu gizlemez. Defteri siz başka bir ortama yüklediğinizde o sağlayıcı içeriği alır. Özel bilgileri çıkartın, kullanım hakkını ve maliyeti denetleyin. Sağlayıcının saklama, paylaşım ve silme ayarlarını ayrıca inceleyin.
 
 ## Tek dosyalık Start sürümü
 
