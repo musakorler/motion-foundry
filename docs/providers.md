@@ -1,10 +1,22 @@
 # Optional video providers · İsteğe bağlı video sağlayıcıları
 
+[Colab, Kaggle, Runpod ve Jupyter](cloud.md) · [Ses ve altyazı](finish.md)
+
 [İlk adımlar](first.tr.md) · [First video](first.md) · [Veri akışı](legal/privacy.tr.md) · [Data and terms](legal/overview.md)
 
 ## Türkçe
 
 **Ücretsiz yerel deneme** için fikrinizi klavyeyle girip **Planı göster** seçeneğini kullanın. Tek dosyalık sürümde de çekim planı hazırlayabilirsiniz. Ücretli üretim için kurulu Studio veya [oyunculu film komutu](performance.md) ve seçtiğiniz hizmete ait kendi API anahtarınız gerekir. Pakete ortak anahtar, kredi veya abonelik dahil değildir.
+
+### Sağlayıcı ücreti olmadan çalışın
+
+Kurulu Studio’da **Yapay zekâ → Planı göster → Üretim tercihi** bölümünde **Ücretsiz** seçeneğini seçin. “Sadece ücretsiz araçlar kullan” yazarsanız Studio bu tercihle açılır ve o planda bulut seçeneklerini kapatır. **Yalnız yerel** isteği önceliklidir ve dış araçlara aktarım önerisini de gizler. Her iki durumda da Studio sağlayıcı erişimini sorgulamaz ve buluta üretim isteği göndermez.
+
+- Uygun sessiz çekimlerde kendi bilgisayarınızdaki ComfyUI ile Wan kullanabilirsiniz. İki model de uygunsa **Yerel model** listesinden daha az bellek isteyen `wan-1.3b` veya daha büyük `wan-14b` seçilebilir. Modeli değiştirdikten sonra özeti ve onayları yeniden kontrol edin.
+- Kendi aracınızı kullanacaksanız **Klip istemini düzenle** ile metni inceleyin. **İstemi indir** yalnız o çekimin son metnini TXT olarak kaydeder. Metin ortak sahne talimatlarını içerebilir. Studio dosyayı hiçbir araca göndermez. Başka bir hizmete kendiniz aktarmadan önce hesabınızdaki ücret ve kota koşullarını, paylaşım hakkınızı ve gizliliği doğrulayın.
+- Arşivden bir klip seçin veya **MP4 ekle** ile bilgisayarınızdan en fazla 512 MiB’lık bir dosya alın. Onayınızla dosya yerel Studio’ya aktarılır. FFmpeg ve FFprobe, çekim süresi kadarını baştan alarak yeni bir MP4 kaydeder ve denetler. Asıl dosya korunur. Kısa kliplerin son karesi montajda uzatılır. **Yerelde birleştir** öncesinde her çekime bir kaynak atayın.
+
+### Ücretli bulut modelleri
 
 | Studio'da seçilen model | Tek klip | Gönderilen metin | Görsel referans | Hesap ve ücret |
 | --- | --- | --- | --- | --- |
@@ -31,6 +43,16 @@
 ## English
 
 Type your idea and choose **Preview plan** to work locally. The single-file editor supports planning. Paid generation requires installed Studio or the [performance CLI](performance.md#performance-projects) and your own key for the selected provider. The package includes no shared key, credit or subscription.
+
+### Work without provider charges
+
+In installed Studio, open **Generate with AI → Preview plan → Generation preference** and choose **Free only**. Writing “Only use free tools” selects this mode and removes cloud options for that plan. A **Local only** request takes precedence and also hides the suggestion to use another tool. Neither mode calls cloud providers to check access or generate video.
+
+- Use Wan on your own ComfyUI for eligible silent shots. When both models qualify, **Local model** lets you choose the lighter `wan-1.3b` or larger `wan-14b`. Review the summary and renew approvals after changing models.
+- To use your own tool, open **Edit shot prompt** and review the text. **Download prompt** saves just that shot's current text as a TXT file. It may include shared direction. Studio does not send the file anywhere. Before sharing it yourself, verify zero cost and quota on your account, sharing rights and privacy terms.
+- Select a clip from Exports or use **Add MP4** for a file up to 512 MiB on your computer. After confirmation, the file goes to local Studio. FFmpeg and FFprobe save and check a new MP4 from the beginning up to the shot length. The original stays intact. Assembly holds the last frame of shorter clips. Choose a source for each shot before using **Assemble locally**.
+
+### Paid cloud models
 
 | Studio adapter | Single clip | Final prompt per shot | Image references | Account and rates |
 | --- | --- | --- | --- | --- |

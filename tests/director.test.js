@@ -118,3 +118,18 @@ test('The production plan links dated, bilingual checks to the selected job',asy
  for(const id of ['documentary','ethics','social','interview','lighting','accessibility','color','sound'])assert.ok(result.cards.find(c=>c.id===id),id);
  assert.ok(result.suggestions.some(s=>s.includes('9:16')));
 });
+
+test('Film edits use source ranges in request order, not scene positions or quoted copy',()=>{
+ const {settings:p}=planBrief({},{...film,mode:'auto',prompt:'Mevcut videomun 10–13 sn ve 5–7 sn kesitleriyle birleştir. Müziksiz, kaynak sesi koru. 9:16 ve 1:1 çıktı. “0–9 sn”'});
+ assert.deepEqual(p.cuts,[{start:10,end:13},{start:5,end:7}]);
+ assert.equal(p.duration,5);assert.equal(p.volume,1);
+ const auto={...film,mode:'auto'};
+ assert.equal(planBrief({},{...auto,prompt:'Tanıtım videomu oluştur.'}).mode,'promo');
+ assert.deepEqual(planBrief({},{...auto,prompt:'Videomdan 8,25–10,25 saniyeyi seç.'}).settings.cuts,[{start:8.25,end:10.25}]);
+ assert.deepEqual(p.aspects,['9:16','1:1']);
+ const {settings:q}=planBrief({},{...film,language:'en',prompt:'Trim my video to 910–911s at double speed, mute. Export 16:9 or 9:16.'});
+ assert.equal(q.start,910);assert.equal(q.duration,.5);assert.equal(q.volume,0);
+ assert.equal(q.aspects,undefined);
+ assert.throws(()=>planBrief({},{...film,prompt:'Videomu 1–0 sn kes.'}));
+ assert.throws(()=>planBrief({},{...film,prompt:'Videomu 1–8 sn kes.',duration:8}));
+});

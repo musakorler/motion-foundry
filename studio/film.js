@@ -4,15 +4,23 @@ let tr=navigator.language.startsWith('tr');
 try{tr=(localStorage.getItem('mf.lang')|| (tr?'tr':'en'))==='tr'}catch{}
 const t=(turkish,english)=>tr?turkish:english;
 const words={
+ adaptive:['İşlemci ve belleğe göre iş parçacığı sayısını ayarla','Adapt thread count to CPU and memory'],
  editor:['Video düzenle','Edit film'],stories:['Sahneler ↗','Stories ↗'],change:['Değiştir','Replace'],compare:['Kaynağı göster','Show source'],
  drop:['Videonuzu buraya bırakın','Drop your video here'],select:['Video seç','Choose video'],privacy:['Düzenleme bilgisayarınızda yapılır. Özgün dosya korunur.','Editing stays on this computer. Your original file is preserved.'],
  play:['Seçimi oynat','Play cut'],reset:['Sıfırla','Reset'],in:['Giriş','In'],out:['Çıkış','Out'],speed:['Hız','Speed'],
  trim:['Beyaz çizgiyi sürükleyin. I ve O ile giriş ve çıkış noktalarını belirleyin veya saniye girin. En fazla 10 dakika seçin.','Drag the playhead. Use I and O to set in and out points, or enter seconds. Select up to ten minutes.'],
+ handoff:['Kesit sürelerini video araçlarında aç ↗','Open cut timings in Video tools ↗'],
+ list:['Kurgu listesi','Edit list'],add:['+ Kesit ekle','+ Add cut'],sequence:['Kurguyu oynat','Play sequence'],
+ badPlan:['Plandaki kesitler bu videoya veya kurgu sınırlarına uymuyor. Başka bir kaynak seçin ya da planın kesitlerini kaldırın.','The planned cuts do not fit this clip or the edit limits. Choose another source or discard the planned cuts.'],
+ discardPlan:['Planın kesitlerini kaldır','Discard planned cuts'],
  picture:['Görüntü','Picture'],ratio:['En boy oranı','Aspect ratio'],fit:['Kadraj','Framing'],original:['Kaynak','Source'],contain:['Sığdır','Fit'],cover:['Kırparak doldur','Fill and crop'],
+ focusX:['Yatay odak','Horizontal focus'],focusY:['Dikey odak','Vertical focus'],center:['Ortala','Center'],
+ focusHelp:['Odak yalnızca kırpılan yönde etkilidir.','Focus applies only along the cropped axis.'],
  natural:['Doğal','Natural'],doc:['Belgesel','Doc'],warm:['Sıcak','Warm'],cool:['Soğuk','Cool'],noir:['Mono','Mono'],
  title:['Açılış başlığı · ilk 4 saniye','Opening title · first 4 seconds'],fade:['Giriş ve çıkışta kararma','Fade in and out'],
  sound:['Kaynak sesi','Source audio'],mute:['Sessiz','Mute'],normalize:['Ses düzeyini dengele · −16 LUFS hedefi','Balance loudness · −16 LUFS target'],
- output:['Teslim','Delivery'],format:['Dosya türü','Format'],size:['Boyut','Size'],export:['Dışa aktar ↗','Export ↗']
+ output:['Teslim','Delivery'],format:['Dosya türü','Format'],size:['Boyut','Size'],export:['Dışa aktar ↗','Export ↗'],
+ ratios:['Çıktı oranları','Output ratios'],ratioHelp:['Önizleme oranı daima dahildir. Eklediğiniz her oran için ayrı bir dosya kaydedilir.','The preview ratio is always included. Each additional ratio saves a separate file.']
 };
 const filters={
  natural:'none',documentary:'contrast(1.07) saturate(.89)',warm:'contrast(1.04) saturate(1.08) sepia(.15)',
@@ -34,8 +42,11 @@ try{
  const data=raw&&JSON.parse(raw);
  if(data&&typeof data==='object'&&!Array.isArray(data))plan=data;
 }catch{}
-let file=null,url='',serial=0,duration=0,start=0,end=0,look='natural',original=false,selectPlay=false,rendering=false,loading=false,oldVolume=1;
+let file=null,url='',serial=0,duration=0,start=0,end=0,look='natural',original=false,rendering=false,loading=false,oldVolume=1;
 let output=null,sampler=null;
+let cuts=[],playing=null,aspects=['source'];
+const total=items=>items.reduce((sum,cut)=>sum+cut.end-cut.start,0);
+const ratioLabel=ratio=>ratio==='source'?t(...words.original):ratio;
 const minTime=.25;
 const status=(msg,warn=false)=>{$('status').textContent=msg;$('status').classList.toggle('warn',warn)};
 const notice=msg=>{$('notice').textContent=msg;$('notice').hidden=!msg};
@@ -51,28 +62,59 @@ function labels(){
   looks:['Renk stili','Colour grade'],volume:['Ses düzeyi','Source volume'],speed:words.speed
  };
  for(const [id,value] of Object.entries(labels))$(id).setAttribute('aria-label',t(...value));
- update();
+ drawCuts();update();
 }
 function busy(){
  for(const id of ['edits','timeline'])$(id).disabled=rendering||loading||!file;
  for(const id of ['pick','change','lang'])$(id).disabled=rendering||loading;
  $('compare').disabled=loading;
+ $('handoff').disabled=$('export').disabled=!$('planWarning').hidden;
 }
+function quality(q){
+ const details=[q.width+' × '+q.height,q.codec,rounded(q.duration)+' s',(q.bytes/1048576).toFixed(1)+' MiB',q.audio?t('Sesli','With audio'):t('Sessiz','Silent')];
+ if(Number.isFinite(q.levels?.integratedLUFS))details.push(q.levels.integratedLUFS+' LUFS');
+ if(Number.isFinite(q.levels?.truePeakDbTP))details.push(q.levels.truePeakDbTP+' dBTP');
+ const warning=(q.warnings||[]).join(' ');
+ return {text:details.join(' · ')+(warning?' — '+warning:''),warn:!!warning};
+}
+const canFinish=qa=>$('format').value==='mp4'&&qa?.duration<=121&&qa.bytes<=512*1024*1024;
+const finishLabel=()=>t('Ses ve altyazı ↗','Sound and captions ↗');
 function showStatus(){
  if(rendering||loading)return;
+ if(output?.outputs){
+  const items=output.outputs;
+  status(t(items.length+' dosya kaydedildi.',items.length+' files saved.'));
+  $('batchResults').replaceChildren(...items.map(({id,aspect,qa,url})=>{
+   const li=document.createElement('li'),name=document.createElement('strong'),info=document.createElement('p');
+   const {text,warn}=quality(qa);
+   name.textContent=ratioLabel(aspect);
+   info.textContent=text;info.classList.toggle('warn',warn);
+   const save=document.createElement('a');save.href=url;
+   save.download=file.name.replace(/\.[^.]+$/,'')+'-edit-'+aspect.replace(':','x')+'.'+$('format').value;
+   save.textContent=t('İndir ↓','Download ↓')+' · '+name.textContent;
+   li.append(name,info,save);
+   if($('format').value!=='mov'){
+    const watch=document.createElement('a');watch.href=url;watch.target='_blank';watch.rel='noopener';
+    watch.textContent=t('İzle ↗','Watch ↗')+' · '+name.textContent;li.append(watch);
+   }
+   if(canFinish(qa)){
+    const edit=document.createElement('a');edit.href='/finish?id='+encodeURIComponent(id);
+    edit.target='_blank';edit.rel='noopener';edit.textContent=finishLabel();li.append(edit);
+   }
+   return li;
+  }));
+  return;
+ }
  if(output){
-  const q=output.qa;
-  const details=[q.width+' × '+q.height,q.codec,rounded(q.duration)+' s',(q.bytes/1048576).toFixed(1)+' MiB',q.audio?t('Sesli','With audio'):t('Sessiz','Silent')];
-  if(Number.isFinite(q.levels?.integratedLUFS))details.push(q.levels.integratedLUFS+' LUFS');
-  if(Number.isFinite(q.levels?.truePeakDbTP))details.push(q.levels.truePeakDbTP+' dBTP');
-  const warning=(q.warnings||[]).join(' ');
-  status(details.join(' · ')+(warning?' — '+warning:''),!!warning);
+  const {text,warn}=quality(output.qa);status(text,warn);
   $('result').textContent=t('Dosyayı indir ↓','Download file ↓');
+  $('finish').textContent=finishLabel();
   $('watch').textContent=t('Sonucu izle ↗','Watch export ↗');
   return;
  }
  status(!file?(Object.keys(plan).length?t('Planınız hazır. Uygulamak için videonuzu seçin.','Your plan is ready. Choose a clip to apply it.'):t('Başlamak için bir kaynak video seçin.','Choose a source video to start.')):
   $('format').value==='mov'?t('ProRes kurgu içindir. Dosya büyük olabilir.','ProRes is for editing. Allow extra disk space.'):
+  aspects.length>1?t('Tüm dosyalara aynı kurgu ve odak ayarları uygulanır.','All files share the same edit and framing settings.'):
   t('Çıktı yeni bir dosya olarak kaydedilir.','Your export is saved as a new file.'));
 }
 function position(){
@@ -80,8 +122,12 @@ function position(){
  $('clock').textContent=stamp(time);
  $('seek').value=time;
  $('strip').style.setProperty('--now',(duration?time/duration*100:0)+'%');
- $('caption').textContent=!original&&time>=start&&time<Math.min(end,start+4*Number($('speed').value))?$('title').value.trim():'';
- $('play').textContent=selectPlay&&!video.paused?t('Duraklat','Pause'):t(...words.play);
+ const current=cuts[playing]||{start,end};
+ const elapsed=time-current.start+(playing>0?total(cuts.slice(0,playing)):0);
+ $('caption').textContent=!original&&time>=current.start&&time<current.end&&elapsed<4*Number($('speed').value)?$('title').value.trim():'';
+ const pause=t('Duraklat','Pause');
+ $('play').textContent=playing===-1?pause:t(...words.play);
+ $('playSequence').textContent=playing!==null&&playing>=0?pause:t(...words.sequence);
 }
 function frame(){
  if(!file)return;
@@ -92,7 +138,70 @@ function frame(){
  const w=Math.min($('drop').clientWidth,$('drop').clientHeight*r);
  $('monitor').style.width=w+'px';$('monitor').style.height=w/r+'px';
  video.style.objectFit=original?'contain':$('fit').value;
+ video.style.objectPosition=video.style.objectFit==='cover'?$('focusXValue').textContent+' '+$('focusYValue').textContent:'50% 50%';
  video.style.filter=original?'none':filters[look];
+}
+function drawCuts(){
+ $('cutList').replaceChildren(...cuts.map(({start,end},index)=>{
+  const row=document.createElement('li');
+  const number=String(index+1).padStart(2,'0'),range=stamp(start)+' – '+stamp(end);
+  const button=(action,label,text,disabled=false)=>{
+   const b=document.createElement('button');b.type='button';b.dataset.action=action;
+   b.disabled=disabled;b.title=label+' · '+number;
+   b.setAttribute('aria-label',b.title+' · '+range);b.textContent=text;
+   row.append(b);return b;
+  };
+  const load=button('load',t('Seçime kopyala','Copy to selection'),range);
+  const n=document.createElement('b'),length=document.createElement('small');
+  n.textContent=number;length.textContent=rounded(end-start)+' s';load.prepend(n);load.append(length);
+  button('up',t('Yukarı taşı','Move up'),'↑',!index);
+  button('down',t('Aşağı taşı','Move down'),'↓',index===cuts.length-1);
+  button('remove',t('Kesiti kaldır','Remove cut'),'×');
+  return row;
+ }));
+ showPlayingCut();
+}
+function showPlayingCut(){
+ for(const [i,row] of Array.from($('cutList').children).entries())row.setAttribute('aria-current',String(i===playing));
+}
+function cutSummary(speed){
+ const length=total(cuts);
+ $('cutPanel').hidden=!file;
+ $('playSequence').hidden=!cuts.length;
+ $('cutSummary').textContent=cuts.length?' · '+cuts.length+'/12 · '+stamp(length/speed):'';
+ $('exportCuts').hidden=!cuts.length;
+ $('exportCuts').textContent=t('Kurgu listesindeki '+cuts.length+' kesit aktarılacak.',
+  'Exporting '+cuts.length+(cuts.length===1?' cut':' cuts')+' from the edit list.');
+ const full=cuts.length>=12||length+end-start>600+1e-8;
+ $('addCut').disabled=full||!$('planWarning').hidden;
+ const hint=cuts.length?t('Yalnızca listedeki kesitler sırayla aktarılır. Bir aralığı seçime kopyalamak için tıklayın.','Only listed cuts export, in order. Click a range to copy it to the selection.'):
+  t('Seçimi doğrudan aktarın veya sıralamak istediğiniz kesitleri ekleyin.','Export the current selection or add cuts to build a sequence.');
+ $('cutHint').textContent=hint+(full?t(' En fazla 12 kesit ve toplam 600 saniye kaynak görüntü eklenebilir.',' Limit of 12 cuts and 600 seconds of source footage in total.'):'');
+ $('cutHint').classList.toggle('warn',full);
+ $('outDuration').textContent=file?stamp((cuts.length?length:end-start)/speed):'—';
+}
+for(const ratio of choices.aspect){
+ const label=document.createElement('label'),input=document.createElement('input');
+ input.type='checkbox';input.value=ratio;
+ input.onchange=()=>{
+  aspects=input.checked?[...aspects,ratio]:aspects.filter(r=>r!==ratio);invalidate();
+ };
+ label.append(input,document.createElement('span'));$('ratioOptions').append(label);
+}
+function outputOptions(){
+ $('focus').hidden=$('fit').value!=='cover';
+ $('ratios').hidden=!file;
+ $('ratioSummary').textContent=aspects.length>1?' · '+aspects.map(ratioLabel).join(' / '):'';
+ for(const id of ['focusX','focusY']){
+  const value=Math.round(Number($(id).value)*100)+'%';
+  $(id+'Value').textContent=value;$(id).setAttribute('aria-valuetext',value);
+ }
+ for(const input of $('ratioOptions').querySelectorAll('input')){
+  input.checked=aspects.includes(input.value);
+  input.disabled=input.value===aspects[0];
+  input.nextElementSibling.textContent=ratioLabel(input.value);
+ }
+ $('export').textContent=aspects.length>1?t(aspects.length+' dosya dışa aktar ↗','Export '+aspects.length+' files ↗'):t(...words.export);
 }
 function sizeLabel(){
  const [a,b]=$('aspect').value.split(':').map(Number);
@@ -112,8 +221,10 @@ function update(){
  $('compare').setAttribute('aria-pressed',String(original));
  $('empty').hidden=!!file;
  $('monitor').hidden=!file;
- $('result').hidden=!output;
- $('watch').hidden=!output||$('format').value==='mov';
+ $('result').hidden=!output?.qa;
+ $('finish').hidden=!canFinish(output?.qa);
+ $('watch').hidden=!output?.qa||$('format').value==='mov';
+ $('batchResults').hidden=!output?.outputs;
  $('previewHint').textContent=file?
   video.videoWidth+' × '+video.videoHeight+'  ·  '+t('Renk ve başlık yaklaşık gösterilir. Kararma ve ses işlemleri dışa aktarımda uygulanır.','Colour and title are approximations. Fades and audio processing apply on export.'):
   t('Tarayıcının okuyabildiği klipleri açın. Sesli ve sessiz videolar desteklenir.','Choose a clip your browser can decode, with or without sound.');
@@ -132,7 +243,7 @@ function update(){
  const speed=Number($('speed').value);
  const codec={mp4:'H.264',webm:'VP9',mov:'ProRes 422'}[$('format').value];
  $('outDetail').textContent=file&&video.videoWidth?sizeLabel()+' · '+codec:$('format').value.toUpperCase()+' · '+codec;
- $('outDuration').textContent=file?stamp((end-start)/speed):'—';
+ cutSummary(speed);outputOptions();
  if(file){
   video.playbackRate=original?1:speed;
   video.muted=original?false:level===0;
@@ -158,21 +269,38 @@ function mark(edge,value,moveOther=true){
 }
 function applyPlan(){
  for(const [id,list] of Object.entries(choices))$(id).value=(typeof plan[id]==='string'||typeof plan[id]==='number')&&list.includes(String(plan[id]))?String(plan[id]):list[0];
+ aspects=[$('aspect').value];
+ if(Array.isArray(plan.aspects))for(const ratio of plan.aspects)if(choices.aspect.includes(ratio)&&!aspects.includes(ratio))aspects.push(ratio);
+ for(const id of ['focusX','focusY'])$(id).value=Number.isFinite(plan[id])?clamp(plan[id],0,1):.5;
  look=typeof plan.look==='string'&&Object.hasOwn(filters,plan.look)?plan.look:'natural';
  $('speed').value=plan.speed===.5?'.5':[1,1.5,2].includes(plan.speed)?String(plan.speed):'1';
  $('volume').value=Number.isFinite(plan.volume)?clamp(plan.volume,0,2):1;
  oldVolume=Number($('volume').value)||1;
+ $('adaptive').checked=plan.adaptive===true;
  $('fade').checked=plan.fade===true;$('normalize').checked=plan.normalize===true;
  $('title').value=typeof plan.title==='string'?plan.title.slice(0,80):'';
  const requested=Number.isFinite(plan.start)?Math.max(0,rounded(plan.start)):0;
  const length=Number.isFinite(plan.duration)?rounded(plan.duration*Number($('speed').value)):duration-requested;
  start=clamp(requested,0,rounded(duration-minTime));
  end=rounded(Math.min(duration,start+clamp(length,minTime,600)));
- plan={};video.currentTime=start;invalidate();
- if(start!==requested||length>600||rounded(start+length)!==end)notice(t('Aralık dosya süresine veya seçim sınırına uyarlandı. Giriş ve çıkışı kontrol edin.','The range was adjusted to the clip or selection limit. Check both marks.'));
+ cuts=[];
+ const validCuts=Array.isArray(plan.cuts)&&plan.cuts.length>=1&&plan.cuts.length<=12&&
+  plan.cuts.every(c=>Number.isFinite(c?.start)&&Number.isFinite(c.end)&&c.start>=0&&c.end<=duration&&c.end-c.start>=minTime-1e-8)&&
+  total(plan.cuts)<=600+1e-8;
+ if(validCuts){
+  ({start,end}=plan.cuts[0]);
+  // A single planned range stays directly editable via the familiar I/O marks.
+  if(plan.cuts.length>1)cuts=plan.cuts.map(({start,end})=>({start,end}));
+ }
+ $('cutPanel').open=cuts.length>0;
+ $('ratios').open=aspects.length>1;
+ $('planWarning').hidden=plan.cuts===undefined||validCuts;
+ if($('planWarning').hidden)plan={};
+ video.currentTime=start;drawCuts();invalidate();
+ if(!validCuts&&$('planWarning').hidden&&(start!==requested||length>600||rounded(start+length)!==end))notice(t('Aralık dosya süresine veya seçim sınırına uyarlandı. Giriş ve çıkışı kontrol edin.','The range was adjusted to the clip or selection limit. Check both marks.'));
 }
 function stop(){
- selectPlay=false;video.pause();position();
+ playing=null;video.pause();showPlayingCut();position();
 }
 function openFile(input){
  if(!input||loading||rendering)return;
@@ -225,13 +353,16 @@ function thumbnails(sourceURL){
  v.src=sourceURL;
 }
 async function exportFilm(){
- if(!file||rendering||loading)return;
+ if(!file||rendering||loading||!$('planWarning').hidden)return;
  stop();rendering=true;output=null;notice('');update();
  const settings={
-  start,end,speed:Number($('speed').value),aspect:$('aspect').value,fit:$('fit').value,
+  ...(cuts.length?{cuts}:{start,end}),speed:Number($('speed').value),aspect:aspects[0],fit:$('fit').value,
   size:$('size').value,look,fade:$('fade').checked,volume:Number($('volume').value),
   normalize:$('normalize').checked&&Number($('volume').value)>0,title:$('title').value.trim(),format:$('format').value
  };
+ if($('adaptive').checked)settings.adaptive=true;
+ if(aspects.length>1)settings.aspects=aspects;
+ if(settings.fit==='cover')for(const id of ['focusX','focusY'])settings[id]=Number($(id).value);
  const pending=t('Bilgisayarda işleniyor…','Processing locally…');
  status(pending);
  const polling=setInterval(async()=>{
@@ -246,10 +377,16 @@ async function exportFilm(){
   });
   const result=await response.json();
   if(!response.ok)throw Error(result.error||t('İşlem tamamlanamadı.','Export failed.'));
-  if(!result.qa||!result.url?.startsWith('/exports/'))throw Error(t('Çıktı doğrulanamadı.','Could not confirm output.'));
+  const items=settings.aspects?result.outputs:[result];
+  if(!Array.isArray(items)||items.length!==aspects.length||items.some((item,i)=>
+   !item?.qa||!item.url?.startsWith('/exports/')||(settings.aspects&&item.aspect!==aspects[i])))
+   throw Error(t('Çıktı doğrulanamadı.','Could not confirm output.'));
   output=result;
-  $('watch').href=$('result').href=result.url;
-  $('result').download=file.name.replace(/\.[^.]+$/,'')+'-edit.'+settings.format;
+  if(!settings.aspects){
+   $('watch').href=$('result').href=result.url;
+   $('finish').href='/finish?id='+encodeURIComponent(result.id);
+   $('result').download=file.name.replace(/\.[^.]+$/,'')+'-edit.'+settings.format;
+  }
  }catch(e){notice(e.message)}
  finally{clearInterval(polling);rendering=false;update()}
 }
@@ -260,14 +397,48 @@ $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('drag')};
 $('drop').ondragleave=()=>$('drop').classList.remove('drag');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('drag');openFile(e.dataTransfer.files[0])};
 $('compare').onclick=()=>{stop();original=!original;update()};
-$('play').onclick=async()=>{
- if(selectPlay&&!video.paused){stop();return}
- selectPlay=true;video.currentTime=start;
- try{await video.play()}catch{selectPlay=false;notice(t('Video oynatılamadı.','Cannot play video.'))}
+$('discardPlan').onclick=()=>{plan={};$('planWarning').hidden=true;invalidate();$('start').focus()};
+$('addCut').onclick=()=>{stop();cuts.push({start,end});drawCuts();invalidate()};
+$('cutList').onclick=e=>{
+ const button=e.target.closest('button');
+ if(!button||button.disabled||loading||rendering)return;
+ stop();
+ const i=Array.from($('cutList').children).indexOf(button.parentElement);
+ const action=button.dataset.action;
+ if(action==='load'){
+  ({start,end}=cuts[i]);video.currentTime=start;update();$('start').focus();return;
+ }
+ const [cut]=cuts.splice(i,1);
+ const next=action==='remove'?Math.min(i,cuts.length-1):i+(action==='up'?-1:1);
+ if(action!=='remove')cuts.splice(next,0,cut);
+ drawCuts();invalidate();
+ const row=$('cutList').children[next];
+ (row?.querySelector('[data-action="'+action+'"]:enabled')||row?.querySelector('button')||$('addCut')).focus();
+};
+// The transport uses the source clock. Sequence playback leaves the user's
+// in/out marks intact even for repeated or out-of-order excerpts.
+async function play(index){
+ playing=index;
+ video.currentTime=cuts[index]?.start??start;
+ showPlayingCut();position();
+ try{await video.play()}catch(e){
+  if(e.name==='AbortError')return;
+  stop();notice(t('Video oynatılamadı.','Cannot play video.'));
+ }
+}
+$('play').onclick=()=>playing===-1?stop():play(-1);
+$('playSequence').onclick=()=>{
+ if(playing!==null&&playing>=0){stop();return}
+ if(original){original=false;update()}
+ play(0);
 };
 $('reset').onclick=()=>{stop();start=0;end=Math.min(duration,600);video.currentTime=0;invalidate()};
 function clock(){
- if(selectPlay&&video.currentTime>=end){stop();video.currentTime=end}
+ const out=cuts[playing]?.end??end;
+ if(playing!==null&&!video.seeking&&(video.currentTime>=out||video.ended)){
+  if(playing>=0&&playing+1<cuts.length)play(playing+1);
+  else{stop();video.currentTime=out}
+ }
  position();
 }
 let running=0;
@@ -275,7 +446,11 @@ video.onplay=()=>{
  const tick=()=>{clock();if(!video.paused)running=requestAnimationFrame(tick)};
  cancelAnimationFrame(running);tick();
 };
-video.onpause=()=>{cancelAnimationFrame(running);selectPlay=false;position()};
+video.onpause=()=>{
+ if(!video.paused)return;
+ cancelAnimationFrame(running);
+ if(video.ended)clock();else stop();
+};
 video.onseeked=clock;
 $('seek').oninput=()=>{const time=Number($('seek').value);stop();video.currentTime=time;position()};
 for(const edge of ['start','end']){
@@ -286,16 +461,37 @@ for(const edge of ['start','end']){
 $('markIn').onclick=()=>mark('start',video.currentTime);
 $('markOut').onclick=()=>mark('end',video.currentTime);
 window.addEventListener('keydown',event=>{
- if(!file||rendering||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input:not([type=range]),select,textarea,[contenteditable]'))return;
+ if(!file||loading||rendering||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input:not([type=range]),select,textarea,[contenteditable]'))return;
  if(event.code==='KeyI'||event.code==='KeyO'){
   event.preventDefault();mark(event.code==='KeyI'?'start':'end',video.currentTime);
  }
 });
 for(const el of document.querySelectorAll('[data-look]'))el.onclick=()=>{look=el.dataset.look;invalidate()};
-for(const id of ['speed','aspect','fit','size','title','volume','normalize','fade','format'])$(id).oninput=invalidate;
+for(const id of ['speed','fit','focusX','focusY','size','title','volume','normalize','fade','format','adaptive'])$(id).oninput=invalidate;
+$('aspect').oninput=()=>{
+ const ratio=$('aspect').value,index=aspects.indexOf(ratio);
+ if(index>0)aspects[index]=aspects[0];
+ aspects[0]=ratio;invalidate();
+};
+$('center').onclick=()=>{$('focusX').value=$('focusY').value=.5;invalidate()};
 $('mute').onclick=()=>{
  const val=Number($('volume').value);if(val)oldVolume=val;
  $('volume').value=val?0:oldVolume;invalidate();
+};
+$('handoff').onclick=()=>{
+ if(!file||!$('planWarning').hidden)return;
+ stop();
+ const aspect=$('aspect').value;
+ // Open a new tab without an opener. Only timing and aspect cross the tab
+ // boundary. The source file and unsaved edit stay in this window.
+ try{
+  const data={cuts:cuts.length?cuts:[{start,end}],...(aspect!=='source'&&{aspect})};
+  const target=window.open('about:blank','_blank');
+  if(!target)throw Error();
+  target.opener=null;
+  target.sessionStorage.setItem('mf.handoff',JSON.stringify(data));
+  target.location.replace('/video-tools');
+ }catch{notice(t('Yeni sekme açılamadı. Tarayıcı ayarlarını kontrol edin.','Could not open Video tools. Check pop-up settings.'))}
 };
 $('export').onclick=exportFilm;
 new ResizeObserver(frame).observe($('drop'));

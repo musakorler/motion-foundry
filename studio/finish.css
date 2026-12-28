@@ -1,0 +1,62 @@
+:root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,sans-serif;background:#121315;color:#f4f4f5;--line:#38393e;--muted:#b9bbc4;--orange:#ff8055}
+*{box-sizing:border-box}
+[hidden],p:empty,#caption:empty{display:none!important}
+body,h1,h2,p,fieldset{margin:0}
+header,.bar,.rail,.brand,.check{display:flex;gap:10px;align-items:center}
+header{height:62px;background:#18191d;border-bottom:1px solid var(--line);padding:0 clamp(12px,3vw,56px);font-size:13px}
+.brand{margin-right:auto;font-size:17px;font-weight:650;letter-spacing:-.55px}
+a{text-decoration:none;color:inherit}
+a:hover{color:var(--orange)}
+button,select,input{min-width:0;font:inherit;color:inherit;accent-color:var(--orange);cursor:pointer;margin:0}
+button,select,input:not([type=range],[type=checkbox]),#result a{padding:8px 10px;background:#292a30;border:1px solid #43444d;border-radius:7px;font-size:13px;color:#fafafa}
+button,#result a{font-weight:550}
+button:enabled:hover,select:enabled:hover,#result a:hover{border-color:var(--orange)}
+:focus-visible{outline:2px solid #ffbe9d;outline-offset:3px}
+:disabled{cursor:default}
+button:disabled,select:disabled,fieldset:disabled{opacity:.52}
+input:not([type=range],[type=checkbox]){cursor:text}
+main{max-width:1440px;padding:24px clamp(14px,3vw,48px) 64px;margin:auto}
+h1{font-weight:620;letter-spacing:-.6px;font-size:clamp(22px,2vw,30px);margin-bottom:20px}
+h2{font-size:16px;font-weight:625;margin-right:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,40%);gap:clamp(20px,3vw,50px);align-items:start}
+.grid>*,label,.rail>*{min-width:0}
+.monitor{position:sticky;top:18px}
+label,.hint,#problem{color:var(--muted);font-size:13px}
+label{display:grid;gap:5px}
+select,label input:not([type=checkbox]){width:100%}
+#source{margin-top:6px;text-overflow:ellipsis}
+#stage{position:relative;display:grid;place-items:center;background:#08090b;aspect-ratio:16/10;max-height:61vh;border-radius:10px;margin:14px 0;overflow:hidden}
+#video{position:absolute;width:100%;height:100%;object-fit:contain}
+#empty{text-align:center;color:var(--muted);padding:20px}
+#empty a{display:block;color:#ffa57f;margin-top:8px}
+#caption{position:absolute;bottom:max(19%,54px);max-width:92%;color:white;padding:3px 8px;border-radius:4px;background:#000b;font-size:clamp(13px,1.45vw,24px);text-align:center;overflow-wrap:anywhere;pointer-events:none}
+.rail{font-size:12px;font-variant-numeric:tabular-nums}
+.rail input{flex:1}
+.rail span,.rail output{flex:none}
+.rail output{text-align:right;min-width:42px}
+.hint{font-size:12px}
+.monitor .hint{margin-top:10px}
+.controls,fieldset,.controls section,#result{display:grid;gap:12px;min-width:0;border:none;padding:0;grid-template-columns:minmax(0,1fr)}
+.controls section{padding:18px;background:#1b1c20;border:1px solid var(--line);border-radius:12px}
+.bar{flex-wrap:wrap;gap:8px}
+#tracks:empty,#cues:empty{display:none}
+#tracks,#cues{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+.item label{font-size:12px}
+.item>button{padding-inline:9px}
+.item .wide{grid-column:1/-1;overflow-wrap:anywhere}
+.check{align-items:start;font-size:12px;color:#ead4ca}
+.check input{margin-top:3px;flex:none}
+#cues{overflow:auto;max-height:460px;padding:5px}
+#addCue{justify-self:start}
+.cue{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto}
+.cue.active{border-color:var(--orange)}
+[role=alert],#status{color:#ffc4a8;font-size:13px;overflow-wrap:anywhere;margin-top:4px}
+.primary{padding:12px;background:var(--orange);border:0;font-size:15px;font-weight:680;color:#271710}
+.primary:enabled:hover{background:#ff996d}
+#output{width:100%;max-height:48vh;border-radius:7px;background:#08090b}
+#result a{color:#ffb493}
+@media(max-width:840px){.grid{grid-template-columns:minmax(0,1fr)}.monitor{position:static}main{max-width:680px}#stage{max-height:44vh}}
+@media(max-width:440px){.brand{font-size:15px;gap:6px}.brand svg{width:21px}header{font-size:12px;gap:7px}.controls section{padding:13px}.item{gap:5px}.item select,.item input:not([type=range]){padding-inline:5px}#stage{aspect-ratio:4/3}}
+.cue textarea{min-width:0;width:100%;font:inherit;font-size:13px;resize:vertical;background:#292a30;border:1px solid #43444d;border-radius:7px;padding:8px 10px}
+#caption{white-space:pre-line}

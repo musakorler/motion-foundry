@@ -17,6 +17,7 @@ const actions={
  cad:'cad_read_file read_cad_file read_dwg read_dxf read_cad read_native_drawing read_selected_open_native_document query_entities',
  evidence:'search_primary_sources search_sources search_standards search_papers search_publications search_articles search_evidence search_references web_search search_web search_documents search_knowledge_base'
 };
+export const connectorCapabilities=Object.freeze(Object.keys(actions));
 const reasons={
  actor:['Sunuculu veya avatarla anlatılan sahne','Presenter or avatar scene'],
  lipsync:['İzinli konuşma ile dudak eşleme','Lip sync with authorized dialogue'],
@@ -36,7 +37,7 @@ for(const [kind,names] of Object.entries(actions))
 const normalize=s=>clean(s.replace(/([a-z])([A-Z])/g,'$1_$2')).replace(/[.:-]+/g,'_');
 const safeName=/^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,191}$/u;
 const unsafe=/(?:^|_)(?:delete|publish|unpublish|send|email|post|upload|share|remove|trash|deploy|execute|exec|eval|run|code|shell|script|invoke|command|token|auth|secrets?|credentials?|password|api_key|clone|payment|pay|billing|rent|rental|admin|webhook|write|overwrite|update|drop|grant|uninstall|install|bulk|batch|list|all)(?:_|$)/;
-function identify({server,tool}){
+function identify({server,tool},mapped){
  if(!safeName.test(server)||!safeName.test(tool))return;
  const qualified=normalize(tool).match(/^mcp__([a-z0-9_]+?)__(.+)$/);
  const host=normalize(server).replace(/^mcp__/,'').replace(/^codex_apps__/,'');
@@ -66,17 +67,46 @@ function identify({server,tool}){
    if(known.some(p=>provider.startsWith(p+'_')))return;
   }else if(full.startsWith(provider+'_'))action=full.slice(provider.length+1);
  }
- if(!/^[a-z][a-z0-9]{0,31}(?:_[a-z0-9]{1,32}){0,5}$/.test(provider)||
-    /(?:^|_)(?:prepare|confirm|review|submit|run|cancel|edit|delete|send|upload|publish|download|execute|remove|create|generate)(?:_|$)/.test(provider))return;
  // Bare fetch/search are ambiguous everywhere else. Storage lookups also
  // require an explicit provider in the brief, plus a concrete asset.
- const spec=lookup.get(action)??(provider==='google_drive'&&['search','fetch'].includes(action)?{kind:'assets',rank:10}:null);
- if(!spec)return;
+ let spec=lookup.get(action)??(provider==='google_drive'&&['search','fetch'].includes(action)?{kind:'assets',rank:10}:null);
+ if(!spec){
+  if(!mapped)return;
+  if(provider==='codex_apps'){
+   // This catalog multiplexes apps. Require a vendor prefix so a provider
+   // exclusion in the brief continues to apply to custom actions.
+   provider=known.find(p=>full.startsWith(p+'_'))??full.split('_')[0];
+   if(!full.startsWith(provider+'_'))return;
+   action=full.slice(provider.length+1);
+  }
+  // The host may describe a vendor-specific operation, never a generic
+  // executor, account operation, or a different meaning for a known name.
+  const tokens=normalize(tool.replace(/([A-Z])([A-Z][a-z])/g,'$1_$2').replace(/(\d)([A-Z])/g,'$1_$2'));
+  if(unsafe.test(tokens)||/^(?:search|fetch|tool|action|agent|api|mcp)$/.test(action)||
+   /(?:^|_)(?:call|request|proxy|http|https|login|logout|authorize|revoke|approve|confirm|submit|cancel|download|destroy|erase|purge|reset|transfer|export|import|purchase|charge|subscribe|refund|dispatch|forward|on_behalf_of|status)(?:_|$)/.test(tokens))return;
+  spec={kind:mapped,rank:100,mapped:true};
+ }
+ if(!/^[a-z][a-z0-9]{0,31}(?:_[a-z0-9]{1,32}){0,5}$/.test(provider)||
+    /(?:^|_)(?:prepare|confirm|review|submit|run|cancel|edit|delete|send|upload|publish|download|execute|remove|create|generate)(?:_|$)/.test(provider))return;
  if(action==='query_entities'&&!/cad|dwg|dxf/.test(provider))return;
  return {server,tool,provider,action,...spec};
 }
 
 const known=['spline','heygen','higgsfield','canva','figma','google_drive','zwcad','elevenlabs','suno','runway','kling','dropbox','sharepoint'];
+// Called once by trusted host code. An entry here never adds a tool to the
+// live inventory. Only exact (case-sensitive) pairs may use the registration.
+export function compileMappings(rows){
+ const mappings=new Map();
+ for(const row of rows){
+  const key=row.server+'\0'+row.tool;
+  const candidate=identify(row,row.capability);
+  if(!candidate||candidate.kind!==row.capability||/^motion[-_]foundry$/i.test(row.server)||/^mcp__motion[-_]foundry__/i.test(row.tool))
+   throw Error('Unsafe or conflicting host tool mapping.');
+  if(mappings.has(key))throw Error('Duplicate host tool mapping.');
+  mappings.set(key,candidate);
+ }
+ return mappings;
+}
 const common=/^(?:bir|herhangi|an|a|the|via|any|use|available|bagli|yuklu|codex_apps|mcp|tools?|media|studio|video|actor|image|3d|voice|music|assets?|audio|web|evidence|cad|design|speech|ai|search|brand|cloud|local|server|client|provider|custom)$/;
 function providerPattern(name){
  const words=name==='google_drive'?'(?:google[ _-]?)?drive':name.split('_').join('[ _-]?');
@@ -131,12 +161,14 @@ function needs(s,named,muted){
  return out;
 }
 
-export function chooseConnectors(brief,inventory){
+export function chooseConnectors(brief,inventory,mappings=new Map()){
  const result={selected:[],unmatched:[],localOnly:false};
  const raw=clean(unquoted(brief.prompt.replace(/^\s*>.*$/gm,' ').replace(/`[^`]*`|“[^”]*”|"[^"]*"|«[^»]*»/g,' '))).replace(/\s+/g,' ');
  if(brief.localOnly||brief.mode==='local'||prohibitions.test(raw)||privateDevice.test(raw))return {...result,localOnly:true};
- const candidates=inventory.map(identify).filter(Boolean);
+ const candidates=inventory.map(pair=>mappings.get(pair.server+'\0'+pair.tool)??identify(pair)).filter(Boolean);
+ // Keep an explicitly named mapped provider in scope even while offline.
  const providers=new Set([...known,...candidates.map(x=>x.provider)]);
+ for(const {provider} of mappings.values())providers.add(provider);
  // Explicit MCP names can be absent. Do not reroute an unavailable named
  // provider to a different account just because it offers the same action.
  for(const m of raw.matchAll(/\b([a-z][a-z0-9_-]{1,45}) (?:mcp|connector)\b/g)){
@@ -177,6 +209,7 @@ export function chooseConnectors(brief,inventory){
    (!wanted.length||wanted.includes(c.provider))&&
    (c.action!=='create_design_from_brand_template'||/template|sablon/.test(part))&&
    (c.action!=='read_selected_open_native_document'||/selected|acik|sec(t|il)/.test(part))&&
+   (!c.mapped||wanted.length||!['assets','evidence'].includes(capability))&&
    (capability!=='evidence'||wanted.length||!/documents|knowledge_base/.test(c.action))&&
    (capability!=='assets'||wanted.length||/asset/.test(c.action)));
   const rank=c=>capability==='assets'&&search.test(part)&&/search|find/.test(c.action)?c.rank-20:

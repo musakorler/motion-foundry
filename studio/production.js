@@ -4,6 +4,10 @@ import {wanBlock} from './wan-route.js';
 // Keep the provider key in this dialog only. No disk, sessionStorage, URL or plan copies.
 export async function production(plan,{api,session,t,modal,body,make,link,frames,download,close}){
  const p=plan.settings,{aspect,fps,resolution}=p;
+ // The server derives these restrictions from the original, unquoted brief.
+ // Neither imported shot edits nor a provider key grant permission to relax them.
+ const {localOnly=false,freeOnly=false}=plan.toolPlan?.connectors??{};
+ const allowCloud=!localOnly&&!freeOnly&&session.models.length>0;
  if(plan.preflight){
   const check=plan.preflight,details=make('details');
   details.open=check.status==='blocked';
@@ -70,22 +74,71 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
    sel.add(new Option((long.has(f.id)?'⚠ ':'')+f.id+length,f.id));
   }
   row.route=make('small');
-  const warning=row.warning=make('p','','mf-warning');warning.hidden=true;
+  const warning=row.warning=make('p','','mf-warning');warning.hidden=true;warning.setAttribute('role','status');
   sel.onchange=()=>{
    sourceErrors.textContent='';
    warning.hidden=!long.has(sel.value);
    warning.textContent=warning.hidden?'':t('Rapordaki süre sınırı aşıyor. ','Reported duration exceeds the limit. ')+trim;
   };
   row.card.append(field(t('Kaynak · yeni klip veya yerel MP4','Source · new shot or local MP4'),sel),row.route,warning);
+  const actions=row.actions=make('div','','shot-actions');
+  const save=row.savePrompt=make('button',t('İstemi indir ↓','Download prompt ↓'),'pill');
+  const notebook=row.notebook=make('button',t('Colab ve diğerleri ↗','Colab & more ↗'),'pill');
+  const add=make('button',t('MP4 ekle','Add MP4'),'pill');
+  const input=make('input');input.type='file';input.accept='.mp4,video/mp4';input.hidden=true;
+  save.classList.add('save-prompt');add.classList.add('add-mp4');
+  notebook.classList.add('notebook');
+  for(const button of [save,notebook,add])button.setAttribute('aria-label',button.textContent+' · '+row.shot.index);
+  save.onclick=()=>{
+   const text=row.text.value.trim();
+   if(running||localOnly||mode.value!=='free'||!text)return;
+   const a=make('a'),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+   a.href=url;a.download='shot-'+String(row.shot.index).padStart(2,'0')+'.txt';
+   a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  };
+  notebook.onclick=()=>{
+   const prompt=row.text.value.trim();
+   if(running||localOnly||mode.value!=='free'||!prompt)return;
+   // Copy only this shot into an isolated local tab. No prompt in URL/history.
+   let tab;
+   try{
+    tab=window.open('about:blank','_blank');
+    if(!tab)throw Error();
+    tab.opener=null;
+    tab.sessionStorage.clear();
+    tab.sessionStorage.setItem('mf.notebook',JSON.stringify({prompt,aspect,seconds:row.shot.duration,freeOnly}));
+    tab.location.replace('/cloud');
+   }catch{
+    tab?.close();warning.hidden=false;
+    warning.textContent=t('Yeni sekme açılamadı. Tarayıcı ayarlarını kontrol edin.','Cannot open a new tab. Check your browser settings.');
+   }
+  };
+  add.onclick=()=>input.click();
+  input.onchange=()=>{
+   const file=input.files[0];input.value='';
+   if(file)importClip(row,file);
+  };
+  actions.append(add,save,notebook,input);row.card.append(actions);
  }
  const mode=make('select');mode.id='generation-mode';
+ const permitsPaid=()=>allowCloud&&['auto','cloud'].includes(mode.value);
  for(const [id,label] of [
   ['auto',t('Otomatik · uygun planları yerelde üret','Auto · prefer local for eligible shots')],
+  ['free',t('Ücretsiz · yerel üretim veya kendi MP4 dosyan','Free only · local generation or your MP4')],
   ['local',t('Yalnız yerel · buluta kapalı','Local only · no cloud')],
   ['cloud',t('Bulut · ücretli, onay gerekir','Cloud · paid, approval required')],
   ['exports',t('Yalnız arşivdeki MP4 dosyaları','Existing MP4 exports only')]
- ])mode.add(new Option(label,id));
- let inventory=plan.preflight?.video;
+ ]){
+  if((!allowCloud&&['auto','cloud'].includes(id))||(localOnly&&id==='free'))continue;
+  mode.add(new Option(label,id));
+ }
+ const freeHelp=make('p',t(
+  'Studio buluta bağlanmaz. Bir planı kendi aracında hazırlamak için istemi kontrol edip indir. Paylaşmadan önce aracın ücretsiz olduğunu ve veri koşullarını doğrula. Sonucu MP4 olarak ekle.',
+  'Studio makes no cloud requests. To use your own tool, review and download a shot prompt. Verify the cost is zero and check privacy terms before sharing it. Add the resulting MP4 here.'));
+ freeHelp.id='free-help';
+ let inventory=plan.preflight?.video,localPreference;
+ const localPicker=make('select');localPicker.id='local-model';
+ const localField=field(t('Yerel model','Local model'),localPicker);
  const hardware=make('p'),recheck=make('button',t('Donanımı ve modelleri yenile','Recheck hardware and models'),'pill');
  hardware.id='hardware';recheck.id='recheck-models';
  const upload=make('input');upload.type='file';upload.id='reference-files';upload.accept='image/png';upload.multiple=true;
@@ -93,7 +146,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  const refGroup=make('div','','mf-refs');
  refGroup.append(field(t('Referans ekle · PNG dosyaları','Add references · PNG files'),upload),refsError,refsBox);
  const controls=make('section','','mf-setup');
- controls.append(field(t('Üretim tercihi','Generation preference'),mode),hardware,recheck,refGroup);
+ controls.append(field(t('Üretim tercihi','Generation preference'),mode),freeHelp,localField,hardware,recheck,refGroup);
  body.insertBefore(controls,root);
  const picker=make('select');picker.id='model';
  const native=make('select');native.id='source-resolution';
@@ -152,6 +205,11 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   exports:t('Her açık planda arşivden MP4 seç.','Choose an exported MP4 in each remaining shot.')
  };
  function describeDevice(){
+  const eligible=inventory?.models.filter(m=>m.eligible)??[];
+  if(eligible.some(m=>m.id===localPreference))inventory={...inventory,selected:localPreference};
+  localPicker.replaceChildren(...eligible.map(m=>new Option(m.id+(m.id==='wan-14b'?t(' · büyük model',' · larger model'):
+   m.id==='wan-1.3b'?t(' · hafif model',' · lighter model'):''),m.id)));
+  if(eligible.some(m=>m.id===inventory.selected))localPicker.value=inventory.selected;
   const candidate=inventory?.models.find(m=>m.id===inventory.selected)??inventory?.models[0];
   if(!candidate){hardware.textContent=t('Yerel model denetlenemedi. Bağlantı ayarlarını kontrol et.','Cannot check local models. Check local settings.');return}
   hardware.textContent=[
@@ -159,7 +217,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
    candidate.eligible?t('Donanım ve model adları uygun görünüyor. Üretim henüz denenmedi.','Hardware and model names appear compatible. Inference is untested.'):
     candidate.blocks.map(k=>messages[k]).join(' '),
    candidate.missing?.join(', '),
-   t('Buluta otomatik gönderim yapılmaz. Her planda arşivden bir MP4 seçebilirsin.','Cloud requests always require approval. You can select an MP4 from Exports for any shot.')
+   t('Her plan için Çıktılar bölümünden bir MP4 seçebilirsin.','You can select an MP4 from Exports for any shot.')
   ].filter(Boolean).join('\n');
  }
  function route(){
@@ -167,6 +225,11 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   let number=0;
   for(const r of refs)r.nameTag.textContent=(r.input.checked?'@Image'+(++number)+' · ':'')+r.name;
   for(const row of rows){
+   row.actions.hidden=!['free','local'].includes(mode.value);
+   row.notebook.hidden=row.savePrompt.hidden=localOnly||mode.value!=='free';
+   row.notebook.disabled=row.savePrompt.disabled=!row.text.value.trim();
+   row.clip.options[0].textContent=mode.value==='exports'?t('MP4 seç','Choose MP4'):
+    permitsPaid()?t('Yeni klip üret','Generate new shot'):t('Yerel üretim veya MP4 ekle','Generate locally or add MP4');
    if(row.clip.value){row.route.textContent=t('Yerel MP4','Local MP4');continue}
    const {shot}=row,prompt=row.text.value.trim(),task={...row,prompt,duration:shot.duration};
    const why=wanBlock(task,plan.preflight?.shots.find(s=>s.index===shot.index),images.length);
@@ -176,15 +239,15 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
     local.push({...task,duration:Math.ceil(shot.duration)});
     row.route.textContent=inventory.selected+t(' · yerel, sessiz',' · local, silent');
     continue;
-   }else if(mode.value==='local')blocked.push({...task,why});
+   }else if(!permitsPaid())blocked.push({...task,why});
    else{
     paid.push({...task,duration:m.seconds.find(n=>n>=shot.duration)});
     row.route.textContent=m.label+t(' · ücretli',' · paid')+(mode.value==='auto'&&why?' · '+messages[why]:'');
     continue;
    }
-   row.route.textContent=messages[blocked.at(-1).why]||t('Yerel model hazır değil.','Local model unavailable.');
+   row.route.textContent=messages[blocked.at(-1).why]||t('Yerel model hazır değil. MP4 ekle.','Local model unavailable. Add an MP4.');
   }
-  const canCombine=m.generateAudio&&m.minRefs&&paid.length===rows.length&&m.seconds.includes(p.duration)&&rows.length>1;
+  const canCombine=permitsPaid()&&m?.generateAudio&&m.minRefs&&paid.length===rows.length&&m.seconds.includes(p.duration)&&rows.length>1;
   one.hidden=!canCombine;
   if(!canCombine)whole.checked=false;
   fullField.hidden=!whole.checked;
@@ -195,6 +258,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   return {local,paid,blocked,images};
  }
  function validate({blocked,paid,images}){
+  if(blocked.length&&mode.value==='free')return t('Eksik planlara MP4 ekle veya yerel modeli hazırla.','Add an MP4 for missing shots or set up the local model.');
   if(blocked.length)return messages[blocked[0].why]||t('Yerel modeli hazırla veya MP4 seç.','Enable the local model or choose an MP4.');
   if(!paid.length)return '';
   const m=model();
@@ -218,8 +282,10 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
    t('yerel montaj ve kontrol için FFmpeg ve FFprobe','FFmpeg and FFprobe for local assembly and checks')].filter(Boolean);
   toolNames.textContent=t('Bu araçların kullanımını onaylıyorum. ','I approve the use of these tools. ')+activeTools.join(' · ');
   cloud.hidden=approval.hidden=!paid.length;
+  freeHelp.hidden=localOnly||mode.value!=='free';
+  localField.hidden=localPicker.options.length<2||['cloud','exports'].includes(mode.value);
   localApproval.hidden=!local.length;
-  refGroup.hidden=mode.value==='exports';
+  refGroup.hidden=mode.value==='exports'||mode.value==='free'&&!refs.length;
   if(!paid.length){key.value='';access.textContent='';consent.checked=false}
   if(!local.length)localConsent.checked=false;
   const extra=paid.some(r=>!r.whole&&r.duration!==r.shot.duration);
@@ -239,6 +305,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  function resetAccess(){access.textContent='';changed()}
  function updateModel(){
   const m=model();
+  if(!m){resetAccess();return}
   native.replaceChildren(...m.resolutions.map(r=>new Option(r,r)));
   native.disabled=m.resolutions.length===1;
   key.value='';key.placeholder=m.configured?t('Sunucu anahtarı mevcut','Server key configured'):m.env;
@@ -267,6 +334,11 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   changed();
  }
  mode.onchange=()=>{key.value='';resetAccess();suggestNativeStory()};
+ localPicker.onchange=()=>{
+  if(running||!inventory?.models.some(m=>m.eligible&&m.id===localPicker.value))return;
+  localPreference=localPicker.value;
+  describeDevice();changed();
+ };
  native.onchange=whole.onchange=full.oninput=changed;picker.onchange=()=>{manuallySelected=true;updateModel()};key.oninput=resetAccess;
  root.addEventListener('input',changed);root.addEventListener('change',changed);refsBox.addEventListener('change',changed);
  toolConsent.onchange=consent.onchange=localConsent.onchange=refresh;
@@ -274,14 +346,57 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   running=value;close.disabled=value;root.inert=cloud.inert=toolApproval.inert=approval.inert=localApproval.inert=controls.inert=value;
   refresh();
  }
+ // Reuse Film's bounded upload, encoder, report and temporary-file cleanup.
+ // The browser reads duration first. Only an explicit confirmation sends
+ // video bytes to the loopback server, without a filename or provider key.
+ async function importClip(row,file){
+  if(running||!modal.open||!['free','local'].includes(mode.value))return;
+  const message=text=>{row.warning.hidden=false;row.warning.textContent=text};
+  if(!/\.mp4$/i.test(file.name)||file.size<16||file.size>512*mib){
+   message(t('512 MiB veya daha küçük bir MP4 seç.','Choose an MP4 up to 512 MiB.'));return;
+  }
+  const video=make('video'),url=URL.createObjectURL(file);
+  lock(true);
+  try{
+   await new Promise((resolve,reject)=>{
+    const fail=()=>reject(Error(t('Video bilgisi okunamadı.','Cannot read video metadata.')));
+    const timer=setTimeout(fail,15000);
+    video.onloadedmetadata=()=>{clearTimeout(timer);resolve()};
+    video.onerror=()=>{clearTimeout(timer);fail()};
+    video.preload='metadata';video.src=url;
+   });
+   const end=Math.min(video.duration,row.shot.duration);
+   if(!video.videoWidth||!Number.isFinite(end)||end<.25)throw Error(t('En az 0,25 saniyelik MP4 seç.','Choose an MP4 of at least 0.25 s.'));
+   const seconds=Number(end.toFixed(3));
+   if(!confirm(t('Seçilen MP4 yerel Studio’da işlenecek. FFmpeg ve FFprobe ile ilk '+seconds+' saniyeyi yeni bir dosyaya kaydedip bu plana ekleyeyim mi?',
+    'Process the selected MP4 in local Studio with FFmpeg and FFprobe, save the first '+seconds+' seconds as a new file and add it to this shot?')))return;
+   changed();message(t('MP4 yerelde hazırlanıyor…','Preparing local MP4…'));
+   const settings={start:0,end,speed:1,aspect:'source',fit:'contain',size:'source',look:'natural',
+    fade:false,volume:1,normalize:false,title:'',format:'mp4'};
+   const response=await fetch('/api/edit-film',{method:'POST',headers:{'Content-Type':'application/octet-stream',
+    'X-Motion-Ext':'mp4','X-Motion-Edit':encodeURIComponent(JSON.stringify(settings)),'X-Motion-Token':session.token},body:file});
+   const result=await response.json();
+   if(!response.ok||!result.id||!result.qa?.hash)throw Error(result.error||t('MP4 doğrulanamadı.','Could not verify the MP4.'));
+   for(const r of rows)r.clip.add(new Option('✓ '+result.id+' · '+result.qa.duration.toFixed(2)+' s',result.id));
+   row.clip.value=result.id;row.clip.onchange();
+  }catch(e){message(e.message)}
+  finally{
+   video.onloadedmetadata=video.onerror=null;
+   video.removeAttribute('src');video.load();URL.revokeObjectURL(url);lock(false);
+  }
+ }
  recheck.onclick=async()=>{
   if(running)return;
   lock(true);changed();
   try{
    inventory=await api('local-models',{});
    describeDevice();
-  }catch(e){inventory=null;hardware.textContent=e.message}
-  finally{lock(false)}
+  }catch(e){inventory=null;localPicker.replaceChildren();hardware.textContent=e.message}
+  finally{
+   // A failed recheck cannot silently replace an explicit local selection with cloud.
+   if(localPreference&&!inventory?.selected&&mode.value==='auto')mode.value='local';
+   lock(false);
+  }
  };
  upload.onchange=async()=>{
   if(running)return;
@@ -310,7 +425,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  };
  const worldCount=refs.length;
  test.onclick=async()=>{
-  if(running||test.disabled)return;
+  if(running||test.disabled||!permitsPaid())return;
   const m=model();lock(true);access.textContent=t('Kontrol ediliyor…','Checking…');
   try{
    await api('check-access',{model:m.id,consent:'CHECK_ACCESS'},key.value.trim());
@@ -337,8 +452,9 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
     if(!valid)return;
     if(stopping){status.textContent=t('Üretim başlamadan durduruldu.','Stopped before production.');return}
    }
-   if(paid.length&&!confirm(summary.textContent+'\n\n'+t('Yalnız ücretli planların metinleri ve seçilen kareler sağlayıcıya gönderilecek. Her çağrı ücretli olabilir. Başlat?','Send only the paid prompts and selected frames to this provider? Each request may incur charges. Start this batch?')))return;
+   if(paid.length&&(!permitsPaid()||!confirm(summary.textContent+'\n\n'+t('Yalnız ücretli planların metinleri ve seçilen kareler sağlayıcıya gönderilecek. Her çağrı ücretli olabilir. Başlat?','Send only the paid prompts and selected frames to this provider? Each request may incur charges. Start this batch?'))))return;
    for(const row of batch){
+    if(!local.includes(row)&&!permitsPaid())return;
     phase=row.whole?t('Tüm hikâye','Whole story'):t('Klip ','Shot ')+row.shot.index+' / '+rows.length;status.textContent=phase;
     const r=local.includes(row)?
      await api('local-clip',{model:inventory.selected,prompt:row.prompt,duration:row.duration,aspect,seed:crypto.getRandomValues(new Uint32Array(1))[0]>>>1,consent:'RUN_LOCAL_COMFY'}):

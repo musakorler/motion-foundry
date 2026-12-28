@@ -63,8 +63,22 @@
           <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
         </label>
       </div>
+      <p class="hint" id="trimHint" data-t="trim"></p>
+      <div id="planWarning" role="alert" hidden>
+        <p data-t="badPlan"></p>
+        <button type="button" id="discardPlan" data-t="discardPlan"></button>
+      </div>
+      <details id="cutPanel" hidden>
+        <summary><span id="listTitle" data-t="list"></span> <span id="cutSummary"></span></summary>
+        <div class="cutTools">
+          <button type="button" id="addCut" data-t="add" aria-describedby="cutHint"></button>
+          <button type="button" id="playSequence" hidden></button>
+        </div>
+        <p id="cutHint" class="hint"></p>
+        <ol id="cutList" aria-labelledby="listTitle"></ol>
+        <button type="button" id="handoff" data-t="handoff"></button>
+      </details>
     </fieldset>
-    <p class="hint" id="trimHint" data-t="trim"></p>
     <p id="notice" role="alert" hidden></p>
   </section>
   <aside>
@@ -77,6 +91,20 @@
         <label><span data-t="fit"></span><select id="fit">
           <option value="contain" data-t="contain"></option><option value="cover" data-t="cover"></option>
         </select></label>
+      </div>
+      <div id="focus" hidden>
+        <div class="pair">
+          <label for="focusX"><span><span data-t="focusX"></span> <span id="focusXValue" aria-hidden="true"></span></span>
+            <input id="focusX" type="range" min="0" max="1" step=".01" value=".5">
+          </label>
+          <label for="focusY"><span><span data-t="focusY"></span> <span id="focusYValue" aria-hidden="true"></span></span>
+            <input id="focusY" type="range" min="0" max="1" step=".01" value=".5">
+          </label>
+        </div>
+        <div class="focusHelp">
+          <small data-t="focusHelp"></small>
+          <button type="button" id="center" data-t="center"></button>
+        </div>
       </div>
       <div id="looks" role="group">
         <button type="button" data-look="natural" aria-pressed="true"><span data-t="natural"></span></button>
@@ -99,12 +127,21 @@
         <label><span data-t="format"></span><select id="format"><option value="mp4">MP4 · H.264</option><option value="webm">WebM · VP9</option><option value="mov">MOV · ProRes</option></select></label>
         <label><span data-t="size"></span><select id="size"><option value="source" data-t="original"></option><option>720</option><option>1080</option><option>2160</option></select></label>
       </div>
+      <label class="toggle"><input id="adaptive" type="checkbox"><span data-t="adaptive"></span></label>
+      <details id="ratios" hidden>
+        <summary><span id="ratioTitle" data-t="ratios"></span> <span id="ratioSummary"></span></summary>
+        <div id="ratioOptions" role="group" aria-labelledby="ratioTitle"></div>
+        <p class="hint" data-t="ratioHelp"></p>
+      </details>
+      <p id="exportCuts" class="hint" hidden></p>
       <div class="summary"><span id="outDetail"></span><strong id="outDuration">—</strong></div>
       <button type="button" class="primary" id="export" data-t="export"></button>
     </fieldset>
     <p id="status" role="status"></p>
     <a id="result" hidden download></a>
+    <a id="finish" hidden target="_blank" rel="noopener"></a>
     <a id="watch" hidden target="_blank" rel="noopener"></a>
+    <ul id="batchResults" hidden></ul>
   </aside>
 </main>
 </body>

@@ -1,20 +1,24 @@
 # Motion Foundry’yi sohbetten kullanın
 
+[Ses, efekt ve altyazı](finish.md) · [Bulut GPU çalışma defterleri](cloud.md) · [Komut ve MCP örnekleri](assistants.md#finish-a-movie)
+
 [MCP seçimi ve iddia kontrolü · Live tool discovery and claim review](mcp-discovery.md)
 
-[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.6.2) · [Gizlilik](legal/privacy.tr.md)
+[English](assistants.md) · [Sürüm dosyaları](https://github.com/musakorler/motion-foundry/releases/tag/v1.7.0) · [Gizlilik](legal/privacy.tr.md)
 
 Kendi bilgisayarınızda oturum açtığınız **Codex** veya **Claude Code** içinde çalışın. Bu yöntem yerel komut çalıştırma ve kullanıcı düzeyinde araç ekleme izni gerektirir. ChatGPT’nin sıradan web sohbeti yerel Codex ayarlarınızı okumaz. İş hesabınızda araçları yöneticiniz sınırlayabilir.
 
+[Cihaz ve bulut seçenekleri](production-options.md) için `production_options` aracını kullanın. Kurulu sunucunun sürümünü `list_profiles` ile kontrol edin.
+
 ## Windows
 
-İlk kurulum için [Studio ZIP paketini](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip) kalıcı bir klasöre çıkarın. Klasörde Dosya Gezgini adres çubuğuna `cmd` yazın ve Enter’a basın. Claude Code için `Install.cmd -Agent claude`, Codex için `Install.cmd -Agent codex` çalıştırın. Kurulumdan sonra klasörü taşımayın. Önceki npx kurulumunu güncellemek için aşağıdaki güncelleme adımlarını izleyin.
+İlk kurulum için [Studio ZIP paketini](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry-v1.7.0.zip) kalıcı bir klasöre çıkarın. Klasörde Dosya Gezgini adres çubuğuna `cmd` yazın ve Enter’a basın. Claude Code için `Install.cmd -Agent claude`, Codex için `Install.cmd -Agent codex` çalıştırın. Kurulumdan sonra klasörü taşımayın. Önceki npx kurulumunu güncellemek için aşağıdaki güncelleme adımlarını izleyin.
 
 Windows x64’te uygun Node.js ve npm yoksa kurulum nodejs.org üzerinden yerel bir kopya indirir ve SHA-256 değerini doğrular. npx paket indirilmeden sertifika hatası verirse ZIP yolunu kullanabilirsiniz. Sorun devam ederse ağ yöneticinizden sertifika zincirini denetlemesini isteyin. TLS doğrulamasını açık tutun.
 
 ## Kaynak kopyasından kurulum
 
-1.6.2 önizlemesi [Tanıtım](promo.md) akışını içerir. Yayımlanmış paketi kullanmak için aşağıdaki tek satırlık komutu seçin.
+1.7.0 sürümü [Tanıtım](promo.md) akışını içerir. Yayımlanmış paketi kullanmak için aşağıdaki tek satırlık komutu seçin.
 
 Paketi kendiniz hazırlamak için güvendiğiniz bir Git kopyasında `npm run pack:agent` ile son commit’i paketleyin. Aynı klasörde `npx --yes --package=file:./mf.tgz motion-foundry codex` komutunu çalıştırın. Claude Code için `codex` yerine `claude` yazın. Mevcut kurulum için [güncelleme adımlarını](#mevcut-kurulumu-güncelleme) izleyin. Kurulum, önceki kodun ve becerinin doğruluğunu kontrol eder. Yeni sohbette `plan_brief` aracının `promo` modunu sunduğunu doğrulayın.
 
@@ -27,13 +31,13 @@ Kullandığınız aracın altındaki **tek satırı** sohbete yapıştırın. İ
 ### Codex
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz codex
+Şu komutu çalıştırıp Motion Foundry’yi Codex kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz codex
 ```
 
 ### Claude Code
 
 ```text
-Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/mf.tgz claude
+Şu komutu çalıştırıp Motion Foundry’yi Claude Code kullanıcıma kur. Oluşan MP4 dosyasını göster. npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz claude
 ```
 
 Bu sürümün kaynak kodu GitHub paketinden kalıcı klasöre kopyalanır. Temel kurulum Three.js, HyperFrames, FFmpeg ve FFprobe içerir. Yerel testler yapılır ve MCP üzerinden üç saniyelik bir Kepler videosu üretilir. Kurulum, seçtiğiniz asistana bir kişisel beceri ve yerel araç kaydı ekler. Ücretli üretim veya yayın başlatmaz. Başka bir bilgisayarda ayrıca kurmalısınız.
@@ -66,6 +70,11 @@ Kurulum çıktısında **MP4** yolunu, **Skill** ve **MCP** satırlarını kontr
 | Seri | Bir önceki videonun evrenini, karakter dosyalarını ve bölüm sürümünü kullan. Yeni bölümde Piko yükselsin. Önce değişen noktaları listele. |
 | Senaryo | 30 saniyelik 6 çekim planla. Her çekim için kamera, ışık, ses, görsel efekt ve devamlılık notu yaz. Üretim başlatma. |
 | Montaj | Son iki doğrulanmış MP4’ü sırayla listele. Her birinin ilk 4 saniyesini al. 16:9, 1080p, 24 fps olarak yerelde birleştir ve sonucu doğrula. |
+| Aynı çekimden iki kesit | Son doğrulanmış MP4’ten önce 8,25–10,25 saniyeyi, sonra 1–4 saniyeyi al. Kaynak sesini koru. 16:9, 1080p, 24 fps olarak birleştir. |
+
+`assemble_clips` ve `node src/cli.js assemble clips.json` aynı çıktı kimliğini birden fazla kez kabul eder. Her kesitte `start` görüntü ve sesin kaynaktaki başlangıç saniyesidir. Yazılmazsa sıfırdan başlanır. Başlangıç dosyanın sonundan önce olmalıdır. `duration` kesitin saniye cinsinden süresidir ve tam kare sayısına karşılık gelmelidir. Kaynak erken biterse son kare ekranda kalır ve eksik sesin yerine sessizlik eklenir.
+
+Her kaynak MP4 en fazla 121 saniye ve 512 MiB olabilir. Birleştirme 1–40 kesit, kesit başına 1–15 saniye ve toplam 120 saniye ile sınırlıdır. [Örnek JSON dosyasında](assistants.md#cut-multiple-excerpts-from-one-export) iki yere de doğrulanmış MP4 kimliğini yazın.
 
 Kişisel beceriyi doğrudan çağırmak için Codex’te `$motion-foundry`, Claude Code’da `/motion-foundry` kullanabilirsiniz. Asistanın araç çıktıları ve sohbet, kullandığınız hizmetin koşullarına tabidir.
 

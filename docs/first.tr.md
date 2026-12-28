@@ -1,6 +1,6 @@
 # Motion Foundry ile ilk video
 
-[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip)
+[English](first.md) · [Tek dosya indir](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry.html) · [Studio ZIP paketini indir](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry-v1.7.0.zip)
 
 ## Sohbetten üretin
 
@@ -8,7 +8,7 @@
 
 ## Kurmadan deneyin
 
-Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
+Arkadaşınıza **[Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry.html)** bağlantısını gönderin. Giriş yapmak, terminal açmak veya ek bir program yüklemek gerekmez.
 
 1. İndirdiğiniz dosyayı bilgisayarda güncel Chrome veya Safari ile açın. ZIP’i çıkardıysanız aynı araç `START.html` dosyasındadır.
 2. Işık ve Form sahnesini oynatın, başka bir örnek seçin veya kullanma izniniz olan bir PNG, JPEG ya da WebP görseli açın. Başlığı ve hareketi değiştirin. Kadrajı ve 3–15 saniye arasında bir süreyi seçip önizlemeyi oynatın.
@@ -23,7 +23,7 @@ Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya
 
 ## 1. Studio’yu yerel olarak çalıştırın
 
-[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.6.2/Motion-Foundry-v1.6.2.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
+[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry-v1.7.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
 
 | Sistem | `SETUP.html` dosyasının bulunduğu klasörde terminal açın |
 | --- | --- |
@@ -39,7 +39,7 @@ node scripts/launch.mjs
 
 İlk çalıştırmada bağımlılıklar indirilir ve testler yapılır. Terminal açık kalsın. Tarayıcı açılmazsa terminalde yazan adresi kopyalayın. Bağlantı noktası 4318’den farklı olabilir. Üstte **TR** görünüyorsa tıklayın. Oklarla Kepler veya Yellowstone örneğini seçip görsele tıklayın.
 
-**Mac’te güvenlik uyarısı gördüyseniz** pencereyi kapatın. Bu önizleme imzalı bir Mac uygulaması olarak dağıtılmıyor. `.command` dosyalarını açmanız gerekmez. Güvenlik ayarlarını koruyun. Yalnızca kaynağına güvendiğiniz dosyaları çalıştırın. [Kurulum ve sorun giderme](setup.md)
+**Mac’te güvenlik uyarısı gördüyseniz** pencereyi kapatın. Bu sürüm imzalı bir Mac uygulaması olarak dağıtılmıyor. `.command` dosyalarını açmanız gerekmez. Güvenlik ayarlarını koruyun. Yalnızca kaynağına güvendiğiniz dosyaları çalıştırın. [Kurulum ve sorun giderme](setup.md)
 
 ![Tam stüdyonun karşılama ekranı](welcome.png)
 

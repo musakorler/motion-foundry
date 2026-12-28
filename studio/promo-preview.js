@@ -107,9 +107,12 @@ export function promoPreview(container,p,t,labelOf){
  scrub.oninput=()=>{stop();paint(scrub.valueAsNumber)}
  stop()
  paint(0)
- return function refresh(sceneIndex){
+ return function refresh(sceneIndex,pose){
   stop()
   const scene=scenes[sceneIndex]
-  paint(scene?(scene.start+scene.end)*.5*p.fps:frame)
+  if(!scene)return paint(frame)
+  if(pose==='from')return paint(scene.start*p.fps)
+  if(pose==='to')return paint(scene.end*p.fps-1)
+  paint((scene.start+scene.end)*.5*p.fps)
  }
 }

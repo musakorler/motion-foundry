@@ -1,0 +1,38 @@
+{
+  "mode": "promo",
+  "world": "none",
+  "language": "tr",
+  "prompt": "Bir ofiste gün ışığını karşılaştır. 0–3 sn 2B çizim. 3–6 sn 3B model.",
+  "aspect": "16:9",
+  "resolution": "720p",
+  "fps": 24,
+  "duration": 6,
+  "promo": {
+    "audio": false,
+    "background": "#f8f8f3",
+    "ink": "#152e32",
+    "accent": "#008b97",
+    "points": [
+      {
+        "kind": "daylight",
+        "headline": "Gün ışığı",
+        "detail": "Gölgenin zemindeki izini takip edin.",
+        "cameraMove": {
+          "from": { "zoom": 95, "x": -2 },
+          "to": { "zoom": 125, "x": 4, "y": 9 },
+          "easing": "smooth"
+        }
+      },
+      {
+        "kind": "daylight3d",
+        "headline": "Gün ışığı",
+        "detail": "Pencere kayıtlarının gölgesi yer değiştiriyor.",
+        "cameraMove": {
+          "from": { "zoom": 115, "y": 6, "orbit": -18 },
+          "to": { "zoom": 95, "orbit": 16 },
+          "easing": "smooth"
+        }
+      }
+    ]
+  }
+}

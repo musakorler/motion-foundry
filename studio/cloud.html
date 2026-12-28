@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Foundry · GPU notebook</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/cloud.css">
+<script type="module" src="/cloud.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
+  <a href="/film" data-t="film"></a>
+  <button id="lang" type="button">TR</button>
+</header>
+<main>
+  <h1 data-t="title"></h1>
+  <p class="lead" data-t="intro"></p>
+  <div class="grid">
+    <form id="notebook">
+      <fieldset id="fields">
+        <label for="target" data-t="target"></label>
+        <select id="target">
+          <option value="colab">Google Colab</option>
+          <option value="kaggle">Kaggle</option>
+          <option value="runpod">RunPod</option>
+          <option value="jupyter">Jupyter</option>
+        </select>
+        <div class="line">
+          <label for="prompt" data-t="prompt"></label><output id="count" for="prompt"></output>
+        </div>
+        <textarea id="prompt" rows="6" dir="auto" autocomplete="off" spellcheck="false" required></textarea>
+        <p id="handoff" hidden></p>
+        <div class="row">
+          <label><span data-t="model"></span>
+            <select id="model">
+              <option value="wan-1.3b">Wan 2.1 · 1.3B · 480p</option>
+              <option value="wan-14b">Wan 2.1 · 14B · 720p</option>
+            </select>
+          </label>
+          <label><span data-t="seconds"></span>
+            <select id="seconds"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label><span data-t="aspect"></span><select id="aspect"><option>16:9</option><option>9:16</option></select></label>
+          <label><span data-t="seed"></span><input id="seed" type="number" min="0" max="2147483647" step="1" required value="42"></label>
+        </div>
+        <p id="error" role="alert"></p>
+        <button id="download" type="submit" data-t="download" disabled></button>
+        <p id="status" role="status"></p>
+      </fieldset>
+    </form>
+    <aside>
+      <h2 data-t="guide"></h2>
+      <p id="free" data-t="free" hidden></p>
+      <ol>
+        <li><strong data-t="check"></strong><p data-t="checkBody"></p></li>
+        <li><strong data-t="manual"></strong><p id="steps"></p></li>
+        <li><strong data-t="return"></strong><p id="return"></p><a href="/film" data-t="film"></a></li>
+      </ol>
+      <p id="notice" data-t="notice"></p>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

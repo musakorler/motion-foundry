@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '28d9f89759774fc433c30a6fa372f049abc918b6':[
+  '20fe3da5d0c18fefeae23efce55ee7fb58b7f7bef7a91cb39444405e2a744216',
+  '5c34470ed8c3b4bedceced9cde41096e61fa22e56682ee126c95d41040a46194',
+  '50e1fd446b2f0040f940a6adf2c6a385b4c086d7a20d35c16255cb86a44b7f23',
+  '1eb4bc375fd1e153a8577d39fcb8587ca422181f61569bd674b6b01e9ee1a9ca'
+ ],
  '616f1e3cc4c96008c66de781c2073bf4278a9026':[
   'b1c8ffa0a5c833cbec29ee10d33f847a9c6351979e655925f36575b5bbad2226',
   '0b10370595aeb5f5d79b356f405d830b35f1a838682eb6eafbb10ad06bc6e276',
@@ -244,6 +250,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
  // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const extended=!legacy;
+ if(legacy==='1.6.2')legacy=false;
  const currentBrief=!legacy;
  if(legacy==='1.6.1')legacy=false;
  const recordedOnly=!legacy;
@@ -267,8 +275,18 @@ export function skillText(root,legacy=false){
    'description: Plan, create and review Motion Foundry videos in chat with local tools or optional approved cloud generation. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.',
   '---','','# Motion Foundry in chat','',
   'Use the user’s language. Work inside this chat. Use the motion-foundry MCP tools if available. Do not open Studio unless requested.',
-  ...(currentBrief?['Motion Foundry '+JSON.parse(read(new URL('../package.json',import.meta.url))).version+' · Check list_profiles for the installed runtime version.',
+  ...(currentBrief?['Motion Foundry '+(extended?JSON.parse(read(new URL('../package.json',import.meta.url))).version:'1.6.2')+' · Check list_profiles for the installed runtime version.',
    'Review the effective settings and exclusions before rendering. Check each shot prompt for shared constraints, local exceptions and private delivery notes. For a recording, select excerpts with the transcript and compare the cut with the speaker’s full statement. Verify visible counts, object state and action against the brief. For narrative work, check whether the action reads without explanatory titles. A passing technical check cannot certify meaning or factual accuracy.','']:[]),
+  ...(extended?[
+   "## Editing, camera and video tools",
+   "",
+   "- Use production_options for a local device and adapter check. Confirm tools against the session. Never assume cloud access, remaining quota or price. Use edit_export with a verified local SDR MP4 id and settings. Choose start/end or 1–12 ordered cuts in source seconds. Keep original sound unless asked to mute. For multiple outputs put the preview aspect first in aspects. Check cover framing with focusX and focusY from 0 to 1, then inspect each result. Use assemble_clips for multiple verified sources. Each clip takes id, optional start in source seconds and duration aligned to output frames. Repeat an id to reuse a shot.",
+   "- Keep the project's style, cast and engine unless a change is requested. Never substitute the sample scenes for the user's subject. Add cameraMove only on selected promo points or scenes with from, to and easing. Set zoom and optional x/y offsets on each pose. Reserve orbit and optional environment settings (shadowMap, hdri, atmosphere, bloom, grading) for wind3d and daylight3d. Verify both endpoints and keep text readable.",
+   "- For the fictional coastal pavilion study, render_realism creates a silent Three.js MP4. Choose build to reveal selected effects in sequence or custom to hold a look. With local Blender, create_pavilion saves a different editable Cycles scene as a .blend file. Report which deliverable exists.",
+   "- Use video_tools to list options and preview a handoff with tool and cuts. Omitted cuts use example timings. Inspect handoff.content and licensing. No external tool runs or receives media. Obtain separate approval before any installation, transfer or paid action.",
+   "- Use finish_movie for optional recorded narration, effects and timed captions on a verified local MP4. Confirm the right to use each recording and listen before approval. Use cloud_notebook only for a requested notebook, inspect the single shot prompt and leave upload, model download and execution to a separate decision. Respect local-only and cost limits.",
+   "- CLI equivalents are capacity, edit-export, assemble, realism, pavilion-blend and video-tools. Pass a private JSON file for the requested operation. Follow the tool review process for production."
+  ]:[]),
   ...(sound?[
    '',
    "## Voice, mix and captions",
@@ -349,7 +367,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0','1.6.1'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0','1.6.1','1.6.2'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

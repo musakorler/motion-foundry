@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Foundry · Video araçları</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/video-tools.css">
+<script type="module" src="/video-tools.js"></script>
+</head>
+<body>
+<header>
+ <a class="brand" href="/"><svg width="30" height="27" viewBox="0 0 36 32" fill="#ff794e" aria-hidden="true"><path d="M0 30V16L13 2v14L0 30Zm11 0V21l8-9v9l-8 9Zm5-15V2h20L24 15h-8Zm4 15v-9l3-3h10L22 30Z"/></svg>Motion Foundry</a>
+ <a href="/film" data-t="film"></a><button type="button" id="lang">EN</button>
+</header>
+<main>
+ <div class="intro"><div><h1 data-t="title"></h1><p data-t="summary"></p></div><small class="local" data-t="local"></small></div>
+ <p id="error" role="alert" hidden></p>
+ <div id="editor" hidden>
+  <nav><h2 data-t="choose"></h2><div id="tools"></div><select id="tool"></select></nav>
+  <article>
+   <div class="head">
+    <div><h2 id="name"></h2><p id="purpose"></p></div>
+    <div class="meta"><a id="repo" target="_blank" rel="noopener noreferrer">GitHub ↗</a><small id="license"></small></div>
+   </div>
+   <p id="availability"></p>
+   <section class="tracks">
+    <div class="bar"><h3 data-t="cuts"></h3><small id="origin"></small><output id="total"></output></div>
+    <div id="ribbon" aria-hidden="true"></div>
+    <div class="row labels" aria-hidden="true"><span>#</span><span data-t="start"></span><span data-t="end"></span></div>
+    <ol id="rows"></ol>
+    <div class="bar options">
+     <button type="button" id="add" data-t="add"></button>
+     <label><span data-t="aspect"></span><select id="aspect"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>2.39:1</option></select></label>
+     <label>FPS <select id="fps"><option>24</option><option>25</option><option>30</option><option>60</option></select></label>
+    </div>
+    <p class="hint" data-t="hint"></p>
+   </section>
+   <section class="result">
+    <div class="bar"><h3 data-t="preview"></h3><code id="filename"></code></div>
+    <p id="warning" role="alert" hidden></p>
+    <pre tabindex="0" id="content"></pre>
+    <p id="note"></p>
+    <div class="bar actions">
+     <span id="status" role="status"></span>
+     <button type="button" id="copy" disabled data-t="copy"></button>
+     <button type="button" class="primary" id="download" disabled data-t="download"></button>
+    </div>
+   </section>
+  </article>
+ </div>
+</main>
+</body>
+</html>

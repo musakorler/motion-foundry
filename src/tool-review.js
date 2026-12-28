@@ -12,9 +12,10 @@ import {checkedPlan} from './preflight.js';
 import {briefSchema} from './director.js';
 import {planData} from './cad.js';
 import {validate} from './projects.js';
+import {acquire} from './render.js';
 import {readStory} from './stories.js';
 import {loadSeries,plan} from './series.js';
-import {actionTools,describe,selectTools} from './tool-plan.js';
+import {actionTools,describe,recordingReview,selectTools} from './tool-plan.js';
 
 const lifetime=30*60*1000;
 const hash=data=>createHash('sha256').update(JSON.stringify(data,(_,v)=>
@@ -58,8 +59,8 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   }
   if(!record||!(record.expires>now())||!record.keys.includes(key))throw expired();
  }
- function connector(input,grant={}){
-  return connectorReview(input,z.strictObject(grantFields).parse(grant),{issue,consume,hash});
+ function connector(input,grant={},mappings){
+  return connectorReview(input,z.strictObject(grantFields).parse(grant),{issue,consume,hash},mappings);
  }
  function screen(proposal,copy,language){
   const claims=reviewClaims(copy,language);
@@ -72,12 +73,12 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
    proposal.downloadQuestion=null;
   }
  }
- async function brief(input,approvedReview,catalog){
+ async function brief(input,approvedReview,catalog,mappings){
   const b=briefSchema.parse(input);
   const result=await checkedPlan(ws,b);
   const proposal=await selectTools(result,b,inspect);
   // Never merge session metadata into the editable project or local consent.
-  proposal.connectors=connectorPlan(b,catalog);
+  proposal.connectors=connectorPlan(b,catalog,mappings);
   screen(proposal,[b,result.project,result.episode,result.settings],b.language);
   const optional=montageProposal(b,result,proposal);
   if(optional)proposal.openMontage=optional;
@@ -118,7 +119,8 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   if(action==='render_massing')planData(input);
   const copy=action==='render_story'?readStory(ws,input.id,input.revision):data;
   const lang=language??data.project?.promo?.language??'tr';
-  const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model});
+  const proposal=await describe(actionTools(action,data),lang,{inspect,model:data.model,encodeVideo:action!=='create_pavilion'});
+  if(action==='finish_movie'&&data.tracks?.some(track=>track.sound==='upload'))proposal.recordings=recordingReview(lang);
   screen(proposal,copy,lang);
   const key=fingerprint(action,data,proposal.tools);
   if(approvedReview){
@@ -131,7 +133,11 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   const result=await check(action,input,approvedReview,language);
   if(!result.tools)return result;
   if(!approvedReview||!result.canProceed)return {status:result.status,rendered:false,toolPlan:result};
-  return fn(input);
+  if(action!=='finish_movie')return fn(input);
+  // Studio owns its own lock. CLI and MCP reach the shared finishing engine
+  // here only after consuming this exact operation's review.
+  const release=acquire(ws);
+  try{return await fn(input)}finally{release()}
  }
  return {brief,check,run,connector};
 }

@@ -65,11 +65,13 @@ try{
  assert.equal(b.qa.frames,90);
  assert.equal(b.story.title,'A quiet day');
  console.log('CLI · Yellowstone',b.qa.width,b.qa.height,b.qa.frames,'frames');
- const input={clips:[a,b].map(({id})=>({id,duration:3})),aspect:'16:9',resolution:'720p',fps:24};
+ const input={clips:[{id:a.id,start:.35,duration:2},{id:b.id,duration:3}],aspect:'16:9',resolution:'720p',fps:24};
  const edit=await call('assemble_clips',input);
- assert.equal(edit.qa.frames,144);
+ assert.equal(edit.qa.frames,120);
+ assert.equal(read(edit.report).assembly.clips[0].start,.35);
  assert.deepEqual(read(edit.report).assembly.clips.map(s=>s.hash),[a.qa.hash,b.qa.hash]);
  const next=await cli('assemble',{...input,clips:[...input.clips].reverse()});
+ assert.equal(read(next.report).assembly.clips[1].start,.35);
  assert.deepEqual(read(next.report).assembly.clips.map(s=>s.hash),[b.qa.hash,a.qa.hash]);
  assert.notEqual(next.id,edit.id);
  const history=await c.callTool({name:'recent_exports',arguments:{}});

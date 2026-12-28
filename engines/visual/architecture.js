@@ -44,11 +44,18 @@ function kit(scene){
 function stage(width,daylight){
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(-width/2,width/2,.425*width,-.425*width,.1,70)
-  function view(angle,elevation,targetY,zoom){
+  function view(angle,elevation,targetY,zoom,pose){
+    if (pose) angle += pose.orbit
     camera.position.setFromSphericalCoords(21,Math.PI/2-elevation,angle)
     camera.position.y += targetY
     camera.lookAt(0,targetY,0)
-    camera.zoom = zoom
+    camera.zoom = pose ? pose.zoom : zoom
+    if (pose) {
+      // Truck the actual orthographic camera in local axes, after fixing
+      // its orientation. Every seek rebuilds its position from scratch.
+      camera.translateX(pose.x * width / camera.zoom)
+      camera.translateY(-pose.y * width * .85 / camera.zoom)
+    }
     camera.updateProjectionMatrix()
   }
   const sun = new T.DirectionalLight(daylight ? 0xffdf99 : 0xfff2da,daylight ? 4.7 : 2.7)
@@ -158,11 +165,11 @@ export function office(){
     leaf([0x286b4c,0x659448,0x458663][i%3],x+dx,h,z+dz,.145,.65,.27,0,-a,-tilt-.43)
   }
   finish()
-  function seek({sun:angle,progress,strength,entry}){
+  function seek({sun:angle,progress,strength,entry,view:pose}){
     // The same arc parameter as the flat diagram drives the light and all
     // mullion, desk and foliage shadows. The steeper rays stop near the sill.
-    const travel = (progress-.5)*strength
-    view(.65-.58*travel,.506+.113*travel,1.83,1+.055*travel-.062*(1-entry)*strength)
+    const travel = pose ? 0 : (progress-.5)*strength
+    view(.65-.58*travel,.506+.113*travel,1.83,1+.055*travel-.062*(1-entry)*strength,pose)
     sun.position.set(8*(angle-.22),9.8-5*angle,-3.2-10*angle)
   }
   return {scene,camera,seek}
@@ -304,8 +311,8 @@ export function tower(){
   sun.target.position.set(0,2,0)
   const flow = streamlines(scene)
   function seek(s){
-    const move=(s.progress-.5)*s.strength
-    view(-.55+.91*move,.433-.245*move,2.65,1.022+.035*move-.085*(1-s.entry)*s.strength)
+    const move=s.view ? 0 : (s.progress-.5)*s.strength
+    view(-.55+.91*move,.433-.245*move,2.65,1.022+.035*move-.085*(1-s.entry)*s.strength,s.view)
     flow(s)
   }
   return {scene,camera,seek}

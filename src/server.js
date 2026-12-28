@@ -1,3 +1,8 @@
+import {studioAudio,maxFinishBytes} from './finish-audio.js';
+import {finishMovie} from './finish.js';
+import {productionOptions} from './capacity.js';
+import {createPavilion,renderRealism} from './realism.js';
+import {videoTools} from './video-tools.js';
 import {compareStories,library,saveStory,readStory,importStory,renderStory} from './stories.js';
 import {getWorld,createWorld} from './worlds.js';
 import {renderCad} from './cad.js';
@@ -71,14 +76,14 @@ export async function serve(ws,port=4318,providerKey){
  const available=models.map(m=>({...m,configured:Boolean(keys[m.env]?.trim())}));
  const review=reviews(ws);
  const token=randomBytes(32).toString('hex');
- let js,promoArt;
+ let js,promoArt,realismArt;
  let busy=false,stage='';
  const allowed=new Map([['/',['welcome.html','text/html']],['/studio',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
  allowed.set('/cad',['cad.html','text/html']);
  allowed.set('/cad.js',['cad.js','text/javascript']);
  allowed.set('/cad.css',['cad.css','text/css']);
  allowed.set('/promo-preview.js',['promo-preview.js','text/javascript']);
- for(const name of ['stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css','board.js','board.css','production.js','wan-route.js']){
+ for(const name of ['cloud.html','cloud.css','cloud.js','finish.html','finish.css','finish.js','realism.html','realism.css','realism.js','video-tools.html','video-tools.css','video-tools.js','stories.html','stories.css','stories.js','cut.js','cut.css','film.html','film.css','film.js','welcome.js','welcome.css','board.js','board.css','production.js','wan-route.js']){
   const type={html:'text/html',css:'text/css',js:'text/javascript'}[name.split('.')[1]];
   allowed.set(name.endsWith('.html')?'/'+name.slice(0,-5):'/'+name,[name,type]);
  }
@@ -104,7 +109,7 @@ export async function serve(ws,port=4318,providerKey){
    const path=req.url.split('?')[0];
    if(req.method==='GET'||req.method==='HEAD'){
     if(path==='/kepler.jpg'||path==='/winter.jpg')return stream(join(root,'studio',path.slice(1)),req,res,'image/jpeg');
-    if(path==='/api/session')return json({token,cloud:available.some(m=>m.configured),models:available,maxSourceSeconds});
+    if(path==='/api/session')return json({token,blender:!!tools().blender,cloud:available.some(m=>m.configured),models:available,maxSourceSeconds});
     if(path==='/api/cinema')return json(guide);
     if(path==='/api/deliveries')return json(deliveries(ws));
     if(path==='/api/library')return json({...library(ws),token});
@@ -119,6 +124,12 @@ export async function serve(ws,port=4318,providerKey){
     if(path==='/api/state')return json({active:existsSync(join(ws.state,'active.json')),project:ws.get(),profiles:ws.profiles(),engines:tools().engines,history:ws.history(),token});
     if(path==='/sample.dxf')return stream(join(root,'examples/footprint.dxf'),req,res,'text/plain');
     if(path==='/api/status')return json({busy,stage,...(!busy&&{interruption:interruptedExport(ws)})});
+    if(path==='/finish-presets.js')return stream(join(root,'src','finish-presets.js'),req,res,'text/javascript');
+    if(path==='/realism-art.js'){
+     realismArt??=(await build({entryPoints:[join(root,'engines/realism-player.js')],
+      bundle:true,format:'esm',minify:true,write:false,legalComments:'inline'})).outputFiles[0].contents;
+     res.setHeader('Content-Type','text/javascript');res.end(realismArt);return;
+    }
     if(path==='/promo-art.js'){
      promoArt??=(await build({entryPoints:[join(root,'engines/visual/promo-3d.js')],
       bundle:true,format:'esm',minify:true,write:false,legalComments:'inline'})).outputFiles[0].contents;
@@ -129,6 +140,16 @@ export async function serve(ws,port=4318,providerKey){
      const [file,type]=allowed.get(path);
      res.setHeader('Content-Type',type+'; charset=utf-8');
      res.end(readFileSync(join(root,'studio',file)));return;
+    }
+    const blend=/^\/exports\/(\d{8}T\d{9}Z-pavilion-[a-f0-9]{8})\/scene\.blend$/.exec(path);
+    if(blend){
+     res.setHeader('Content-Disposition','attachment; filename="pavilion.blend"');
+     return stream(join(ws.exports,blend[1],'scene.blend'),req,res,'application/octet-stream');
+    }
+    const subtitles=/^\/exports\/(\d{8}T\d{9}Z-[a-z][a-z0-9-]+)\/captions\.(srt|vtt)$/.exec(path);
+    if(subtitles){
+     const ext=subtitles[2];
+     return stream(join(ws.exports,subtitles[1],'captions.'+ext),req,res,ext==='vtt'?'text/vtt; charset=utf-8':'application/x-subrip; charset=utf-8');
     }
     const match=/^\/exports\/(\d{8}T\d{9}Z-[a-z][a-z0-9-]+)\/(movie\.(?:mp4|webm|mov)|cover\.jpg|report\.json)$/.exec(path);
     if(match) return stream(join(ws.exports,match[1],match[2]),req,res,{'movie.mp4':'video/mp4','movie.mov':'video/quicktime','movie.webm':'video/webm','cover.jpg':'image/jpeg','report.json':'application/json'}[match[2]]);
@@ -143,10 +164,21 @@ export async function serve(ws,port=4318,providerKey){
      try{return json(await fn())}
      finally{busy=false;stage='';release()}
     };
+    if(path.startsWith('/api/finish')&&req.headers['x-motion-key']!==undefined)
+     return json({error:'Do not send a provider key to local tools.'},400);
+    if(path==='/api/finish-audio'){
+     if(req.headers['content-type']!=='application/octet-stream')return json({error:'WAV required'},415);
+     const size=Number(req.headers['content-length']);
+     if(!Number.isSafeInteger(size)||size<46||size>maxFinishBytes)return json({error:'Invalid WAV length'},413);
+     const parts=[];
+     for await(const chunk of req)parts.push(chunk);
+     if(busy)return json({error:'An export is running'},409);
+     return json(audio.upload(Buffer.concat(parts)));
+    }
     if(path==='/api/edit-film'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress));
     if(path==='/api/promo-source'&&req.headers['content-type']==='application/octet-stream')return await locked(()=>upload(ws,req,progress,true));
     if(!req.headers['content-type']?.startsWith('application/json'))return json({error:'JSON required'},415);
-    const limit=['/api/brief','/api/promo-review','/api/tool-review','/api/render-approved','/api/render'].includes(path)?256*1024:['/api/generate','/api/world','/api/import-story'].includes(path)?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
+    const limit=['/api/finish','/api/brief','/api/promo-review','/api/tool-review','/api/render-approved','/api/render'].includes(path)?256*1024:['/api/generate','/api/world','/api/import-story'].includes(path)?24*1024*1024:path==='/api/story'?2*1024*1024:32768;
     const parts=[];let bytes=0;
     for await(const part of req){
      bytes+=part.length;
@@ -156,11 +188,35 @@ export async function serve(ws,port=4318,providerKey){
     let data;
     try{data=JSON.parse(Buffer.concat(parts).toString('utf8'))}
     catch{return json({error:'Invalid JSON'},400)}
+    if(path==='/api/finish')return await locked(()=>audio.mix(data,async local=>{
+     const {id,url,qa,srt,vtt}=await finishMovie(local,data,progress);
+     return {id,url,qa,...(srt&&vtt?{srt:'/exports/'+id+'/captions.srt',vtt:'/exports/'+id+'/captions.vtt'}:{})};
+    }));
     if(path==='/api/recover-export'){
      if(busy||!data?.interruption||data.consent!=='RECOVER_LOCK')return json({error:'Confirm the interrupted export first.'},409);
      recoverExport(ws,data.interruption);
      return json({ok:true});
     }
+    if(path==='/api/realism'||path==='/api/pavilion-blend'){
+     if(busy)return json({error:'An export is running'},409);
+     busy=true;
+     try{
+      const job=path==='/api/realism'?renderRealism:createPavilion;
+      const {id,url,qa}=await job(ws,data,progress);
+      return json({id,url,qa});
+     }finally{busy=false;stage=''}
+    }
+    if(path==='/api/production-options'){
+     if(req.headers['x-motion-key']!==undefined||!data||Object.keys(data).length)
+      return json({error:'No options or keys required.'},400);
+     return json(await productionOptions(ws));
+    }
+    if(path==='/api/cloud-notebook'){
+     if(req.headers['x-motion-key']!==undefined)return json({error:'Do not send a key.'},400);
+     const {cloudNotebook}=await import('./cloud-notebook.js');
+     return json(cloudNotebook(data));
+    }
+    if(path==='/api/video-tools')return json(videoTools(data));
     if(path==='/api/brief')return json(await review.brief(data));
     if(path==='/api/tool-review'||path==='/api/render-approved'){
      const {project,language,reviewId}=data;
@@ -239,6 +295,7 @@ export async function serve(ws,port=4318,providerKey){
    if(!res.headersSent)json({error:e.code==='ENOENT'?'Not found':e.message.slice(-1100)},e.code==='ENOENT'?404:400);
   }
  });
+ const audio=studioAudio(ws,server);
  return new Promise((resolve,reject)=>{
   server.once('error',reject);
   server.listen(port,'127.0.0.1',()=>resolve({server,url:'http://127.0.0.1:'+server.address().port+'/'}));

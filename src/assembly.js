@@ -14,6 +14,7 @@ const sourceSelection=z.strictObject({ids:z.array(exportId).min(1).max(40)});
 export const assemblySchema=z.strictObject({
  clips:z.array(z.strictObject({
   id:exportId,
+  start:z.number().min(0).lt(maxSourceSeconds).optional(),
   duration:z.number().min(1).max(15)
  })).min(1).max(40),
  aspect:z.enum(['16:9','9:16']),
@@ -106,7 +107,7 @@ export async function snapshot(dir,src,ffprobe){
 
 // Bound memory to a single decoder and encoder, even for a 40-shot edit.
 // PCM is joined before AAC encoding so encoder priming never accumulates at cuts.
-async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration,preserveBlack){
+async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration,preserveBlack,start=0){
  // All supported rates divide 48 kHz. Derive sound and pictures from one integer clock.
  const frames=Math.round(duration*fps),samples=frames*(48000/fps);
  const name='shot'+index+'.mp4',pcm=join(dir,'shot'+index+'.pcm');
@@ -115,11 +116,19 @@ async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},durat
  // BT.709 conversion can turn it into non-black luma. Neutralize only that
  // frame's chroma before scaling and encode it independently of the scene.
  const last='eq(n,'+(frames-1)+')';
- const vf=['setpts=PTS-STARTPTS','fps='+fps,'tpad=stop_mode=clone:stop_duration='+duration,
+ // Seek with a short lead-in so a cut inside the final source frame can
+ // still hold it. Count audio samples and video timestamps from that seek.
+ const seek=Math.max(0,Math.floor(start)-1),offset=start-seek;
+ const pad='tpad=stop_mode=clone:stop_duration='+duration;
+ const picture=start?[pad,'setpts=PTS-'+offset.toFixed(6)+'/TB','fps='+fps+':start_time=0']
+  :['setpts=PTS-STARTPTS','fps='+fps,pad];
+ const vf=[...picture,
   'trim=end_frame='+frames,...(preserveBlack?["hue=s=0:enable='"+last+"'"]:[]),...filters,'format=yuv420p'];
- const af=['aresample=48000:async=1:first_pts=0','apad=pad_len='+samples,'atrim=end_sample='+samples];
+ const af=['aresample=48000:async=1:first_pts=0',
+  ...(start?['atrim=start_sample='+Math.round(offset*48000),'asetpts=PTS-STARTPTS']:[]),
+  'apad=pad_len='+samples,'atrim=end_sample='+samples];
  const audio=src.hasAudio?['-map','0:a:0','-af',af.join(','),'-ar','48000','-ac','2','-f','s16le',pcm]:[];
- await run(ffmpeg,[...encoding,'-threads','2','-t',String(duration),...mp4,'-i',src.file,
+ await run(ffmpeg,[...encoding,'-threads','2',...(seek?['-ss',String(seek)]:[]),'-t',String(duration+offset),...mp4,'-i',src.file,
   '-map','0:v:0','-vf',vf.join(','),'-map_metadata','-1','-map_metadata:s','-1','-map_chapters','-1','-colorspace','bt709','-color_range','tv',
   '-c:v','libx264','-crf','18','-preset','veryfast','-threads','3','-bf','0','-maxrate',rate+'M','-bufsize',rate+'M',
   ...(preserveBlack?['-force_key_frames','expr:'+last]:[]),
@@ -141,8 +150,8 @@ async function verify(ffprobe,file,target,duration,clips){
     Math.abs(Number(format.duration)-duration)<.03&&bytes===lstatSync(file).size))throw Error();
  const upscaled=clips.some(c=>c.upscaled),warnings=[];
  if(upscaled)warnings.push('Upscaled footage. Output dimensions do not imply native source detail.');
- if(clips.some(c=>c.sourceDuration<c.duration-1/fps))warnings.push('Short shots hold their final frame until the next cut.');
- if(clips.some(c=>c.sourceDuration>c.duration+1/fps))warnings.push('Longer shots are trimmed to their assigned time.');
+ if(clips.some(c=>c.sourceDuration-(c.start??0)<c.duration-1/fps))warnings.push('Short shots hold their final frame until the next cut. Missing audio becomes silence.');
+ if(clips.some(c=>c.sourceDuration-(c.start??0)>c.duration+1/fps))warnings.push('Longer shots are trimmed to their assigned time.');
  if(clips.some(c=>!c.hasAudio))warnings.push('Shots without audio use silence.');
  return {width:v.width,height:v.height,fps,duration:seconds,frames,bytes,codec:v.codec_name,
   sound:clips.some(c=>c.hasAudio),audioCodec:audio.codec_name,upscaled,warnings,hash:await checksum(file)};
@@ -150,7 +159,7 @@ async function verify(ffprobe,file,target,duration,clips){
 
 export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}={}){
  const parsed=assemblySchema.safeParse(input);
- if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 frame-aligned seconds each, with supported aspect, resolution and frame rate.');
+ if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 frame-aligned seconds each, with supported aspect, resolution and frame rate. Each optional start must be at least 0 and under '+maxSourceSeconds+' seconds.');
  const {clips,aspect,fps,resolution}=parsed.data;
  const duration=clips.reduce((sum,c)=>sum+Math.round(c.duration*fps),0)/fps;
  if(duration>120)throw Error('The edit must be 120 seconds or shorter.');
@@ -180,18 +189,22 @@ export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}=
    reason=unverified(i);
    onStage('MP4 · clip '+(i+1)+' / '+clips.length);
    const src=await snapshot(dir,sources[i],ffprobe);
+   if((clip.start??0)>=src.duration){
+    reason='Clip '+(i+1)+' must start before the end of its source ('+src.duration+' s).';
+    throw Error();
+   }
    const frames=Math.round(clip.duration*fps);
    const firstFrame=edits.at(-1)?.endFrameExclusive??0;
    edits.push({...clip,firstFrame,endFrameExclusive:firstFrame+frames,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
     upscaled:src.upscaled||(src.width<width&&src.height<height)});
    reason='Could not prepare clip '+(i+1)+'. Check its video and audio tracks and available disk space.';
    const preserveBlack=expectFinalBlack&&i===clips.length-1;
-   if(preserveBlack&&(src.fps!==fps||Math.abs(src.duration*fps-frames)>.5||
+   if(preserveBlack&&(clip.start||src.fps!==fps||Math.abs(src.duration*fps-frames)>.5||
     !await isFinalBlack(src.file,ffmpeg,frames,src.width,src.height))){
     reason='Requested cut to black missing on the last frame.';
     throw Error();
    }
-   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps,preserveBlack);
+   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps,preserveBlack,clip.start);
    rmSync(src.file);
   }
   reason='Could not write the edit list. Check local disk space and permissions.';

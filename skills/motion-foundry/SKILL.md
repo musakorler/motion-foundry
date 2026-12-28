@@ -3,9 +3,18 @@ name: motion-foundry
 description: Plan, produce and review local videos in Turkish or English. Use for Motion Foundry, HyperFrames, tanıtım videosu, hareketli grafik, animasyon, film planning, clip assembly and approved generation.
 ---
 
-Motion Foundry 1.6.2 · Check list_profiles for the installed runtime version.
+Motion Foundry 1.7.0 · Check list_profiles for the installed runtime version.
 
 Review the effective settings and exclusions before rendering. Check each shot prompt for shared constraints, local exceptions and private delivery notes. For a recording, select excerpts with the transcript and compare the cut with the speaker’s full statement. Verify visible counts, object state and action against the brief. For narrative work, check whether the action reads without explanatory titles. A passing technical check cannot certify meaning or factual accuracy.
+
+## Editing, camera and video tools
+
+- Use production_options for a local device and adapter check. Confirm tools against the session. Never assume cloud access, remaining quota or price. Use edit_export with a verified local SDR MP4 id and settings. Choose start/end or 1–12 ordered cuts in source seconds. Keep original sound unless asked to mute. For multiple outputs put the preview aspect first in aspects. Check cover framing with focusX and focusY from 0 to 1, then inspect each result. Use assemble_clips for multiple verified sources. Each clip takes id, optional start in source seconds and duration aligned to output frames. Repeat an id to reuse a shot.
+- Keep the project's style, cast and engine unless a change is requested. Never substitute the sample scenes for the user's subject. Add cameraMove only on selected promo points or scenes with from, to and easing. Set zoom and optional x/y offsets on each pose. Reserve orbit and optional environment settings (shadowMap, hdri, atmosphere, bloom, grading) for wind3d and daylight3d. Verify both endpoints and keep text readable.
+- For the fictional coastal pavilion study, render_realism creates a silent Three.js MP4. Choose build to reveal selected effects in sequence or custom to hold a look. With local Blender, create_pavilion saves a different editable Cycles scene as a .blend file. Report which deliverable exists.
+- Use video_tools to list options and preview a handoff with tool and cuts. Omitted cuts use example timings. Inspect handoff.content and licensing. No external tool runs or receives media. Obtain separate approval before any installation, transfer or paid action.
+- Use finish_movie for optional recorded narration, effects and timed captions on a verified local MP4. Confirm the right to use each recording and listen before approval. Use cloud_notebook only for a requested notebook, inspect the single shot prompt and leave upload, model download and execution to a separate decision. Respect local-only and cost limits.
+- CLI equivalents are capacity, edit-export, assemble, realism, pavilion-blend and video-tools. Pass a private JSON file for the requested operation. Follow the tool review process for production.
 
 ## Voice, mix and captions
 

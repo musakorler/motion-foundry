@@ -1,5 +1,7 @@
 # Seslendirme ve erişilebilir altyazı
 
+[Studio’da seslendirme, efekt ve altyazı ekleyin · Sound and captions in Studio](finish.md)
+
 Kendi sesinizi veya kullanma izni aldığınız bir kaydı seçin. [WAV dosyasını hazırlayın](dialogue.md) ve `dialogue.wav` dosyasını dinleyin. Çeviride anlamı, özel adları, sayıları, vurguları ve konuşma zamanını kaynakla karşılaştırın. Kullanıcının onayladığı sürümün `report.json` dosyasındaki `id` ve `wavHash` değerlerini aşağıdaki `mix.json` örneğine girin. `node src/cli.js mix-narration mix.json` komutuyla planı inceleyin. Onaydan sonra aynı komutu `--approve-tools REVIEW_ID` ekleyerek çalıştırın.
 
 Dosyanın özeti değişirse miksaj durur. Özet eşleşmesi kaliteyi, çeviri doğruluğunu veya izni kanıtlamaz. Bunları ayrıca doğrulayın. Uygun kayıt yoksa konuşma eklemeyin. Eski ses kimlikleri ve hazır ses üretimi desteklenmez.

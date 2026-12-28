@@ -5,7 +5,7 @@ import {join} from 'node:path';
 
 export const exportName=/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/;
 function origin(r){
- if(['cinema','performance','local-video','repair'].includes(r.engine))return r.engine;
+ if(['finish','realism','cinema','performance','local-video','repair'].includes(r.engine))return r.engine;
  return r.repair?'repair':r.assembly?'assembly':r.narration?'narration':r.model?'ai':
   r.story?'story':r.cad?'cad':r.project?'studio':'film';
 }
@@ -24,6 +24,8 @@ export function* deliveries(ws,{chat=false,known=new Set(),limit=Infinity}={}){
    const {width,height,bytes,duration}=r.qa,source=origin(r);
    const title=[r.title,r.project?.title,r.settings?.title].find(x=>typeof x==='string'&&x.trim())||id;
    const entry={id,format,width,height,bytes,duration,source,title,url:'/exports/'+id+'/movie.'+format};
+   if(!chat&&source==='finish'&&['srt','vtt'].every(ext=>lstatSync(join(folder,'captions.'+ext),{throwIfNoEntry:false})?.isFile()))
+    entry.captions=true;
    if(!chat)yield entry;
    else yield {...entry,engine:source,file:join(folder,'movie.'+format),passed:true,
     ...(source==='cinema'?{world:r.world,revision:r.revision}:{}),

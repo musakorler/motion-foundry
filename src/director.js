@@ -1,9 +1,10 @@
 // Local, bilingual and deterministic. Only the fields reported in the plan
 // are interpreted. This is an editor for locked sources, not an image model.
+import {cutList} from './film.js';
 import {promoOptions} from './promo-schema.js';
 import {planPromo,routeBrief,recordingSummary} from './promo.js';
 import {planShots,deliveryHints} from './storyboard.js';
-import {clean,interpret} from './intent.js';
+import {clean,interpret,unquoted} from './intent.js';
 import {z} from 'zod';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
@@ -155,6 +156,22 @@ export function cinemaGuide({language,id}){
  if(!cards.length)throw Error('Unknown card ID');
  return {reviewed:guide.reviewed,cards};
 }
+// Read a single destination or an explicitly joined list at the end.
+// In "export my 16:9 clip in 9:16 and 1:1", the first ratio is a source.
+function filmRatios(s){
+ const matches=[...s.matchAll(/\b(?:16\s*:\s*9|9\s*:\s*16|1\s*:\s*1|4\s*:\s*5|2[.,]39\s*:\s*1)\b/g)];
+ if(matches.length<2||/\b(?:veya|ya da|or|instead|degil|yerine)\b/.test(s))return [];
+ let i=matches.length-1;
+ while(i>0){
+  const a=matches[i-1],b=matches[i];
+  const gap=s.slice(a.index+a[0].length,b.index).trim();
+  if(!/^(?:[,+&]|,?\s*(?:ve|and|hem|ile|plus)(?: de)?)$/.test(gap))break;
+  i--;
+ }
+ if(!/\b(?:ciktilar|cikti|teslim|aktar|export|versions?|outputs?|deliver|both|hem|ayri ayri|convert|donustur)\b/.test(s)
+   &&!(i>0&&/\bto\s*$/.test(s.slice(0,matches[i].index))))return [];
+ return [...new Set(matches.slice(i).map(m=>m[0].replace(/\s/g,'').replace(',','.')))];
+}
 export function planBrief(ws,input){
  const b=briefSchema.parse(input);
  b.mode=routeBrief(b);
@@ -163,6 +180,8 @@ export function planBrief(ws,input){
  const base=b.mode==='story'&&b.base?readStory(ws,b.base.id,b.base.revision):null;
  if(base&&b.world==='none')b.world=base.world;
  const p=interpret(b);
+ const ratios=b.mode==='film'&&(!b.aspect||b.aspect==='auto')?filmRatios(p.s):[];
+ if(ratios.length)p.aspect=ratios[0];
  if(b.mode==='promo')return planPromo(ws,b,p);
  if(b.promo)throw Error('Select promo mode for promo copy and assets.');
  const w=b.mode==='film'||b.world==='none'?null:b.world==='pavilion'?pavilionWorld(ws):b.world==='kepler'?demoWorld(ws):b.world==='winter'?winter(ws):getWorld(ws,b.world);
@@ -174,7 +193,24 @@ export function planBrief(ws,input){
    :'Choose the recording. Select the excerpts yourself and check the cut points against the transcript to preserve meaning.');
   result.settings={look:p.look,format:p.format,start:p.start,speed:p.speed,aspect:p.aspect||'source',fit:p.fit,fade:p.fade,
    volume:p.muted?0:1,normalize:p.normalized,title:p.title};
-  if(p.duration)result.settings.duration=p.duration;
+  const edit=result.settings;
+  if(/\d\s*(?:[-‐‑‒–—−]|to|ile)\s*\d+(?:[.,]\d+)?\s*(?:saniyelik|[-‐‑‒–—−]?\s*second)\b/.test(clean(unquoted(b.prompt))))
+   throw Error(b.language==='tr'?'Tek bir hedef süre yazın veya kaynak kesitlerini “8–10 sn kes” şeklinde belirtin.':
+    'Choose one target duration or specify source cuts, such as “trim 8–10 s”.');
+  if(p.ranges.length){
+   const parsed=cutList.safeParse(p.ranges.map(({start,end})=>({start,end})));
+   if(!parsed.success)throw Error(b.language==='tr'?'1–12 kesit seçin. Her biri en az 0,25 saniye, toplam en çok 600 saniye olmalı.':
+    'Choose 1–12 cuts of at least 0.25 seconds each, up to 600 seconds total.');
+   const cuts=parsed.data;
+   const duration=cuts.reduce((n,c)=>n+c.end-c.start,0)/p.speed;
+   if(p.duration!=null&&Math.abs(p.duration-duration)>.001)
+    throw Error(b.language==='tr'?'Kesitler ve seçilen hız istenen süreyle uyuşmuyor.':'Source cuts and speed do not match the requested duration.');
+   edit.start=cuts[0].start;
+   edit.duration=Number(duration.toFixed(5));
+   edit.cuts=cuts;
+  }else if(p.duration)edit.duration=p.duration;
+  if(b.resolution)edit.size=b.resolution.slice(0,-1);
+  if(ratios.length>1)edit.aspects=ratios;
   return result;
  }
  if(b.mode==='ai'){
