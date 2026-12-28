@@ -86,9 +86,16 @@ function mixInputs(ws,dir,clip,{tracks,bedGain},args){
  args.push('-filter_complex_threads','2','-filter_complex',chain.join(';'));
 }
 
+// Older FFmpeg mov_text decoders wrap each plain cue in their default font.
+// Remove only that exact wrapper. Keep timestamps and content checks strict.
+export function plainSubtitles(stdout){
+ return stdout.replace(/\r\n/g,'\n').trim()
+  .replace(/^<font face="Serif" size="18">([^<>\n]+(?:\n[^<>\n]+)?)<\/font>$/gm,'$1');
+}
+
 async function readSubtitles(ffmpeg,file){
  const {stdout}=await run(ffmpeg,[...base,...mp4,'-i',file,'-map','0:s:0','-f','srt','pipe:1'],opts);
- return stdout.replace(/\r\n/g,'\n').trim();
+ return plainSubtitles(stdout);
 }
 
 // Rebuild sidecars from the verified MP4 rather than trusting mutable adjacent files.

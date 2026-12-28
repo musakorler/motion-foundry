@@ -7,7 +7,7 @@ import {workspace} from '../src/projects.js';
 import {checksum} from '../src/quality.js';
 import {tools,run} from '../src/runtime.js';
 import {source} from '../src/assembly.js';
-import {finishMovie,finishSchema} from '../src/finish.js';
+import {finishMovie,finishSchema,plainSubtitles} from '../src/finish.js';
 import {saveFinishAudio} from '../src/finish-audio.js';
 import {presetSamples} from '../src/finish-presets.js';
 
@@ -48,6 +48,15 @@ test('Final mix bounds and ordered plain-text captions',()=>{
   assert.equal(samples.length,ms*48);
   assert.deepEqual(presetSamples(sound),samples);
  }
+});
+test('FFmpeg 4.1 default font wrappers retain cue timing, Unicode and both lines',()=>{
+ const cue='1\n00:00:00,112 --> 00:00:00,623\n';
+ const body='Çığlık\nÖykü, Şule ve Ümit';
+ const old=cue+'<font face="Serif" size="18">'+body+'</font>';
+ assert.equal(plainSubtitles(old.replaceAll('\n','\r\n')+'\r\n\r\n'),cue+body);
+ assert.equal(plainSubtitles(cue+body),cue+body);
+ for(const changed of [old.replace('112','100'),old.replace('Ümit','Ali'),old.replace('Serif','Other')])
+  assert.notEqual(plainSubtitles(changed),cue+body);
 });
 test('Selectable Turkish subtitles preserve picture and soundtrack packets, including silent sources',async t=>{
  for(const sound of [true,false]){
