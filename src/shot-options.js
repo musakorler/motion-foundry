@@ -4,6 +4,7 @@ import {connectorPlan} from './connectors.js';
 import {models} from './providers.js';
 import {notebookSchema} from './cloud-notebook.js';
 import {localClipSchema} from './local-video.js';
+import {profiles,wanSize} from './wan-profiles.js';
 import {needsPerformance,wanCuts} from '../studio/wan-route.js';
 
 const size=(aspect,w,h)=>aspect==='9:16'?{width:h,height:w}:{width:w,height:h};
@@ -33,10 +34,10 @@ function candidates(brief,delivery,video,policy){
   const local=kind==='local',schema=local?localClipSchema:notebookSchema;
   for(const model of schema.shape.model.options){
    if(local&&!video.models.some(m=>m.id===model&&m.eligible))continue;
-   const large=model==='wan-14b',dims=!local&&large?size(aspect,1280,720):size(aspect,832,480);
-   add({id:kind+'/'+model,kind,model,label:(local?'ComfyUI':'Notebook')+' · Wan '+(large?'14B':'1.3B'),
-    fps:16,detail:'native',seconds:[1,2,3,4,5],maxPrompt:schema.shape.prompt.maxLength,
-    ...(local?{}:{targets:[...notebookSchema.shape.target.options]})},dims);
+   const {native:[width,height],fps}=wanSize(model,aspect,!local);
+   add({id:kind+'/'+model,kind,model,label:(local?'ComfyUI':'Notebook')+' · '+profiles[model].label,
+    fps,detail:'native',seconds:[1,2,3,4,5],maxPrompt:schema.shape.prompt.maxLength,
+    ...(local?{}:{targets:[...notebookSchema.shape.target.options]})},{width,height});
   }
  }
  if(!policy.localOnly&&!policy.freeOnly){

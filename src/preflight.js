@@ -8,6 +8,7 @@ import {planBrief,briefSchema} from './director.js';
 import {compareBrief} from './conform.js';
 import {preflightCinema,cinemaSchema} from './cinematic.js';
 import {localModels} from './local-video.js';
+import {profiles} from './wan-profiles.js';
 import {shotOptions} from './shot-options.js';
 import {wanBlock} from '../studio/wan-route.js';
 import {openDialogue} from './dialogue.js';
@@ -118,7 +119,7 @@ export function routeShots(plan,env,extra=[]){
   if(engine==='wan'){
    if(!env.video.selected&&!actor)blocking.push('local-video-or-footage');
    if(s.duration>5)next.push('split-into-1-to-5s-clips');
-   if(!actor&&plan.fps!==16)next.push('review-native-size-and-rate');
+   if(!actor&&plan.fps!==(profiles[env.video.selected]?.fps??16))next.push('review-native-size-and-rate');
    if(env.video.selected&&s.prompt&&!wanBlock({prompt:s.prompt,shot:s},{cast,requires:[...required]},false))next.push('generate_local_clip');
   }else if(!env.engines[engine==='rig'?'three':engine])blocking.push('missing-'+engine);
   if(env.mismatch)blocking.push('scene-mismatch');

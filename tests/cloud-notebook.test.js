@@ -49,7 +49,7 @@ class Generator:
         return self
 cuda = Obj(is_available=lambda: True, mem_get_info=lambda: (60*2**30, 80*2**30),
            get_device_name=lambda i: 'Fake CUDA', get_device_capability=lambda i: (8, 0))
-sys.modules['torch'] = Obj(cuda=cuda, float32='f32', float16='f16', bfloat16='bf16',
+sys.modules['torch'] = Obj(__version__='2.6.0+cu124', cuda=cuda, float32='f32', float16='f16', bfloat16='bf16',
                            inference_mode=contextlib.nullcontext, Generator=Generator)
 sys.modules['imageio_ffmpeg'] = Obj(get_ffmpeg_exe=lambda: payload['ffmpeg'])
 import shutil
@@ -82,6 +82,11 @@ class Pipeline:
         assert kwargs['prompt'] == payload['job']['prompt']
         assert kwargs['num_frames'] == payload['result']['frames'] + 1
         assert kwargs['num_frames'] % 4 == 1
+        if payload['job']['model'] == 'wan-2.2-a14b':
+            assert kwargs['guidance_scale'] == 4 and kwargs['guidance_scale_2'] == 3
+            assert kwargs['num_inference_steps'] == 40
+        else:
+            assert 'guidance_scale_2' not in kwargs and kwargs['num_inference_steps'] == 50
         events.append("render")
         return Obj(frames=[[Image(kwargs['width'], kwargs['height'], n) for n in range(kwargs['num_frames'])]])
 sys.modules['diffusers'] = Obj(AutoencoderKLWan=Pipeline, WanPipeline=Pipeline,
@@ -103,6 +108,9 @@ def blocked(name):
         assert events == before
     else:
         raise AssertionError(name)
+sys.modules['torch'].__version__ = '2.5.1'
+blocked('preflight')
+sys.modules['torch'].__version__ = '2.6.0+cu124'
 cuda.is_available = lambda: False
 blocked('preflight')
 cuda.is_available = lambda: True
@@ -117,7 +125,7 @@ exec(cells['export'], ns)
 const ready=spawnSync('python3',['--version'],{windowsHide:true,timeout:5000}).status===0;
 test('Python notebook preflight, approvals, mocked inference and real MP4 verification',{skip:!ready},async t=>{
  const {ffmpeg,ffprobe}=tools();
- for(const [aspect,model] of [['16:9','wan-1.3b'],['9:16','wan-14b']]){
+ for(const [aspect,model] of [['16:9','wan-1.3b'],['9:16','wan-14b'],['9:16','wan-2.2-5b'],['16:9','wan-2.2-a14b']]){
   const cwd=mkdtempSync(join(tmpdir(),'MF notebook '));
   t.after(()=>rmSync(cwd,{recursive:true,force:true,maxRetries:3}));
   const request={...job,target:'jupyter',aspect,model};
@@ -136,5 +144,22 @@ test('Python notebook preflight, approvals, mocked inference and real MP4 verifi
   assert.equal(v.height,result.height);
   assert.equal(+v.duration,request.seconds);
   assert.equal(+v.nb_read_frames,result.frames);
+ }
+});
+
+test('Wan 2.2 notebooks select the requested native size, frame rate and model without changing 2.1 defaults',()=>{
+ for(const [model,name,native,fps] of [
+  ['wan-2.2-5b','TI2V-5B',704,24],['wan-2.2-a14b','T2V-A14B',720,16]
+ ]){
+  for(const aspect of ['16:9','9:16']){
+   const {notebook,modelId,frames,width,height}=cloudNotebook({...job,model,aspect,seconds:5});
+   assert.equal(modelId,'Wan-AI/Wan2.2-'+name+'-Diffusers');
+   assert.equal(frames,5*fps);
+   assert.deepEqual([width,height],aspect==='16:9'?[1280,720]:[720,1280]);
+   const config=notebook.cells.find(c=>c.id==='preflight').source.join('');
+   const size=aspect==='16:9'?[1280,native]:[native,1280];
+   assert.ok(config.includes('NATIVE = ('+size.join(', ')+')'));
+   assert.ok(config.includes('FLOW_SHIFT = None'));
+  }
  }
 });

@@ -26,7 +26,7 @@ function labels(){
   $(key).parentElement.querySelector('.label').textContent=t(name,en);
   $(key).parentElement.title=en;
  }
- $('blenderHelp').textContent=session?.blender?'':t('Blender 4.5 LTS için BLENDER_PATH ayarını kontrol edin.','Check BLENDER_PATH for Blender 4.5 LTS.');
+ $('blenderHelp').textContent=session?.blender?'':t('Blender için BLENDER_PATH ayarını kontrol edin.','Check BLENDER_PATH for Blender.');
 }
 function settings(){
  const [x,y]=$('aspect').value.split(':').map(Number),s=Number($('size').value);

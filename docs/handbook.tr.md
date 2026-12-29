@@ -13,7 +13,7 @@ Bu kılavuz kurulum gerektiren Studio uygulamasını anlatır. Katmanların hare
 ## 1. Stüdyoyu açın
 
 1. [Studio ZIP paketini indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
-2. [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurun. `SETUP.html` dosyasının bulunduğu klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te önce Terminal’e `cd` yazıp bir boşluk bırakın, klasörü Finder’dan pencereye sürükleyip Enter’a basın. `.command` dosyalarını açmanız gerekmez.
+2. [Node.js 26 LTS](https://nodejs.org/en/download) ile npm’i kurun. `SETUP.html` dosyasının bulunduğu klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te önce Terminal’e `cd` yazıp bir boşluk bırakın, klasörü Finder’dan pencereye sürükleyip Enter’a basın. `.command` dosyalarını açmanız gerekmez.
 3. İlk çalıştırmada bağımlılıklar indirilir ve testler yapılır. Terminal açık kalsın. Tarayıcı açılmazsa terminalde yazan adresi kopyalayın. Bağlantı noktası 4318’den farklı olabilir. Türkçeye geçmek için üstte **TR** seçin.
 4. İşiniz bitince üretimin tamamlanmasını bekleyin, kaydedin ve terminalde **Ctrl+C** ile sunucuyu durdurun. Sonraki açılışlarda aynı komutu çalıştırın.
 
@@ -83,7 +83,7 @@ Studio projeleri ve videoları yerel klasörde saklar. Kurulum ve ek araç indir
 
 Aşağıdaki komutları `package.json` dosyasının bulunduğu klasörde çalıştırın. Terminal örnekleri `node` ve `npm` komutlarının erişilebilir olduğunu varsayar. Gerekirse [kurulum seçeneklerini](setup.md) izleyin.
 
-**Terminal npm komutunu bulamazsa** [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurup yeni bir terminal açın. `node -v` ve `npm -v` ile sürümleri kontrol edin. Windows’ta PowerShell ilkesi npm kullanımını engelliyorsa Komut İstemi’ni deneyin.
+**Terminal npm komutunu bulamazsa** [Node.js 26 LTS](https://nodejs.org/en/download) ile npm’i kurup yeni bir terminal açın. `node -v` ve `npm -v` ile sürümleri kontrol edin. Windows’ta PowerShell ilkesi npm kullanımını engelliyorsa Komut İstemi’ni deneyin.
 
 1. `atolye-01` profilini kaydedin. `npm run mf -- init-series` ile örnek kuyruk oluşturun. Dosya zaten varsa yedeğini alıp doğrudan düzenleyin.
 2. `projects/series/queue.json` dosyasını düz metin editöründe açın. Aşağıdaki örneği UTF-8 olarak kaydedin. `profile` değeri kayıtlı kodla eşleşmeli.

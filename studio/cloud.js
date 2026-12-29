@@ -18,8 +18,8 @@ const words={
   'The file includes the prompt shown here. Remove sensitive details and keys. Review the code before sharing or running it.'],
  manual:['Uygun GPU’yu kontrol edin','Check GPU availability'],
  return:['Videoyu Studio’ya alın','Bring the video back'],
- notice:['Kota, ücret ve veri işleme koşullarını kendi hesabınızda kontrol edin. GPU belleği ve erişim değişebilir. 14B daha fazla bellek ister.',
-  'Check pricing, quotas and data handling on your account. GPU memory and access vary. The 14B model requires more memory.']
+ notice:['Kota, ücret ve veri işleme koşullarını kendi hesabınızda kontrol edin. GPU belleği ve erişim değişebilir. A14B için iki model dosyası ve daha fazla bellek gerekir.',
+  'Check pricing, quotas and data handling on your account. GPU memory and access vary. A14B uses two experts and requires more memory.']
 };
 function receive(){
  try{

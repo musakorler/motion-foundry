@@ -26,7 +26,7 @@ npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/
 npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/mf.tgz claude
 ```
 
-Use [Node 24 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
+Use [Node 26 LTS with npm](https://nodejs.org/en/download) (minimum Node 22.19), the selected client with its CLI available, internet access and a supported Chrome or Chromium. Setup tries to acquire a browser if it cannot locate one. No Git checkout or extra video API account is required. If you already cloned the repository, run `npm run agent -- codex` or `npm run agent -- claude` in that folder instead. Keep that checkout in place.
 
 The GitHub archive contains a snapshot of the tagged source and no npm installation hooks of its own. The installer copies the app to a persistent directory, runs the locked dependency installation, sets up the local engines and tests, then calls the stdio server to create a verified 3-second sample. Three.js, HyperFrames, FFmpeg and FFprobe are part of the base installation. For optional Blender, Video Shotcraft and Remotion, read [the full setup notes](setup.md) before appending `--full` to the chosen command.
 

@@ -5,19 +5,23 @@ import {join,resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import {checksum} from './quality.js';
 import registry from './wan-weights.json' with {type:'json'};
+import {profiles} from './wan-profiles.js';
+export {profiles};
 
-export const profiles={
- 'wan-1.3b':{weight:'wan2.1_t2v_1.3B_fp16',minimumGiB:12},
- 'wan-14b':{weight:'wan2.1_t2v_14B_fp16',minimumGiB:40}
-};
+export function weightSource(model){
+ if(!Object.hasOwn(profiles,model))throw Error('Unknown Wan model.');
+ return registry.sources[profiles[model].series];
+}
 export function filesFor(model,encoder='fp8'){
- if(!Object.hasOwn(profiles,model)||!['fp8','fp16'].includes(encoder))throw Error('Select wan-1.3b or wan-14b and fp8 or fp16.');
- return [profiles[model].weight,encoder==='fp8'?'umt5_xxl_fp8_e4m3fn_scaled':'umt5_xxl_fp16','wan_2.1_vae'].map(key=>registry.files[key]);
+ if(!Object.hasOwn(profiles,model)||!['fp8','fp16'].includes(encoder))throw Error('Select a supported Wan model and fp8 or fp16.');
+ const {weight,vae,lowNoise}=profiles[model];
+ return [weight,encoder==='fp8'?'umt5_xxl_fp8_e4m3fn_scaled':'umt5_xxl_fp16',vae,...(lowNoise?[lowNoise]:[])]
+  .map(key=>registry.files[key]);
 }
 
-async function download(info,file){
+async function download(info,file,{repo,commit}){
  const {name,directory,size,sha256}=info;
- let url=new URL('https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/'+registry.commit+'/split_files/'+directory+'/'+name);
+ let url=new URL('https://huggingface.co/'+repo+'/resolve/'+commit+'/split_files/'+directory+'/'+name);
  for(let n=0;n<5;n++){
   if(url.protocol!=='https:'||url.username||url.password||url.port||!/(^|\.)(huggingface\.co|hf\.co)$/.test(url.hostname))break;
   const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(4*3600_000)});
@@ -45,7 +49,7 @@ async function download(info,file){
  throw Error('Could not retrieve pinned file '+name+'. Check the model source and try again.');
 }
 export async function modelFiles(model,base,encoder='fp8',install=false){
- const list=filesFor(model,encoder);
+ const list=filesFor(model,encoder),source=weightSource(model);
  if(!base||!lstatSync(base,{throwIfNoEntry:false})?.isDirectory())throw Error('Select an existing ComfyUI models directory.');
  const status=[],root=resolve(base);
  let bytes=0;
@@ -67,9 +71,9 @@ export async function modelFiles(model,base,encoder='fp8',install=false){
    const dir=join(root,info.directory);
    mkdirSync(dir,{recursive:true});
    if(!lstatSync(dir).isDirectory())throw Error('Unsafe model directory.');
-   await download(info,join(dir,info.name));
+   await download(info,join(dir,info.name),source);
    info.status='verified';
   }
  }
- return {model,encoder,commit:registry.commit,missingBytes:install?0:bytes,files:status,verified:status.every(f=>f.status==='verified')};
+ return {model,encoder,commit:source.commit,missingBytes:install?0:bytes,files:status,verified:status.every(f=>f.status==='verified')};
 }

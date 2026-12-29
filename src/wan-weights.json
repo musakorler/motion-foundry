@@ -1,5 +1,14 @@
 {
-  "commit": "d6258323e18f14c60d37899da97ca555f3118259",
+  "sources": {
+    "2.1": {
+      "repo": "Comfy-Org/Wan-2.1",
+      "commit": "ddc3310a3aea914622253a6ef0f14b114ef62f3d"
+    },
+    "2.2": {
+      "repo": "Comfy-Org/Wan-2.2",
+      "commit": "5df3a4a3ed0628002308022198249dbbbd045d09"
+    }
+  },
   "files": {
     "wan2.1_t2v_1.3B_fp16": {
       "name": "wan2.1_t2v_1.3B_fp16.safetensors",
@@ -30,6 +39,30 @@
       "directory": "vae",
       "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
       "size": 253815318
+    },
+    "wan2.2_t2v_high_noise_14B_fp16": {
+      "name": "wan2.2_t2v_high_noise_14B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "sha256": "c793e1515320fc8883ac8f97e2a45270c35edd8c4e334a6d42d3e95455bd8da2",
+      "size": 28577095592
+    },
+    "wan2.2_t2v_low_noise_14B_fp16": {
+      "name": "wan2.2_t2v_low_noise_14B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "sha256": "431d1613ffa809ae1f735b661a01788c6d74991f51efd01f45d5aee955ccd224",
+      "size": 28577095592
+    },
+    "wan2.2_ti2v_5B_fp16": {
+      "name": "wan2.2_ti2v_5B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "sha256": "456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e",
+      "size": 9999658848
+    },
+    "wan2.2_vae": {
+      "name": "wan2.2_vae.safetensors",
+      "directory": "vae",
+      "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+      "size": 1409400960
     }
   }
 }

@@ -29,14 +29,14 @@ test('read-only inventory checks the actual GSAP vendor file and Three.js indepe
  assert.ok(before.every(row=>row.available&&!row.download),JSON.stringify(before));
  const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected download')});
  const real=fs.statSync;
- const absent=join(root,'node_modules/hyperframes/dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js');
+ const absent=join(root,'node_modules/gsap/dist/gsap.min.js');
  const mock=t.mock.method(fs,'statSync',(name,...args)=>name===absent?undefined:real(name,...args));
  syncBuiltinESMExports();
  t.after(()=>{mock.mock.restore();syncBuiltinESMExports()});
  const [gsap,hf]=await inspectTools(['gsap','hyperframes'],'en');
  assert.equal(gsap.available,false);
- assert.match(gsap.download.component,/^hyperframes@/);
- assert.equal(gsap.download.source,'https://registry.npmjs.org/hyperframes');
+ assert.match(gsap.download.component,/^gsap@/);
+ assert.equal(gsap.download.source,'https://registry.npmjs.org/gsap');
  assert.equal(hf.available,true);
  assert.equal(fetch.mock.callCount(),0);
  await assert.rejects(inspectTools(['__proto__'],'en'),/Unknown tool/);

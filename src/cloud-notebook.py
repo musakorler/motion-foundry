@@ -13,8 +13,12 @@ def approve(tr, en, word):
         raise RuntimeError(message("İşlem iptal edildi.", "Action cancelled."))
 
 ready = installed = loaded = rendered = False
+if sys.version_info < (3, 11):
+    raise RuntimeError(message("Python 3.11 veya üstünü seçin.", "Select Python 3.11 or newer."))
 import torch
 
+if tuple(int(v) for v in torch.__version__.split(".")[:2]) < (2, 6):
+    raise RuntimeError(message("CUDA destekli PyTorch 2.6+ seçin.", "Select CUDA PyTorch 2.6 or newer."))
 if not torch.cuda.is_available():
     raise RuntimeError(message("CUDA destekli bir GPU seçin.", "Select a CUDA GPU."))
 free, total = torch.cuda.mem_get_info()
@@ -42,8 +46,8 @@ if not ready:
     raise RuntimeError(message("Önce donanımı kontrol edin.", "Run preflight first."))
 approve("Oturuma Python paketleri kurulsun mu?", "Install Python packages in this kernel?", "INSTALL")
 packages = [
-    "diffusers==0.35.2", "transformers==4.56.2", "accelerate==1.10.1",
-    "safetensors==0.6.2", "sentencepiece==0.2.1", "ftfy==6.3.1", "imageio-ffmpeg==0.6.0"
+    "diffusers==0.44.0", "transformers==5.27.1", "accelerate==1.16.0",
+    "safetensors==0.8.0", "sentencepiece==0.2.3", "ftfy==6.3.1", "imageio-ffmpeg==0.8.2"
 ]
 subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *packages], check=True)
 installed = True
@@ -60,7 +64,9 @@ ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
 options = dict(cache_dir=str(cache), use_safetensors=True, token=False)
 vae = AutoencoderKLWan.from_pretrained(MODEL, subfolder="vae", torch_dtype=torch.float32, **options)
 pipe = WanPipeline.from_pretrained(MODEL, vae=vae, torch_dtype=dtype, **options)
-pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config, flow_shift=FLOW_SHIFT)
+# Wan 2.2 carries its scheduler and expert boundary in the model configuration.
+if FLOW_SHIFT is not None:
+    pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config, flow_shift=FLOW_SHIFT)
 pipe.vae.enable_tiling()
 pipe.enable_model_cpu_offload()
 if len(pipe.tokenizer(prompt, truncation=False).input_ids) > 512:
@@ -77,7 +83,8 @@ with torch.inference_mode():
     images = pipe(
         prompt=prompt, width=NATIVE[0], height=NATIVE[1], num_frames=FRAMES + 1,
         negative_prompt="static frame, flicker, blurred motion, watermark, distorted shapes",
-        guidance_scale=5.0, num_inference_steps=50, output_type="pil",
+        guidance_scale=4.0 if DUAL_EXPERT else 5.0, num_inference_steps=40 if DUAL_EXPERT else 50,
+        **({"guidance_scale_2": 3.0} if DUAL_EXPERT else {}), output_type="pil",
         generator=torch.Generator(device="cpu").manual_seed(SEED)
     ).frames[0]
 if len(images) != FRAMES + 1 or any(frame.size != NATIVE for frame in images):
@@ -91,7 +98,10 @@ from uuid import uuid4
 
 width, height = SIZE
 movie = out_dir / f"motion-foundry-{SEED}-{uuid4().hex[:8]}.mp4"
-vf = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1"
+if PAD_FRAME:
+    vf = f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1"
+else:
+    vf = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1"
 cmd = [ffmpeg, "-v", "error", "-nostdin", "-n", "-f", "rawvideo", "-pixel_format", "rgb24",
        "-video_size", f"{NATIVE[0]}x{NATIVE[1]}", "-framerate", str(FPS), "-i", "pipe:0",
        "-vf", vf, "-an", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p",

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import _cycles
 from mathutils import Vector
 
 options_path, staging_path = sys.argv[sys.argv.index("--") + 1:]
@@ -24,7 +25,8 @@ scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples = 10
 scene.cycles.max_bounces = 3
-scene.cycles.use_denoising = True
+# Distribution builds may omit the CPU denoiser.
+scene.cycles.use_denoising = getattr(_cycles, "with_openimagedenoise", True)
 scene.render.use_persistent_data = True
 scene.render.resolution_x = scene.render.resolution_y = settings["side"]
 scene.render.resolution_percentage = 100
@@ -54,7 +56,8 @@ def mix(a, b, factor):
 def material(label, rgb, metallic, roughness):
     mat = bpy.data.materials.new(label)
     mat.diffuse_color = (*rgb, 1)
-    mat.use_nodes = True
+    if mat.node_tree is None:
+        mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*rgb, 1)
     bsdf.inputs["Metallic"].default_value = metallic

@@ -99,3 +99,31 @@ test('A busy default port selects an independent loopback studio. Explicit ports
  assert.equal(await startStudio(async p=>p,'0'),0);
  assert.equal(await startStudio(async p=>p),4318);
 });
+
+test('Launcher repairs a missing or stale platform codec pair without requiring other platforms',t=>{
+ const {root,write,run,calls}=fixture(t);
+ const name='@mkpkg/ffmpeg-'+process.platform+'-'+process.arch;
+ const folder='node_modules/'+name;
+ const exe=process.platform==='win32'?'.exe':'';
+ const old={};
+ for(const key of ['HYPERFRAMES_FFMPEG_PATH','HYPERFRAMES_FFPROBE_PATH']){
+  old[key]=process.env[key];delete process.env[key];
+ }
+ t.after(()=>{for(const [key,v] of Object.entries(old))if(v===undefined)delete process.env[key];else process.env[key]=v});
+ write('package.json',JSON.stringify({dependencies:{},optionalDependencies:{[name]:'9.1.0',other:'1.0.0'}}));
+ write('package-lock.json',JSON.stringify({packages:{[folder]:{version:'9.1.0'}}}));
+ const install=(path,args)=>{
+  run(path,args);
+  if(args[0]==='ci'){
+   write(folder+'/package.json','{"version":"9.1.0"}');
+   for(const tool of ['ffmpeg','ffprobe'])write(folder+'/bin/'+tool+exe);
+  }
+ };
+ prepare(root,{},install);
+ assert.equal(prepare(root,{},install),false);
+ rmSync(join(root,folder,'bin','ffprobe'+exe));
+ assert.equal(prepare(root,{},install),true);
+ write(folder+'/package.json','{"version":"9.0.0"}');
+ assert.equal(prepare(root,{},install),true);
+ assert.equal(calls.filter(c=>c.startsWith('ci ')).length,3);
+});

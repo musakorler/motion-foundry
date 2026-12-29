@@ -48,7 +48,10 @@ export async function render({project,output,ffmpeg,chrome,onStage,backgroundOnl
  try{
   onBackend(backend);
   if(automatic)onStage(backend.fallback?'Three.js · SwiftShader fallback · '+backend.fallback:'Three.js · Chrome auto · '+backend.device);
-  const enc=spawn(ffmpeg,['-v','error','-nostdin','-f','image2pipe','-vcodec','mjpeg','-framerate',String(fps),'-i','pipe:0','-an','-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-preset','fast',output],{stdio:['pipe','ignore','pipe'],windowsHide:true});
+  // JPEG canvas frames are full range. FFmpeg 9 can preserve that range even
+  // with yuv420p, so convert the samples before declaring limited-range H.264.
+  const enc=spawn(ffmpeg,['-v','error','-nostdin','-f','image2pipe','-vcodec','mjpeg','-framerate',String(fps),'-i','pipe:0','-an',
+   '-vf','scale=in_range=full:out_range=tv','-color_range','tv','-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-preset','fast',output],{stdio:['pipe','ignore','pipe'],windowsHide:true});
   let err='';
   enc.stderr.on('data',s=>err=(err+s).slice(-2000));
   const done=new Promise(resolve=>{enc.on('error',e=>{err=e.message;resolve(-1)});enc.on('close',resolve)});

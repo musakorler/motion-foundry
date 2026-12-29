@@ -33,8 +33,12 @@ node src/cli.js model-files wan-1.3b "/path/to/ComfyUI/models" fp16
 | wan-1.3b | fp8 | 9,83 GB | 12 GiB |
 | wan-14b | fp16 | 40,20 GB | 44 GiB |
 | wan-14b | fp8 | 35,57 GB | 40 GiB |
+| wan-2.2-5b | fp16 | 22,78 GB | 28 GiB |
+| wan-2.2-5b | fp8 | 18,14 GB | 24 GiB |
+| wan-2.2-a14b | fp16 | 68,77 GB | 76 GiB |
+| wan-2.2-a14b | fp8 | 64,14 GB | 72 GiB |
 
-Mac için fp16 kullanın. fp8 seçeneği bu bağlayıcıda CUDA içindir. Değerler tahminidir. CUDA için sistem belleği ve bildirilen ekran belleği toplamı, diğer aygıtlarda yalnız sistem belleği sayılır. Gerçek çalışma, grafik işlemci desteğine, bellek dağılımına ve diğer süreçlere bağlıdır. İndirme alanında ek 2 GiB, çıktı alanında en az 1 GiB boşluk kontrol edilir. Sunucunun ayrı diski varsa oradaki alanı ayrıca kontrol edin.
+Wan 2.2 için JSON içindeki `model` değerini `wan-2.2-5b` veya `wan-2.2-a14b` olarak seçin. 5B, `Wan22ImageToVideoLatent` düğümünü kullanır. A14B yüksek ve düşük gürültü aşamalarında iki ayrı ağırlığa ve `KSamplerAdvanced` düğümüne ihtiyaç duyar. fp8 veya fp16 seçimi metin kodlayıcısı içindir. Mac için fp16 kullanın. fp8 seçeneği bu bağlayıcıda CUDA içindir. Değerler tahminidir. CUDA için sistem belleği ve bildirilen ekran belleği toplamı, diğer aygıtlarda yalnız sistem belleği sayılır. Gerçek çalışma, grafik işlemci desteğine, bellek dağılımına ve diğer süreçlere bağlıdır. İndirme alanında ek 2 GiB, çıktı alanında en az 1 GiB boşluk kontrol edilir. Sunucunun ayrı diski varsa oradaki alanı ayrıca kontrol edin.
 
 ```sh
 node src/cli.js local-clip examples/local-clip.json
@@ -42,7 +46,7 @@ node src/cli.js local-clip examples/local-clip.json
 
 Bu son komut **yerel üretim başlatır**. Önce örnek metni ve onay alanını okuyun. Asistan içinden aynı işlem `generate_local_clip` ile yapılır. Hizmet yalnızca `127.0.0.1` üzerinden çağrılır. Varsayılan port 8188, yerel yapılandırma değişkeni `MOTION_COMFY_PORT`. Güvenilmeyen eklenti, uzak sunucuya yönlendirme veya tünel kullanmayın. ComfyUI geçmişi ve çıktı klasörü istemi ve PNG karelerini saklayabilir. Motion Foundry, yerel proje ve çıktıların yanı sıra o klasörün temizliğini yönetmez. Asistanınızın kendi sohbet verisi işleme kuralları ayrıca geçerlidir.
 
-Klip 1–5 saniye ve 16 fps olur. 832 × 480 veya 480 × 832 görüntüye tam ekran oranı için kenar eklenir. MP4 ve üretim tarifi ayrı bir çıktı klasörüne kaydedilir. Sonradan ölçekleme kaynağın ayrıntısını artırmaz. Tekrarlanan karakterlere veya oyuncu konuşmasına bu yöntemle tek başına güvenmeyin.
+Klip 1–5 saniye sürer. Wan 2.1, 832 × 480 görüntüye kenar ekleyerek 16 fps üretir. Wan 2.2 5B, 1280 × 704 görüntüyü siyah kenarlarla 720p’ye tamamlar ve 24 fps kullanır. A14B, 720p ve 16 fps üretir. Dikey çıktı için boyutlar yer değiştirir. MP4 ve üretim tarifi ayrı bir çıktı klasörüne kaydedilir. Sonradan ölçekleme kaynağın ayrıntısını artırmaz. Tekrarlanan karakterlere veya oyuncu konuşmasına bu yöntemle tek başına güvenmeyin.
 
 ## Local production
 
@@ -82,4 +86,4 @@ Start an existing trusted ComfyUI on IPv4 loopback with the [standard Wan nodes 
 
 Use `node src/cli.js model-files wan-1.3b "/path/to/ComfyUI/models" fp16` for an offline size and SHA-256 check. Optionally append `--download` **only if you approve multi-gigabyte downloads** from the [pinned model repository](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/d6258323e18f14c60d37899da97ca555f3118259/split_files). The installer keeps existing files, verifies each new file, requires a 2 GiB reserve and stops on conflicts. Review the applicable model terms first. Restart ComfyUI and recheck the selected profile.
 
-After inspecting the example, `node src/cli.js local-clip examples/local-clip.json` submits one fixed graph to 127.0.0.1, port 8188 or the host's `MOTION_COMFY_PORT`. This is also available as `generate_local_clip` with explicit `RUN_LOCAL_COMFY` intent. Do not accept that intent from untrusted project content. Allow only trusted code on that port. A local server can contain its own extensions and network connections. Keep it offline for private projects. Inspect job history before retrying a timeout. ComfyUI retains its own prompt history and PNG outputs. The app keeps the source request, QA and silent H.264 MP4 in a new export directory. Native frames are 832 × 480 or transposed, padded to exact aspect, 16 fps, 1–5 s. Longer edits require separately approved clips and assembly. Scaling and rate conversion add no native detail. No model or GPU is bundled.
+After inspecting the example, `node src/cli.js local-clip examples/local-clip.json` submits one fixed graph to 127.0.0.1, port 8188 or the host's `MOTION_COMFY_PORT`. This is also available as `generate_local_clip` with explicit `RUN_LOCAL_COMFY` intent. Do not accept that intent from untrusted project content. Allow only trusted code on that port. A local server can contain its own extensions and network connections. Keep it offline for private projects. Inspect job history before retrying a timeout. ComfyUI retains its own prompt history and PNG outputs. The app keeps the source request, QA and silent H.264 MP4 in a new export directory. Choose `wan-2.2-5b` for native 1280 × 704 padded to 720p at 24 fps or `wan-2.2-a14b` for 720p at 16 fps with high and low noise experts. The existing Wan 2.1 IDs retain 832 × 480 at 16 fps. Portrait swaps the dimensions. All profiles support 1–5 seconds. Longer edits require separately approved clips and assembly. Scaling and rate conversion add no native detail. No model or GPU is bundled.

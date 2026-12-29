@@ -45,7 +45,11 @@ try{
  const silent=await editFilm(ws,sourceMov,{...base,start:0,end:.55,look:'cool',volume:0,speed:2,title:''});
  assert.equal(silent.qa.audio,false);
  const rotated=join(ws.state,'rotated.mp4');
- await run(ffmpeg,['-v','error','-i',input,'-metadata:s:v:0','rotate=90','-c','copy',rotated]);
+ // FFmpeg 6+ writes the display matrix through an input option.
+ const {stdout:version}=await run(ffmpeg,['-version']);
+ const modern=Number(version.match(/ffmpeg version n?(\d+)\./)?.[1])>=6;
+ await run(ffmpeg,['-v','error',...(modern?['-display_rotation:v:0','90']:[]),'-i',input,
+  ...(modern?[]:['-metadata:s:v:0','rotate=90']),'-c','copy',rotated]);
  const portrait=await editFilm(ws,rotated,{...base,start:0,end:.95,aspect:'source',look:'documentary',speed:1,title:''});
  assert.deepEqual([portrait.qa.width,portrait.qa.height],[320,480]);
  await assert.rejects(editFilm(ws,input,{...base,end:30}),/outside/);

@@ -12,6 +12,7 @@ from random import Random
 import sys
 
 import bpy
+import _cycles
 from mathutils import Vector
 
 
@@ -50,7 +51,8 @@ scene = bpy.context.scene
 scene.name = "Quiet tide | Pavilion"
 scene.render.engine = "CYCLES"
 scene.cycles.samples = option("samples", 32, 1, 512)
-scene.cycles.use_denoising = True
+# Distribution builds may omit the CPU denoiser.
+scene.cycles.use_denoising = getattr(_cycles, "with_openimagedenoise", True)
 scene.cycles.max_bounces = 5
 scene.cycles.sample_clamp_indirect = 4
 scene.render.resolution_x = width
@@ -94,7 +96,8 @@ def node(tree, kind, x, y):
 
 def material(name, color, roughness=.55, metal=0):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
+    if mat.node_tree is None:
+        mat.use_nodes = True
     mat.diffuse_color = (*color, 1)
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = mat.diffuse_color
@@ -304,14 +307,18 @@ box("Beyond the cove", (0, 0, -.095), (2200, 2200, .1), water, 0, sea)
 # Nishita computes the sky and solar disc together, so both are also present
 # in reflections. Keep the entire lighting setup internal to the blend.
 scene.world = bpy.data.worlds.new("Amber hour")
-scene.world.use_nodes = True
+if scene.world.node_tree is None:
+    scene.world.use_nodes = True
 world = scene.world.node_tree
 sky = node(world, "ShaderNodeTexSky", -340, 80)
-sky.sky_type = "NISHITA"
+sky.sky_type = "SINGLE_SCATTERING" if bpy.app.version >= (5, 0, 0) else "NISHITA"
 sky.sun_elevation = math.radians(4)
 sky.sun_rotation = math.radians(-45)
 sky.sun_size = math.radians(1.25)
-sky.dust_density = 3.2
+if hasattr(sky, "aerosol_density"):
+    sky.aerosol_density = 3.2
+else:
+    sky.dust_density = 3.2
 world.links.new(sky.outputs[0], world.nodes["Background"].inputs[0])
 
 target = link(rig, "Focus | Colonnade", None, (.7, 0, 2.46))
@@ -329,17 +336,35 @@ for frame, xyz in ((1, (14, -24, 2.1)), (frames, (6, -21.8, 1.44))):
     camera.location = xyz
     camera.keyframe_insert("location", frame=frame)
 
-scene.use_nodes = True
-compositor = scene.node_tree
+# Blender 5 stores compositing in an explicit node group. Keep the older
+# scene-owned tree for 4.5 LTS, including the Intel Mac installer.
+if hasattr(scene, "compositing_node_group"):
+    compositor = bpy.data.node_groups.new("Pavilion glow", "CompositorNodeTree")
+    scene.compositing_node_group = compositor
+    compositor.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    layers = node(compositor, "CompositorNodeRLayers", -190, 80)
+    composite = node(compositor, "NodeGroupOutput", 400, 80)
+else:
+    scene.use_nodes = True
+    compositor = scene.node_tree
+    layers = compositor.nodes["Render Layers"]
+    composite = compositor.nodes["Composite"]
+    layers.location, composite.location = (-190, 80), (400, 80)
 glow = node(compositor, "CompositorNodeGlare", 100, 80)
-glow.glare_type = "FOG_GLOW"
-glow.quality = "HIGH"
-glow.inputs["Threshold"].default_value = 3
-glow.inputs["Strength"].default_value = .025
-compositor.nodes["Render Layers"].location = (-190, 80)
-compositor.nodes["Composite"].location = (400, 80)
-compositor.links.new(compositor.nodes["Render Layers"].outputs["Image"], glow.inputs["Image"])
-compositor.links.new(glow.outputs["Image"], compositor.nodes["Composite"].inputs["Image"])
+if glow.inputs.get("Type") is not None:
+    glow.inputs["Type"].default_value = "Fog Glow"
+    glow.inputs["Quality"].default_value = "High"
+else:
+    glow.glare_type = "FOG_GLOW"
+    glow.quality = "HIGH"
+if glow.inputs.get("Strength") is not None:
+    glow.inputs["Threshold"].default_value = 3
+    glow.inputs["Strength"].default_value = .025
+else:
+    glow.threshold = 3
+    glow.mix = -.975
+compositor.links.new(layers.outputs["Image"], glow.inputs["Image"])
+compositor.links.new(glow.outputs["Image"], composite.inputs["Image"])
 
 for area in bpy.context.screen.areas:
     if area.type == "VIEW_3D":

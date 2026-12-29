@@ -17,9 +17,19 @@ function fingerprint(root,full){
 }
 function installed(root){
  try{
-  const {dependencies}=read(join(root,'package.json'));
+  const {dependencies,optionalDependencies}=read(join(root,'package.json'));
   const lock=read(join(root,'package-lock.json'));
-  return Object.keys(dependencies).every(name=>{
+  const names=Object.keys(dependencies);
+  const media='@mkpkg/ffmpeg-'+process.platform+'-'+process.arch;
+  if(optionalDependencies?.[media]){
+   const needed=['ffmpeg','ffprobe'].filter(name=>!process.env['HYPERFRAMES_'+name.toUpperCase()+'_PATH']);
+   if(needed.length){
+    names.push(media);
+    const bin=join(root,'node_modules',media,'bin');
+    if(!needed.every(name=>existsSync(join(bin,name+(process.platform==='win32'?'.exe':'')))))return false;
+   }
+  }
+  return names.every(name=>{
    const installed=read(join(root,'node_modules',name,'package.json'));
    return installed.version===lock.packages['node_modules/'+name].version;
   });
@@ -75,7 +85,7 @@ async function main(){
   return;
  }
  const [major,minor]=process.versions.node.split('.').map(Number);
- if(major<22||(major===22&&minor<19))throw Error('Node.js 22.19+ required. Install Node.js 24 LTS with npm and reopen Terminal.');
+ if(major<22||(major===22&&minor<19))throw Error('Node.js 22.19+ required. Install Node.js 26 LTS with npm and reopen Terminal.');
  const root=dirname(dirname(script));
  process.chdir(root);
  const full=flags.has('--full');

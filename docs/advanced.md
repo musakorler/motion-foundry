@@ -8,7 +8,7 @@ From the repository root, run `npm ci` once. Select one setup command based on t
 
 | Command | What it adds |
 | --- | --- |
-| `npm run setup -- --blender` | Blender 4.5 LTS in the private tools folder, unless an installation is detected |
+| `npm run setup -- --blender` | Blender 5.3.1 (4.5.18 LTS on Intel Macs) in the private tools folder, unless an installation is detected |
 | `npm run setup -- --remotion` | Remotion 4, its bundler and renderer, and React in a separate dependency tree |
 | `npm run setup -- --full` | Both engines and the base runtime |
 
