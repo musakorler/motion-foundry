@@ -67,3 +67,19 @@ Frame indices are zero-based and the end is exclusive. Inputs must be verified l
 [Önce gereken araçları kontrol edin](local-production.md). `cinema-check` süre, kesmeler, mercekler ve ayarları karşılaştırır. `rig-check` arşiv, yüz kontrolleri ve ses bağlantısını doğrular. Önceki bölümlerin onaylı `worldLock` değerini saklayın. Oyuncu olan MP4 çıktıları [yerel görüntü incelemesini](vision.md) de dener.
 
 Use [local preflight](local-production.md#local-production) for a shot-by-shot inventory. A timeline match can coexist with missing characters and dialogue. Check the archive and audio with `rig-check`, then review the actual [frames](vision.md).
+
+## Afterfall · Kamera, malzeme ve hareket
+
+[Örneği açın](../examples/afterfall.json) · [4 saniyelik filmi izleyin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Afterfall.mp4)
+
+Bu sahnede kamera bir kılavuzu izlerken odak hareketli topu takip edebilir. Kemerler tek geometriden çoğaltılır. Topun hızını veya yer çekimini değiştirirseniz çarpma anlarındaki parçacık ve ses zamanlarını da güncelleyin. Denetlemek için `node src/cli.js cinema-check examples/afterfall.json` çalıştırın. Üretim için `cinema-render` komutuyla aynı dosyayı ve araç onayı akışını kullanın.
+
+These settings work in your own cinema scene as well. Omitting them preserves ordinary keyframe animation.
+
+| Field | Scope |
+| --- | --- |
+| Part `body` | Use an unparented, uniformly scaled ball. Keep key positions identical. Set initial `velocity` in metres per second, floor Y in `ground`, positive `gravity` (default 9.81) and `restitution` from 0 to 1. The analytic bounce uses a flat floor. Rotation stays keyframed. No friction, object collisions or automatic event triggers. |
+| Part `instances` | List up to 512 local poses per primitive and 2,048 per scene. Each has `position`, optional Euler `rotation` and uniform `scale`. The part transform also scales offsets. Aim and focus at an individual part or a separate group pivot. |
+| Part `relief` | Procedural tangent normals with integer UV repeats from 1 to 32 per axis and `normal` from 0 to 2. Use `depth: 0` for shading alone. Mesh displacement is available on tubes and non-physical balls up to 0.25 local units, and rings up to 0.06. Inspect high repeats at final size. |
+| Shot focus | Use `focusSubject` or set a positive `focusDistance` in metres on every camera key. Omit both for focus at the point of aim. `watch` checks projected origins. Check full silhouettes and occlusions by eye. |
+| Environment | `exposure` from −3 to +3 EV, `saturation` from 0 to 2, `bloom` from 0 to 3 and `shadowSize` of 512, 1024, 2048 or 4096. Devices without a floating-point render target approximate bloom from bright SDR highlights. |

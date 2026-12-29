@@ -1,15 +1,16 @@
+import {reliefMaps,repeatedMesh,displaceSurface} from './cinema-surface.js';
 import {actorDriver} from './actors.js';
 import {optics} from './optics.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {ballistic,sample} from './kinematics.js';
+import {ballistic,sample,spherePosition} from './kinematics.js';
 
 const rad=Math.PI/180,zero=[0,0,0];
 const shapes={
  box:()=>new RoundedBoxGeometry(1,1,1,2,.045),ring:()=>new T.TorusGeometry(.464,.036,12,96),
- ball:()=>new T.SphereGeometry(.5,48,32),tube:()=>new T.CylinderGeometry(.5,.5,1,48),
+ ball:()=>new T.SphereGeometry(.5,48,32),tube:d=>new T.CylinderGeometry(.5,.5,1,d?96:48,d?32:1),
  cone:()=>new T.ConeGeometry(.5,1,48),gem:()=>new T.IcosahedronGeometry(.5,0)
 };
 function atmosphere(scene,e){
@@ -64,7 +65,7 @@ export async function createCinema(canvas,{film,models}){
  renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFShadowMap;
  const e=film.environment,scene=new T.Scene(),camera=new T.PerspectiveCamera(45,canvas.width/canvas.height,.015,100000);
- const finish=optics(renderer,camera,canvas.width,canvas.height);
+ const finish=optics(renderer,camera,canvas.width,canvas.height,e);
  const sky=atmosphere(scene,e),pmrem=new T.PMREMGenerator(renderer);
  const room=new RoomEnvironment();
  scene.environment=pmrem.fromScene(room,.04).texture;
@@ -75,12 +76,12 @@ export async function createCinema(canvas,{film,models}){
  key.castShadow=true;
  Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:75});
  key.shadow.camera.updateProjectionMatrix();
- key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.007;
+ key.shadow.mapSize.setScalar(e.shadowSize??1024);key.shadow.normalBias=.007;
  scene.add(key,key.target,new T.HemisphereLight(e.horizon,e.sky,1.2));
  const rim=new T.DirectionalLight(0xa2cfff,1.75);
  rim.position.set(-5,3,-8);scene.add(rim);
  const objects=new Map(),loader=new GLTFLoader(new T.LoadingManager().setURLModifier(url=>{if(url.startsWith('blob:'))return url;throw Error('External model references disabled.')}));
- const animations=[];
+ const animations=[],textures=new Map();
  let lamps=0;
  for(const p of film.parts){
   let object,lamp;
@@ -99,24 +100,32 @@ export async function createCinema(canvas,{film,models}){
   }else{
    const color=p.color??'#dddddd';
    const m=new T.MeshStandardMaterial({color,metalness:p.metal??.5,roughness:p.roughness??.32,emissive:color,emissiveIntensity:0});
-   object=new T.Mesh(shapes[p.shape](),m);
-   if(p.keys.some(k=>k.glow>0)&&lamps++<4){lamp=new T.PointLight(color,0,6);object.add(lamp)}
+   const geometry=shapes[p.shape](p.relief?.depth);
+   if(p.relief){
+    const key=JSON.stringify(p.relief);
+    if(!textures.has(key))textures.set(key,reliefMaps(p.relief));
+    const {normalMap,normalScale,displacementMap}=textures.get(key);
+    if(normalMap)m.setValues({normalMap,normalScale});
+    if(displacementMap)displaceSurface(geometry,p.shape,displacementMap,p.relief.depth);
+   }
+   object=p.instances?repeatedMesh(geometry,m,p.instances):new T.Mesh(geometry,m);
+   if(!p.instances&&p.keys.some(k=>k.glow>0)&&lamps++<4){lamp=new T.PointLight(color,0,6);object.add(lamp)}
   }
   object.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   object.scale.set(...(p.size??[1,1,1]));
-  objects.set(p.id,{object,lamp,keys:p.keys.map(k=>({...k,emission:[k.glow??0]}))});
+  objects.set(p.id,{object,lamp,body:p.body,keys:p.keys.map(k=>({...k,emission:[k.glow??0]}))});
   (p.parent?objects.get(p.parent).object:scene).add(object);
  }
  let seed=e.seed;
  const particles=film.particles.map(b=>plume(scene,b,()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)));
  const aim=new T.Vector3(),offset=new T.Vector3(...e.sunPosition).normalize().multiplyScalar(28);
- for(const s of film.shots)for(const c of s.camera)c.bank=[c.roll??0];
+ for(const s of film.shots)for(const c of s.camera){c.bank=[c.roll??0];c.focus=[c.focusDistance??0]}
  const framing=film.shots.map((s,i)=>({index:i+1,frames:0,anchors:[...new Set([s.subject,...(s.watch??[])])].map(id=>({id,outside:0,nearEdge:0}))}));
  const point=new T.Vector3();
  return {framing,draw(t){
   const shot=film.shots.find(s=>s.end>t)??film.shots.at(-1);
-  for(const {object,lamp,keys} of objects.values()){
-   object.position.fromArray(sample(keys,t,'position',zero));
+  for(const {object,lamp,keys,body} of objects.values()){
+   object.position.fromArray(body?spherePosition(keys[0].position,object.scale.y/2,body,t):sample(keys,t,'position',zero));
    const [x,y,z]=sample(keys,t,'rotation',zero);
    object.rotation.set(x*rad,y*rad,z*rad,'YXZ');
    if(object.isMesh){
@@ -146,6 +155,13 @@ export async function createCinema(canvas,{film,models}){
     anchor.firstOutsideFrame??=Math.round(t*film.fps);
    }else if(edge>.9)anchor.nearEdge++;
   }
-  finish(scene,camera.position.distanceTo(aim),shot.lens,shot.fStop??4,t);
+  // A focus mark is a plane perpendicular to the optical axis.
+  let focus=sample(shot.camera,t,'focus',[0])[0];
+  if(shot.focusSubject){
+   objects.get(shot.focusSubject).object.getWorldPosition(point);
+   focus=-point.applyMatrix4(camera.matrixWorldInverse).z;
+   if(focus<.02)throw Error('Focus subject behind lens at '+t.toFixed(3)+' s.');
+  }
+  finish(scene,focus||camera.position.distanceTo(aim),shot.lens,shot.fStop??4,t);
  }};
 }

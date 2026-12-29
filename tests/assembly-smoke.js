@@ -29,6 +29,8 @@ async function smoke(){
  const dir=mkdtempSync(join(tmpdir(),'Foundry cuts ')),ws=workspace(dir);
  try{
   const clips=await fixtures(ws),settings={aspect:'16:9',fps:24,resolution:'720p'};
+  await assert.rejects(assemble(ws,{clips,...settings}),/Clip 1.*holdLastFrame/);
+  clips[0].holdLastFrame=true;
   const {id,qa}=await assemble(ws,{clips,...settings},console.log);
   assert.deepEqual([qa.duration,qa.frames,qa.fps,qa.width,qa.height],[30,720,24,1280,720]);
   const file=join(ws.exports,id,'movie.mp4');
@@ -36,7 +38,8 @@ async function smoke(){
   const report=JSON.parse(readFileSync(join(ws.exports,id,'report.json')));
   assert.equal(report.passed,true);
   assert.equal(report.synthetic,true);
-  assert.deepEqual(report.assembly.clips.map(({id,duration})=>({id,duration})),clips);
+  assert.deepEqual(report.assembly.clips.map(({id,duration})=>({id,duration})),clips.map(({id,duration})=>({id,duration})));
+  assert.equal(report.assembly.clips[0].holdLastFrame,true);
   assert.equal(qa.audioCodec,'aac');
   for(const message of ['Upscaled','hold','trimmed','silence'])assert.ok(qa.warnings.some(s=>s.includes(message)));
   const {stdout:pcm}=await run(tools().ffmpeg,['-nostdin','-v','error','-i',file,'-vn','-ac','1','-ar','8000','-f','s16le','pipe:1'],{encoding:'buffer'});

@@ -42,12 +42,12 @@ try{
   document.querySelector('button').onclick=()=>{
    const audio=window.music,expected=recordingFormat(audio);
    const progress=[];
-   window.result=record({...window.options,audio,onProgress:x=>progress.push(x)}).then(async({blob,format})=>{
+   window.result=record({...window.options,audio,onProgress:x=>progress.push(x)}).then(async({blob,format,samples})=>{
     if(!audio)window.silentCapture=blob;
     const bytes=new Uint8Array(await blob.arrayBuffer());
     let s='';
     for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
-    return {base64:btoa(s),format,type:blob.type,expected,progress,closed:tracksClosed()};
+    return {samples,base64:btoa(s),format,type:blob.type,expected,progress,closed:tracksClosed()};
    });
   };
  });
@@ -60,7 +60,7 @@ try{
    window.music=audio;
   },{audio,fallback});
   await p.click('button');
-  const {format,expected,base64,type,progress,closed}=await p.evaluate(()=>window.result);
+  const {samples,format,expected,base64,type,progress,closed}=await p.evaluate(()=>window.result);
   assert.equal(closed,true);
   assert.equal(type,'video/'+format);
   assert.ok(['mp4','webm'].includes(expected));
@@ -75,6 +75,7 @@ try{
   assert.equal(!!a,audio);
   assert.equal(v.width,640);assert.equal(v.height,360);
   assert.ok(+v.nb_read_frames>=24);
+  if(format==='mp4')assert.equal(samples,+v.nb_read_frames);
   assert.ok(format==='mp4'?v.codec_name==='h264':['vp8','vp9'].includes(v.codec_name));
   if(audio)assert.ok(['aac','opus'].includes(a.codec_name));
   const args=['-v','info','-i',path,'-map','0:v:0','-map','0:a?'];

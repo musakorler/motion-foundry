@@ -44,6 +44,17 @@
             <button id="effect" data-t="effect"></button>
           </div>
           <p class="hint" id="audioNote" data-t="audioNote"></p>
+          <details id="voiceTools">
+            <summary data-t="voiceDraft"></summary>
+            <div class="speechTools">
+              <p class="hint" data-t="voiceHint"></p>
+              <p class="hint" id="voiceMissing" data-t="voiceMissing"></p>
+              <label><span data-t="line"></span><textarea id="scriptLine" rows="3" maxlength="1000" dir="auto"></textarea></label>
+              <button id="speak" disabled data-t="previewVoice"></button>
+              <audio id="take" hidden controls preload="metadata"></audio>
+              <button id="addTake" hidden data-t="listen"></button>
+            </div>
+          </details>
           <div id="tracks"></div>
           <label class="check" id="approval" hidden><input type="checkbox" id="rights"><span data-t="rights"></span></label>
           <p id="audioError" role="alert"></p>
@@ -55,6 +66,15 @@
             <input hidden type="file" id="srtInput" accept=".srt,application/x-subrip">
           </div>
           <p class="hint" data-t="cueNote"></p>
+          <details id="speechTools">
+            <summary data-t="autoText"></summary>
+            <div class="speechTools">
+              <p class="hint" data-t="asrHint"></p>
+              <p class="hint" id="asrMissing" data-t="asrMissing"></p>
+              <label><span data-t="spoken"></span><select id="spoken"><option value="tr">Türkçe</option><option value="en">English</option><option value="auto" data-t="detect"></option></select></label>
+              <button id="transcribe" disabled data-t="transcribe"></button>
+            </div>
+          </details>
           <div id="cues"></div>
           <button id="addCue" data-t="addCue"></button>
           <p id="cueError" role="alert"></p>

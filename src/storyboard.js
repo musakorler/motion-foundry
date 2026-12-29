@@ -398,17 +398,21 @@ function lens(text){
 
 // Shared parsing and validation. A story can inherit its canvas and frame rate.
 export function deliveryHints(b,s,t,warnings=[]){
- const rates=new Set(Array.from(s.matchAll(/\b(\d+)\s*fps\b/g),m=>m[1]));
+ const rates=new Set(Array.from(s.matchAll(/\b(\d+(?:[.,]\d+)?)\s*fps\b/g),m=>Number(m[1].replace(',','.'))));
  if(!b.fps&&rates.size>1)warnings.push(t('Birden fazla kare hızı var. Çıkış hızını kontrol et.','Multiple frame rates found. Check the delivery frame rate.'));
  const rate=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:fps\b|frames per second|kare\s*\/\s*(?:sn|saniye|s)\b)/)?.[1]??
   s.match(/\b(?:kare hizi|frame rate|fps)[ \t]*[:=]?[ \t]*(\d+(?:[.,]\d+)?)\b(?!\s*:)/)?.[1];
  const hint=Number(rate?.replace(',','.'));
  const fps=b.fps??(rate?hint:undefined);
  const size=s.match(/\b(\d{3,5})\s*[x×]\s*(\d{3,5})\b/);
- const resolutionHint=/\b(?:4k|uhd|2160p)\b/.test(s)?'2160p':/\b(?:1080p|fhd|full hd)\b/.test(s)?'1080p':
-  /\b720p\b/.test(s)?'720p':size?Math.min(+size[1],+size[2])+'p':undefined;
+ const resolutions=new Set(Array.from(s.matchAll(/\b(?:\d{3,5}p|[248]k|uhd|fhd|full hd)\b/g),m=>
+  ({'4k':'2160p',uhd:'2160p',fhd:'1080p','full hd':'1080p'})[m[0]]??m[0]));
+ const resolutionHint=resolutions.values().next().value??(size?Math.min(+size[1],+size[2])+'p':undefined);
+ if(resolutions.size>1&&!b.resolution)warnings.push(t('Birden fazla çözünürlük var. Teslim boyutunu kontrol et.','Multiple resolutions found. Check the delivery size.'));
  const resolution=b.resolution??resolutionHint;
- if(fps!=null&&![24,25,30,60].includes(fps))fail(t('Çıkış için 24, 25, 30 veya 60 fps seç.','Choose 24, 25, 30 or 60 fps for delivery.'));
+ if(b.mode==='film'){
+  if(fps!=null&&(fps<1||fps>60))fail(t('Film için 1–60 fps seç.','Choose 1–60 fps for Film.'));
+ }else if(fps!=null&&![24,25,30,60].includes(fps))fail(t('Çıkış için 24, 25, 30 veya 60 fps seç.','Choose 24, 25, 30 or 60 fps for delivery.'));
  if((resolution!=null&&!['720p','1080p','2160p'].includes(resolution))||(!b.resolution&&/\b(?:8k|4320p)\b/.test(s)))
   fail(t('720p, 1080p veya 2160p seç.','Choose 720p, 1080p or 2160p.'));
  if((rate&&fps!==hint)||(resolutionHint&&resolution!==resolutionHint))warnings.push(t('Seçtiğin çıkış ayarları metindeki ayarların yerini aldı.','The selected delivery controls override the written settings.'));
@@ -496,6 +500,10 @@ export function planShots(b,p=interpret({...b,mode:'ai'})){
  if(!source.trim())fail(t('Önce bir sahne yaz.','Write a scene first.'));
  const settings=specs(b,p,t,warnings);
  const {duration,context,productionNotes,shots}=layout(source,p,t,warnings,b.duration!=null,settings.fps);
+ if(p.duration==null)warnings.push(t('Süre belirtilmedi. Önerilen süre '+duration+' sn.','No duration specified. Suggested length is '+duration+' s.'));
+ if(p.format!=='mp4'||/\b(?:mov|prores|webm|vp9)\b/.test(p.s))warnings.push(t(
+  'Kurgu MP4 olarak çıkar. MOV veya WebM için Çıktılar bölümünden dönüştür.',
+  'Assembly exports MP4. Convert the result to MOV or WebM in Exports.'));
  const frames=duration*settings.fps;
  const count=p.s.match(/\b(?:toplam|total)\s+(\d+)\s+(?:kare|frames?)\b/)?.[1]??
   p.s.match(/\b(?:toplam kare(?: sayisi)?|total frames?|frame count)\s*[:=]?\s*(\d+)\b/)?.[1];

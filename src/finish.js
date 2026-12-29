@@ -3,31 +3,25 @@ import {createHash,randomUUID} from 'node:crypto';
 import {closeSync,constants,fstatSync,lstatSync,mkdirSync,openSync,readSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {z} from 'zod';
-import {exportId,maxSourceSeconds,mp4,probe} from './assembly.js';
-import {captionText,withMovie} from './audio-post.js';
+import {exportId,mp4,probe} from './assembly.js';
+import {withMovie,timedAudio} from './audio-post.js';
+import {captionText,ms,orderedCues,readSubtitles} from './captions.js';
+export {plainSubtitles} from './captions.js';
 import {assertClaims} from './claim-guard.js';
 import {presetSamples} from './finish-presets.js';
 import {parseFinishAudio,maxFinishBytes} from './finish-audio.js';
 import {checksum} from './quality.js';
 import {run} from './runtime.js';
 
-const ms=z.int().min(0).max(maxSourceSeconds*1000);
 const track=z.strictObject({
- kind:z.enum(['voice','effect']),sound:z.enum(['upload','whoosh','click','impact']),
+ synthetic:z.boolean().optional(),kind:z.enum(['voice','effect']),sound:z.enum(['upload','whoosh','click','impact']),
  audioHash:z.string().regex(/^[a-f0-9]{64}$/).optional(),startMs:ms,gain:z.number().min(0).max(2)
 }).refine(t=>t.sound==='upload'?!!t.audioHash:t.kind==='effect'&&t.audioHash===undefined,
  'Supply a recording hash for uploads. Voices require uploads.');
-const cue=z.strictObject({startMs:ms,endMs:ms,text:z.string().trim().min(1).max(240)
- .refine(text=>{
-  const lines=text.split(/\r?\n/);
-  return lines.length<=2&&lines.every(s=>s&&s===s.trim()&&!/[<>{}\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]|\\[Nnh]/u.test(s));
- },'Use one or two plain text lines.')});
 export const finishSchema=z.strictObject({
  id:exportId,bedGain:z.number().min(0).max(1).default(1),
- tracks:z.array(track).max(12).default([]),cues:z.array(cue).max(240).default([])
-}).refine(d=>d.tracks.length||d.cues.length||d.bedGain!==1,'Choose at least one edit.')
- .refine(d=>d.cues.every((c,i)=>c.endMs>c.startMs&&(!i||c.startMs>=d.cues[i-1].endMs)),
-  'Order captions by time, without overlaps.');
+ tracks:z.array(track).max(12).default([]),cues:orderedCues.default([])
+}).refine(d=>d.tracks.length||d.cues.length||d.bedGain!==1,'Choose at least one edit.');
 
 const opts={windowsHide:true,timeout:600000,maxBuffer:1024**2};
 const save=(file,bytes)=>writeFileSync(file,bytes,{flag:'wx',mode:0o600});
@@ -66,6 +60,8 @@ function mixInputs(ws,dir,clip,{tracks,bedGain},args){
  for(const [i,track] of tracks.entries()){
   const {startMs,gain,sound,audioHash}=track;
   const {rate,duration,pcm}=sound==='upload'?recording(ws,audioHash):effect(sound);
+  if(sound==='upload'&&lstatSync(join(ws.state,'finish-audio',audioHash+'.synthetic'),{throwIfNoEntry:false}))
+   track.synthetic=true;
   if(startMs>=clip.duration*1000||startMs+duration*1000>clip.duration*1000+50.00001)
    throw Error('Audio track '+(i+1)+' does not fit the film.');
   const file=join(dir,'take'+i+'.pcm');
@@ -77,44 +73,16 @@ function mixInputs(ws,dir,clip,{tracks,bedGain},args){
  // Undo amix's default 1/N scaling for compatibility with older FFmpeg builds.
  const samples=Math.round(clip.duration*48000),n=inputs.length;
  const chain=inputs.map(({index,gain,startMs},i)=>
-  '['+index+':a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,'+
-  'adelay='+startMs+'|'+startMs+',apad=pad_len='+(samples+48)+',atrim=end_sample='+(samples+48)+
-  ',volume='+(n*gain)+'[a'+i+']');
+  timedAudio(index,startMs,samples+48)+',volume='+(n*gain)+'[a'+i+']');
  chain.push(inputs.map((_,i)=>'[a'+i+']').join('')+'amix=inputs='+n+':duration=first,'+
   'alimiter=limit=0.85:attack=1:release=40:level=false,atrim=start_sample=48:end_sample='+(samples+48)+
   ',asetpts=PTS-STARTPTS[mix]');
  args.push('-filter_complex_threads','2','-filter_complex',chain.join(';'));
 }
 
-// Older FFmpeg mov_text decoders wrap each plain cue in their default font.
-// Remove only that exact wrapper. Keep timestamps and content checks strict.
-export function plainSubtitles(stdout){
- return stdout.replace(/\r\n/g,'\n').trim()
-  .replace(/^<font face="Serif" size="18">([^<>\n]+(?:\n[^<>\n]+)?)<\/font>$/gm,'$1');
-}
-
-async function readSubtitles(ffmpeg,file){
- const {stdout}=await run(ffmpeg,[...base,...mp4,'-i',file,'-map','0:s:0','-f','srt','pipe:1'],opts);
- return plainSubtitles(stdout);
-}
-
-// Rebuild sidecars from the verified MP4 rather than trusting mutable adjacent files.
-async function inheritedCues(ffmpeg,ffprobe,file){
- const {stdout}=await run(ffprobe,['-v','error',...mp4,'-select_streams','s:0',
-  '-show_entries','stream=codec_name','-of','json','-i',file],opts);
- if(JSON.parse(stdout).streams[0]?.codec_name!=='mov_text')return [];
- const text=await readSubtitles(ffmpeg,file);
- const millis=time=>Date.parse('1970-01-01T'+time.replace(',','.')+'Z');
- return text.split('\n\n').map(block=>{
-  const [,times,...lines]=block.split('\n');
-  const [start,end]=times.split(' --> ');
-  return {startMs:millis(start),endMs:millis(end),text:lines.join('\n')};
- });
-}
-
-async function verify(ffmpeg,ffprobe,clip,movie,mix,cues){
+async function verify(ffmpeg,ffprobe,clip,movie,mix,cues,replace){
  const before=await probe(ffprobe,clip.file,true);
- const {audio,audioCount,v,duration,fps,format}=await probe(ffprobe,movie,true);
+ const {audio,audioCount,v,duration,fps,format,subtitles}=await probe(ffprobe,movie,true);
  if(!(Number(v.nb_read_frames)>0)||v.nb_read_frames!==before.v.nb_read_frames||v.codec_name!==before.v.codec_name||
    v.width!==clip.width||v.height!==clip.height||Math.abs(duration-clip.duration)>.01||Math.abs(fps-clip.fps)>.01)
   throw Error('Picture verification failed.');
@@ -122,7 +90,8 @@ async function verify(ffmpeg,ffprobe,clip,movie,mix,cues){
    (mix&&(audio.codec_name!=='aac'||+audio.sample_rate!==48000||audio.channels!==2||
     !(Math.abs(audio.duration-duration)<.08)||!(Math.abs(audio.start_time-v.start_time)<.08)))||
    (!mix&&audio&&audio.codec_name!==clip.audio.codec_name))throw Error('Sound verification failed.');
- if(cues.length&&await readSubtitles(ffmpeg,movie)!==captionText(cues,'srt').trim())
+ if(subtitles.join()!==(replace?'mov_text':clip.subtitles.join())||
+   (cues.length&&captionText(await readSubtitles(ffmpeg,movie),'srt')!==captionText(cues,'srt')))
   throw Error('Caption verification failed.');
  return {frames:+v.nb_read_frames,width:v.width,height:v.height,fps,duration,codec:v.codec_name,
   bytes:+format.size,hash:await checksum(movie),upscaled:clip.upscaled,audio:audio?.codec_name??null,captions:cues.length};
@@ -136,7 +105,8 @@ export async function finishMovie(ws,input,onStage=()=>{}){
  onStage('MP4 · checking source');
  return withMovie(ws,data.id,async({dir,clip,ffmpeg,ffprobe})=>{
   if(clip.audioCount>1)throw Error('Choose an MP4 with at most one audio track.');
-  const cues=data.cues.length?data.cues:finishSchema.parse({...data,cues:await inheritedCues(ffmpeg,ffprobe,clip.file)}).cues;
+  // Recover validated text from the verified movie, never from mutable sidecars.
+  const cues=data.cues.length?data.cues:clip.subtitles[0]==='mov_text'?await readSubtitles(ffmpeg,clip.file):[];
   if(cues.some(c=>c.endMs>Math.round(clip.duration*1000)))throw Error('Captions must fit the film.');
   const mix=tracks.length>0||bedGain!==1;
   if(mix&&!tracks.length&&!clip.hasAudio)throw Error('There is no soundtrack to adjust.');
@@ -159,11 +129,13 @@ export async function finishMovie(ws,input,onStage=()=>{}){
     ['-map','0:s?','-c:s','copy']),
    '-map_metadata','-1','-map_metadata:s','-1','-map_chapters','-1','-movflags','+faststart',movie],opts);
   onStage('MP4 · verifying frames, sound and captions');
-  const qa=await verify(ffmpeg,ffprobe,clip,movie,mix,cues);
-  const report={id,engine:'finish',passed:true,world:clip.world,synthetic:clip.synthetic,finish:{...data,cues,sourceHash:clip.hash},qa};
+  const qa=await verify(ffmpeg,ffprobe,clip,movie,mix,cues,!!data.cues.length);
+  const synthetic=tracks.some(t=>t.synthetic)?true:clip.synthetic;
+  if(data.cues.length&&clip.subtitles.length)qa.warnings=['New captions replace the existing subtitle tracks in this copy.'];
+  const report={id,engine:'finish',passed:true,world:clip.world,synthetic,finish:{...data,cues,sourceHash:clip.hash},qa};
   save(join(result,'report.json'),JSON.stringify(report,null,2)+'\n');
   renameSync(result,root);
-  return {id,url:'/exports/'+id+'/movie.mp4',file:join(root,'movie.mp4'),qa,synthetic:clip.synthetic,
+  return {id,url:'/exports/'+id+'/movie.mp4',file:join(root,'movie.mp4'),qa,synthetic,
    ...(cues.length?{srt:join(root,'captions.srt'),vtt:join(root,'captions.vtt')}:{})};
  });
 }

@@ -19,7 +19,7 @@ const words={
  natural:['Doğal','Natural'],doc:['Belgesel','Doc'],warm:['Sıcak','Warm'],cool:['Soğuk','Cool'],noir:['Mono','Mono'],
  title:['Açılış başlığı · ilk 4 saniye','Opening title · first 4 seconds'],fade:['Giriş ve çıkışta kararma','Fade in and out'],
  sound:['Kaynak sesi','Source audio'],mute:['Sessiz','Mute'],normalize:['Ses düzeyini dengele · −16 LUFS hedefi','Balance loudness · −16 LUFS target'],
- output:['Teslim','Delivery'],format:['Dosya türü','Format'],size:['Boyut','Size'],export:['Dışa aktar ↗','Export ↗'],
+ fps:['Kare hızı (fps)','Frame rate (fps)'],output:['Teslim','Delivery'],format:['Dosya türü','Format'],size:['Boyut','Size'],export:['Dışa aktar ↗','Export ↗'],
  ratios:['Çıktı oranları','Output ratios'],ratioHelp:['Önizleme oranı daima dahildir. Eklediğiniz her oran için ayrı bir dosya kaydedilir.','The preview ratio is always included. Each additional ratio saves a separate file.']
 };
 const filters={
@@ -70,14 +70,35 @@ function busy(){
  $('compare').disabled=loading;
  $('handoff').disabled=$('export').disabled=!$('planWarning').hidden;
 }
+const warningLabels={
+ 'Upscaled footage. Output dimensions do not imply native source detail.':'Görüntü büyütüldü. Ayrıntı düzeyi kaynakla sınırlı.',
+ 'Output dimensions were limited to 3840 on the long edge and 2160 on the short edge.':'Boyut uzun kenarda 3840, kısa kenarda 2160 piksel ile sınırlandı.',
+ 'Frame rate converted. Resampling cannot add recorded motion detail.':'Kare hızı dönüştürüldü. Hareket ayrıntısı kaynakla sınırlı.',
+ 'This MP4 exceeds the 512 MiB limit for further editing in Studio.':'Bu MP4, Studio ile sonraki düzenlemelerde geçerli olan 512 MiB sınırını aşıyor.',
+ 'Only the first audio stream was retained.':'Yalnızca ilk ses kanalı aktarıldı.',
+ 'Only the first subtitle stream can be retained.':'Yalnızca ilk altyazı kanalı aktarılabilir.',
+ 'No captions fall inside the selected cuts.':'Seçilen kesitlerde altyazı yok.',
+ 'Subtitles omitted. Check the plain text, cue count and timing of the original track.':'Altyazı aktarılmadı. Kaynak metni, altyazı sayısını ve süreleri kontrol edin.',
+ 'Subtitles omitted. The first track uses an unsupported subtitle codec.':'İlk kanalın altyazı kodlaması desteklenmediği için altyazı aktarılmadı.',
+ 'ProRes conversion preserves the source limits. It cannot recover lost detail.':'ProRes dönüşümünde ayrıntı düzeyi kaynakla sınırlı.',
+ 'No audible samples detected.':'Duyulabilir ses bulunamadı.',
+ 'Check true peak and clipping after gain.':'Ses düzeyi değişti. Seste bozulma ve kırpılma olup olmadığını kontrol edin.',
+ 'Audio loudness measurement unavailable.':'Ses düzeyi ölçülemedi.'
+};
 function quality(q){
  const details=[q.width+' × '+q.height,q.codec,rounded(q.duration)+' s',(q.bytes/1048576).toFixed(1)+' MiB',q.audio?t('Sesli','With audio'):t('Sessiz','Silent')];
+ if(Number.isFinite(q.fps)){
+  const source=Math.abs(q.sourceFps-q.fps)>.005?rounded(q.sourceFps)+' → ':'';
+  details.push(source+rounded(q.fps)+' fps');
+ }
+ if(q.captions)details.push(q.captions+t(' altyazı',' captions'));
+ if(q.upscaled&&q.picture)details.push(t('Kaynak alanı ','Source area ')+q.picture.keptWidth+' × '+q.picture.keptHeight);
  if(Number.isFinite(q.levels?.integratedLUFS))details.push(q.levels.integratedLUFS+' LUFS');
  if(Number.isFinite(q.levels?.truePeakDbTP))details.push(q.levels.truePeakDbTP+' dBTP');
- const warning=(q.warnings||[]).join(' ');
+ const warning=(q.warnings||[]).map(msg=>tr&&Object.hasOwn(warningLabels,msg)?warningLabels[msg]:msg).join(' ');
  return {text:details.join(' · ')+(warning?' — '+warning:''),warn:!!warning};
 }
-const canFinish=qa=>$('format').value==='mp4'&&qa?.duration<=121&&qa.bytes<=512*1024*1024;
+const canFinish=qa=>$('format').value==='mp4'&&qa?.duration<=1200&&qa.bytes<=512*1024*1024;
 const finishLabel=()=>t('Ses ve altyazı ↗','Sound and captions ↗');
 function showStatus(){
  if(rendering||loading)return;
@@ -203,14 +224,17 @@ function outputOptions(){
  }
  $('export').textContent=aspects.length>1?t(aspects.length+' dosya dışa aktar ↗','Export '+aspects.length+' files ↗'):t(...words.export);
 }
-function sizeLabel(){
+function previewLayout(){
  const [a,b]=$('aspect').value.split(':').map(Number);
  const ratio=$('aspect').value==='source'?video.videoWidth/video.videoHeight:a/b;
  const short=$('size').value==='source'?Math.min(video.videoWidth,video.videoHeight):Number($('size').value);
  const width=short*Math.max(1,ratio),height=short*Math.max(1,1/ratio);
  const reduce=Math.min(1,3840/Math.max(width,height),2160/Math.min(width,height));
  const even=n=>Math.max(2,2*Math.round(n*reduce/2));
- return even(width)+' × '+even(height);
+ const w=even(width),h=even(height);
+ const sx=w/video.videoWidth,sy=h/video.videoHeight;
+ const upscaled=($('fit').value==='cover'?Math.max(sx,sy):Math.min(sx,sy))>1;
+ return {size:w+' × '+h,upscaled,limited:reduce<1};
 }
 function update(){
  busy();
@@ -242,7 +266,11 @@ function update(){
  $('normalize').disabled=!level;
  const speed=Number($('speed').value);
  const codec={mp4:'H.264',webm:'VP9',mov:'ProRes 422'}[$('format').value];
- $('outDetail').textContent=file&&video.videoWidth?sizeLabel()+' · '+codec:$('format').value.toUpperCase()+' · '+codec;
+ const preview=file&&video.videoWidth?previewLayout():null;
+ $('outDetail').textContent=(preview?.size||$('format').value.toUpperCase())+' · '+codec;
+ if(preview?.limited)$('previewHint').textContent+=t(' Boyut teslim sınırına uyarlandı.',' Size adjusted to delivery limits.');
+ if(preview?.upscaled)$('previewHint').textContent+=t(' Bu kadrajda görüntü büyütülecek.',' Picture will be enlarged in this framing.');
+ if($('fps').value!=='source')$('previewHint').textContent+=t(' Çıkış ',' Export at ')+$('fps').value+' fps.';
  cutSummary(speed);outputOptions();
  if(file){
   video.playbackRate=original?1:speed;
@@ -268,6 +296,12 @@ function mark(edge,value,moveOther=true){
  if(val!==(edge==='start'?start:end))notice(t('Seçilen aralık 0,25 ile 600 saniye arasında olmalıdır.','Select a range between 0.25 and 600 seconds.'));
 }
 function applyPlan(){
+ const fps=Number.isFinite(plan.fps)&&plan.fps>=1&&plan.fps<=60?String(plan.fps):'source';
+ $('fps').querySelector('[data-custom]')?.remove();
+ if(!Array.from($('fps').options).some(o=>o.value===fps)){
+  const option=new Option(fps,fps);option.dataset.custom='';$('fps').append(option);
+ }
+ $('fps').value=fps;
  for(const [id,list] of Object.entries(choices))$(id).value=(typeof plan[id]==='string'||typeof plan[id]==='number')&&list.includes(String(plan[id]))?String(plan[id]):list[0];
  aspects=[$('aspect').value];
  if(Array.isArray(plan.aspects))for(const ratio of plan.aspects)if(choices.aspect.includes(ratio)&&!aspects.includes(ratio))aspects.push(ratio);
@@ -361,6 +395,7 @@ async function exportFilm(){
   normalize:$('normalize').checked&&Number($('volume').value)>0,title:$('title').value.trim(),format:$('format').value
  };
  if($('adaptive').checked)settings.adaptive=true;
+ if($('fps').value!=='source')settings.fps=Number($('fps').value);
  if(aspects.length>1)settings.aspects=aspects;
  if(settings.fit==='cover')for(const id of ['focusX','focusY'])settings[id]=Number($(id).value);
  const pending=t('Bilgisayarda işleniyor…','Processing locally…');
@@ -467,7 +502,7 @@ window.addEventListener('keydown',event=>{
  }
 });
 for(const el of document.querySelectorAll('[data-look]'))el.onclick=()=>{look=el.dataset.look;invalidate()};
-for(const id of ['speed','fit','focusX','focusY','size','title','volume','normalize','fade','format','adaptive'])$(id).oninput=invalidate;
+for(const id of ['speed','fit','focusX','focusY','size','fps','title','volume','normalize','fade','format','adaptive'])$(id).oninput=invalidate;
 $('aspect').oninput=()=>{
  const ratio=$('aspect').value,index=aspects.indexOf(ratio);
  if(index>0)aspects[index]=aspects[0];

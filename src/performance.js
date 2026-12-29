@@ -6,7 +6,7 @@ import {dirname,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {workspace,read,saveJson,slug} from './projects.js';
 import {briefSchema,planBrief} from './director.js';
-import {requestsBlackCut} from './black-cut.js';
+import {requestsBlackCut,blackEdges} from './black-cut.js';
 import {png} from './worlds.js';
 import {lipSyncStatus,renderLipSync} from './lip-sync.js';
 import {voiceCastStatus,openVoiceStem} from './voice-cast.js';
@@ -91,7 +91,8 @@ export function loadPerformance(ws,path,{forProduction=false}={}){
   const refs=[...new Set([s.reference,...actors.map(a=>a.reference)])];
   const prompt=[p.world,...actors.map(a=>a.id+' — '+a.look),s.direction].join('\n');
   const closing=i===p.shots.length-1&&[plan.context,cut.description,plan.productionNotes,s.direction].some(text=>text&&requestsBlackCut(text,{finalFrame:true}));
-  return {...s,refs,first,end,duration:cut.duration,prompt,lines,visible,...(closing?{expectFinalBlack:true}:{})};
+  const edges=blackEdges([plan.context,cut.description,plan.productionNotes,s.direction].filter(Boolean).join('\n'));
+  return {...s,...(!i&&edges.intro?{intro:true}:{}),...(i===p.shots.length-1&&edges.outro?{outro:true}:{}),refs,first,end,duration:cut.duration,prompt,lines,visible,...(closing?{expectFinalBlack:true}:{})};
  });
  return {p,world,base,images,plan,shots};
 }
@@ -219,7 +220,7 @@ export async function auditPerformance(job,movie,dir){
  const short=parseInt(plan.resolution),long=short*16/9;
  const [w,h]=plan.aspect==='16:9'?[long,short]:[short,long];
  if(v.width!==w||v.height!==h||fps!==plan.fps)throw Error('Frame rate or dimensions differ from the production brief.');
- const checks=await reviewShots(movie,ends,t,dir,{expectFinalBlack:shots.at(-1).expectFinalBlack});
+ const checks=await reviewShots(movie,ends,t,dir,{intro:shots[0].intro,outro:shots.at(-1).outro,expectFinalBlack:shots.at(-1).expectFinalBlack});
  const refs=p.references.slice(0,5).map(r=>join(base,r.file));
  const vision=await reviewVision(movie,{ends,references:refs,samples:5,expect:['faces','poses','hands']});
  const warnings=[];
@@ -267,7 +268,7 @@ async function cacheShot(ws,job,s,dialogue,progress){
     copyFileSync(join(base,s.clip.file),raw,constants.COPYFILE_EXCL);
     if(await checksum(raw)!==s.clip.sha256)throw Error('Footage changed.');
    }else raw=await synthesizeShot(dir,{...s,seed:s.seed+i,aspect:plan.aspect,fps:plan.fps,refs:s.refs.map(n=>job.images[n-1])});
-   const [stats]=await reviewShots(raw,[s.duration],t,undefined,{expectFinalBlack:s.expectFinalBlack});
+   const [stats]=await reviewShots(raw,[s.duration],t,undefined,s);
    if(stats.finalFrameBlack===false){
     if(i+1<attempts)continue;
     throw Error('Shot '+s.index+' missing the requested cut to black on the last frame.');
@@ -292,7 +293,7 @@ async function cacheShot(ws,job,s,dialogue,progress){
    const file=join(output,'movie.mp4');
    await run(t.ffmpeg,[...ff,...mp4,'-i',raw,'-map','0:v:0','-map_metadata','-1','-t',String(s.duration),
     '-vf','fps='+plan.fps,...enc,...(p.sound==='location'?['-map','0:a:0',...sound]:['-an']),file],opts);
-   const qa=await inspect(file,{...v,fps:plan.fps,duration:s.duration,audio:p.sound==='location',background:'#000000',ink:'#ffffff'},t,{expectFinalBlack:s.expectFinalBlack});
+   const qa=await inspect(file,{...v,fps:plan.fps,duration:s.duration,audio:p.sound==='location',background:'#000000',ink:'#ffffff'},t,s);
    delete qa.contrast;
    const id=new Date().toISOString().replace(/[-:.]/g,'')+'-performance-take-'+randomUUID().slice(0,8);
    saveJson(join(output,'report.json'),{id,engine:'performance',passed:true,fingerprint,world:job.world,
@@ -339,7 +340,7 @@ async function master(ws,job,stage,edit,info,dialogue){
  const args=audio?['-map',mix.length?'1:a:0':'0:a:0','-af','aresample=48000:first_pts=0',...sound]:['-an'];
  await run(t.ffmpeg,[...ff,...mp4,'-i',edit.raw,...mix,'-t',String(duration),'-map','0:v:0','-map_metadata','-1',
   ...video,...args,'-movflags','+faststart',file],opts);
- const qa=await inspect(file,{width,height,fps,duration,audio,background:'#000000',ink:'#ffffff'},t,{expectFinalBlack:job.shots.at(-1).expectFinalBlack});
+ const qa=await inspect(file,{width,height,fps,duration,audio,background:'#000000',ink:'#ffffff'},t,{intro:job.shots[0].intro,outro:job.shots.at(-1).outro,expectFinalBlack:job.shots.at(-1).expectFinalBlack});
  delete qa.contrast;
  qa.upscaled=edit.upscaled;
  if(edit.upscaled)qa.warnings.push('Scaled to target. Native source resolution was lower.');

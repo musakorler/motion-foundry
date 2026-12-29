@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir, release} from 'node:os';
 import {join, resolve} from 'node:path';
+import {maxSourceSeconds} from './media-limits.js';
 import {framePassthrough} from './quality.js';
 import {run, tools} from './runtime.js';
 
@@ -59,9 +60,9 @@ export function planVisionFrames(frameCount,fps,options={}) {
  validateOptions(options);
  const {ends=[frameCount/fps],samples=3} = options;
  const cuts=ends.map(t=>Math.round(t*fps));
- if (!Number.isInteger(frameCount) || frameCount<1 || !(fps>0 && fps<=60) || frameCount/fps>120.001 ||
+ if (!Number.isInteger(frameCount) || frameCount<1 || !(fps>0 && fps<=60) || frameCount/fps>maxSourceSeconds+.001 ||
   cuts.at(-1)!==frameCount || cuts.some((n,i)=>n<=(cuts[i-1]??0) || Math.abs(ends[i]*fps-n)>.01))
-  throw Error('Use a constant-rate MP4 up to 120 s and 60 fps, with increasing frame-aligned cuts including the end.');
+  throw Error('Use a constant-rate MP4 up to 20 minutes and 60 fps, with increasing frame-aligned cuts including the end.');
  const plan=[];
  for (const [index,end] of cuts.entries()) {
   const start=cuts[index-1]??0, count=Math.min(samples,end-start);

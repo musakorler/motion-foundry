@@ -2,7 +2,7 @@
 // No configuration scans, server spawning, saved catalogs or credential access.
 import {z} from 'zod';
 import {chooseConnectors,compileMappings,connectorCapabilities} from './connector-routes.js';
-import {clean,unquoted} from './intent.js';
+import {freeOnly} from './budget.js';
 import {reviewClaims} from './claim-review.js';
 
 const name=z.string().regex(/^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,191}$/u);
@@ -14,10 +14,10 @@ export const hostMappings=z.array(catalogEntry.extend({capability:z.enum(connect
 export const hostTools=z.array(z.union([catalogEntry,name.regex(/^mcp__.+?__.+$/)])).max(4096)
  .describe('Current host metadata only. List relevant callable {server,tool} pairs or fully qualified mcp__server__tool names. Never infer these from the brief, settings or media.');
 const cleanText=z.string().trim().min(1).max(420).refine(s=>!/[\p{Cc}\p{Cf}]|(?:password|secret|api[_ -]?key|bearer|access[_ -]?token)\s*[=: ]/iu.test(s));
-const freeOnly=/\b(?:ucretsiz\w*|bedava|(?:ucretli|parali|odemeli|ucret|odeme|para|kredi)(?: \w+){0,4} (?:olmasin|istemiyor\w*|kullanma\w*|kullanilma\w*|yapma\w*|harcama\w*|harcanma\w*|yok|yasak|verme\w*|kesilme\w*)|butce\w* (?:yok|sifir|0)|sifir butce|no (?:paid|charges?|cost|spending|budget|credits?)|without (?:paying|charges?|spending)|free (?:only|tools?|services?)|only (?:use )?free|(?:do not|don['’]t|never) (?:spend|charge|pay|use (?:any )?(?:paid|credits?))|zero budget)\b/;
 const charge=z.strictObject({maximum:z.number().finite().positive(),unit:z.string().regex(/^(?:[A-Z]{3}|credits)$/)});
 export const connectorSchema=z.strictObject({
  prompt:z.string().trim().min(1).max(32000),language:z.enum(['tr','en']),hostTools,
+ spendingLimit:charge.optional().describe('Optional per-action ceiling in the same units as the verified price. Never an approval.'),
  request:catalogEntry.extend({
   recipient:cleanText,payloadSummary:cleanText,
   argumentsSha256:z.string().regex(/^[a-f0-9]{64}$/).describe('SHA-256 of exact UTF-8 JSON arguments, calculated locally by host. Never send credentials or media here.'),
@@ -46,7 +46,7 @@ export function connectorPlan(brief,items,mappings){
  const choices=localOnly?[]:selected.filter(x=>inventory.some(i=>i.server===x.server&&i.tool===x.tool));
  return {source:items===undefined?'unavailable':'host',inspected:inventory.length,
   status:localOnly?'local_only':choices.length?'review_required':items===undefined?'unavailable':unmatched.length?'unmatched':'local',
-  selected:choices,unmatched,localOnly,freeOnly:freeOnly.test(clean(unquoted(brief.prompt)).replace(/\s+/g,' ')),
+  selected:choices,unmatched,localOnly,freeOnly:freeOnly(brief.prompt),
   invoked:false,accessVerified:false};
 }
 
@@ -63,6 +63,8 @@ export function connectorReview(input,grant,{issue,consume,hash},mappings){
  const blockers=[...claims.blockers];
  if(!match)blockers.push(t('Bu işlem güncel araç planında yok.','Action missing from the current host plan.'));
  if(request.cost==='unknown')blockers.push(t('İşlemin ücretini ve sınırını doğrulayın.','Verify cost and spending limit first.'));
+ if(paid&&brief.spendingLimit&&(request.cost.unit!==brief.spendingLimit.unit||request.cost.maximum>brief.spendingLimit.maximum))
+  blockers.push(t('Ücret birimini ve işlem başına harcama sınırını kontrol edin.','Check the unit and per-action spending limit.'));
  if(paid&&plan.freeOnly)
   blockers.push(t('Bu istek ücretli işleme izin vermiyor.','This brief excludes charges.'));
  const binding=['connector-v1',brief,request,inventoryOf(items),match?.capability];

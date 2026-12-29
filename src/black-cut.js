@@ -11,3 +11,14 @@ export function requestsBlackCut(text,{finalFrame=false}={}){
    /\b(?:cuts? to black (?:on|at|for) (?:the )?(?:last|final) frame|(?:last|final) frame[,:]? cuts? to black)\b/.test(part);
  });
 }
+
+// Only an explicit edge direction permits a hold. Unquoted production text
+// is never a reason to ignore a blank in the middle of a shot.
+export function blackEdges(text){
+ const parts=clean(unquoted(text)).split(/[.!?;\n]/)
+  .filter(s=>!/\b(?:no|not|never|avoid|don['’]t|without|asla|degil|olmasin|istemiyorum|yok|yapma|kararmasin|acilmasin)\b/.test(s));
+ return {
+  intro:parts.some(s=>/\b(?:fade[sd]? (?:in )?from black|start(?:s)? (?:on|in) black|siyahtan acil\w*|siyah(?:la|tan) basla\w*)\b/.test(s)),
+  outro:parts.some(s=>/\b(?:fade[sd]? (?:out )?to black|end(?:s)? (?:on|in) black|siyaha (?:karar\w*|gec\w*)|siyahla bit\w*)\b/.test(s))
+ };
+}

@@ -60,3 +60,7 @@ select,label input:not([type=checkbox]){width:100%}
 @media(max-width:440px){.brand{font-size:15px;gap:6px}.brand svg{width:21px}header{font-size:12px;gap:7px}.controls section{padding:13px}.item{gap:5px}.item select,.item input:not([type=range]){padding-inline:5px}#stage{aspect-ratio:4/3}}
 .cue textarea{min-width:0;width:100%;font:inherit;font-size:13px;resize:vertical;background:#292a30;border:1px solid #43444d;border-radius:7px;padding:8px 10px}
 #caption{white-space:pre-line}
+.speechTools{display:grid;gap:10px;padding-top:10px;overflow-wrap:anywhere}
+.speechTools textarea{min-width:0;font:inherit;color:inherit;padding:9px;border-radius:7px;border:1px solid #43444d;background:#292a30;resize:vertical}
+.speechTools audio{width:100%;min-width:0}
+summary{cursor:pointer;font-size:13px;color:#ffb493}

@@ -95,6 +95,24 @@ try{
  await page.setViewport({width:360,height:800});await shot('en-mobile');
  for(const target of ['kaggle','runpod','jupyter'])await download(target,'wan-14b');
  assert.deepEqual(posts.at(-1).body,{target:'jupyter',model:'wan-14b',prompt:text,aspect:'9:16',seconds:5,seed:2147483647,language:'en'});
+ // A handoff may never produce an undersized notebook silently.
+ const handoff=async seconds=>{
+  await page.evaluate(seconds=>sessionStorage.setItem('mf.notebook',JSON.stringify({prompt:'Boat',seconds,aspect:'16:9'})),seconds);
+  await page.reload();
+ };
+ await handoff(10);
+ assert.equal(await page.$eval('#seconds',el=>el.value),'');
+ assert.match(await page.$eval('#error',el=>el.textContent),/0–5 s, 5–10 s/);
+ await page.select('#seconds','5');
+ assert.ok(await page.$('#download:disabled'));
+ await handoff(9.96);
+ assert.match(await page.$eval('#error',el=>el.textContent),/0–5 s, 5–9.96 s/);
+ assert.ok(await page.$('#download:disabled'));
+ await handoff(4.25);
+ await page.waitForSelector('#download:enabled');
+ assert.equal(await page.$eval('#seconds',el=>el.value),'5');
+ await page.select('#seconds','4');
+ assert.ok(await page.$('#download:disabled'));
  assert.equal(posts.length,6);assert.deepEqual(errors,[]);
  console.log('Studio notebooks · one-shot transfer, 4 offline downloads, TR/EN, no provider calls');
 }finally{

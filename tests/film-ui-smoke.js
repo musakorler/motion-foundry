@@ -159,6 +159,17 @@ try{
  await load({cuts:[first,last]});
  assert.ok(await page.$('#cutPanel[open]'));
  assert.equal(await text('#outDuration'),'00:01.500');
+ await load({cuts:[first],size:'720',fps:60,aspect:'9:16',fit:'cover'});
+ assert.equal(await page.$eval('#fps',el=>el.value),'60');
+ assert.match(await text('#outDetail'),/720 × 1280/);
+ assert.match(await text('#previewHint'),/enlarged/);
+ await exportFilm();
+ assert.equal(requests.at(-1).fps,60);
+ assert.equal(requests.at(-1).size,'720');
+ assert.match(await text('#status'),/60 fps/);
+ assert.match(await text('#status'),/Upscaled/);
+ await page.select('#fps','source');
+ assert.ok(await page.$('#result[hidden]'));
  assert.deepEqual(errors,[]);
  console.log('Film UI passed · TR / EN, keyboard, narrow screens, edit list, sequence preview, crop focus, batch and single downloads.');
 }finally{

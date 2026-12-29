@@ -1,7 +1,7 @@
 // Rule-based, local direction. This module chooses and sequences techniques.
 // Fields intended for display are kept separate from creative instructions.
 import {createHash} from 'node:crypto';
-import {clean,unquoted} from './intent.js';
+import {clean,unquoted,wantsTranscript,wantsVoiceDraft} from './intent.js';
 import {positiveDirection,hasActor,hasSpeech,simulation} from './direction-cues.js';
 import {validate,contrast} from './projects.js';
 import {tools} from './runtime.js';
@@ -57,7 +57,12 @@ export function routeBrief(b){
  if(b.promo)return 'promo';
  const intent=positiveDirection(b.prompt);
  // Existing material takes precedence over the genre of that material.
- if(editTerms.test(intent)||recordingSummary(b.prompt)||
+ const source=/\b(?:(?:yukledigim|yuklenmis|mevcut|elimdeki|kendi) (?:video|klip|goruntu|cekim|kay[di])\w*|(?:my|uploaded|existing|recorded) (?:(?:\d+:\d+|[248]k|\d{3,5}p|\d{3,5}[x×]\d{3,5}|landscape|portrait|square|vertical|horizontal) )?(?:videos?|recordings?|clips?|footage)|kayitlarim\w*|kaydim\w*)\b/.test(intent);
+ const output=/\b(?:aktar\w*|donustur\w*|export|render|upscale|format|fps|[248]k|\d+p|alt\s*yazi\w*|captions?|subtitles?|seslendir\w*)\b/.test(intent);
+ const finishing=wantsTranscript(intent)||wantsVoiceDraft(intent);
+ const create=/\b(?:olustur\w*|hazirla\w*|uret\w*|create|make|generate)\b/.test(intent)&&/\b(?:film\w*|video\w*|scene\w*|sahne\w*)\b/.test(intent);
+ if(editTerms.test(intent)||recordingSummary(b.prompt)||(source&&output)||
+  (finishing&&(source||!create&&!promoTerms.test(intent)&&!hasActor(intent)))||
   (/\bvideomu\b/.test(intent)&&!/\b(?:olustur\w*|uret\w*|hazirla\w*)\b/.test(intent))||
   (/\bvideomu[n]?\b/.test(intent)&&/\b(?:mevcut|aktar\w*|donustur\w*|kesit\w*)\b|\d\s*[-–—]\s*\d/.test(intent))||
   /\b(?:videomdan|klibimden|kaydimdan|kesit\w* (?:birlestir\w*|sec|sirala)|(?:join|combine|reorder) (?:the |my )?(?:cuts|excerpts|segments))\b/.test(intent))return 'film';

@@ -19,13 +19,13 @@ function lab(t,subdir=''){
 
 test('assembly accepts only bounded timelines and verified export IDs',async t=>{
  const ws=lab(t);
- for(const edit of [{clips:[]},{clips:Array(41).fill(clip)},{clips:Array(25).fill(clip)},
+ for(const edit of [{clips:[]},{clips:Array(41).fill(clip)}, {clips:[{...clip,holdLastFrame:1}]},
   {fps:0},{fps:23.98},{fps:'24'},{resolution:'8K'},{aspect:'1:1'},{url:'file:///tmp/movie.mp4'},
   ...[0,-1,3.2,16,'5'].map(duration=>({clips:[{id,duration}]})),
-  ...[-.001,121,Infinity,NaN,'1',null].map(start=>({clips:[{...clip,start}]})),
+  ...[-.001,1200,Infinity,NaN,'1',null].map(start=>({clips:[{...clip,start}]})),
   ...['../'+id,id+'/../../private',id+'\n','https://example.invalid/test.mp4','x'].map(id=>({clips:[{id,duration:3}]})),
   {clips:[{...clip,path:'./movie.mp4'}]}]){
-  await assert.rejects(assemble(ws,{...input,...edit}),/Choose 1–40|120 seconds/);
+  await assert.rejects(assemble(ws,{...input,...edit}),/Choose 1–40/);
  }
  assert.deepEqual(readdirSync(ws.exports),[]);
 });
@@ -44,6 +44,8 @@ test('assembly cuts the same source out of order with matching picture and sound
  await assert.rejects(assemble(ws,{...input,clips:[{id,start:6,duration:1}]}),/Clip 1.*before.*6 s/);
  assert.deepEqual(readdirSync(ws.exports),[id]);
  const clips=[{id,start:4.375,duration:1.25},{id,start:1.5,duration:1},{id,start:5.99,duration:1}];
+ await assert.rejects(assemble(ws,{...input,clips}),/Clip 3.*holdLastFrame/);
+ clips[2].holdLastFrame=true;
  const edit=await assemble(ws,{...input,clips});
  const root=join(ws.exports,edit.id),movie=join(root,'movie.mp4');
  const cuts=JSON.parse(readFileSync(join(root,'report.json'))).assembly.clips;

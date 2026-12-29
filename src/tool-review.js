@@ -133,7 +133,7 @@ export function reviews(ws,{persistent=false,inspect,now=Date.now}={}){
   const result=await check(action,input,approvedReview,language);
   if(!result.tools)return result;
   if(!approvedReview||!result.canProceed)return {status:result.status,rendered:false,toolPlan:result};
-  if(action!=='finish_movie')return fn(input);
+  if(!['finish_movie','transcribe_export','draft_narration'].includes(action))return fn(input);
   // Studio owns its own lock. CLI and MCP reach the shared finishing engine
   // here only after consuming this exact operation's review.
   const release=acquire(ws);

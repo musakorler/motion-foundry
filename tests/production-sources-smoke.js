@@ -14,24 +14,28 @@ import {planShots} from '../src/storyboard.js';
 const base=mkdtempSync(join(tmpdir(),'Studio source checks ')),ws=workspace(base);
 const originalFetch=globalThis.fetch,events=[],errors=[];
 const bad='20260101T120000000Z-film-long',good='20260101T120000000Z-film-short';
-const prompt='9 seconds. 0–3s Fog. 3–6s An actor speaks. 6–9s Rain.';
+const malformed='20260101T120000000Z-film-captions';
+const prompt='9 seconds. 0–3s Fog. 3–6s An actor walks. 6–9s Rain.';
 const settings=planShots({prompt,language:'en'});
 const shots=settings.scenes.map((s,i)=>{
- s.prompt=['Fog.','An actor speaks.','Rain.'][i];
+ s.prompt=['Fog.','An actor walks.','Rain.'][i];
  return {index:s.index,requires:i===1?['actor']:[],blocking:[]};
 });
 const video={selected:'wan',models:[{id:'wan',eligible:true}],hardware:{totalMiB:65536},device:{type:'cuda'}};
 let server,browser,outage=false;
 globalThis.fetch=async()=>{errors.push('Unexpected server fetch');throw Error('Offline test')};
 try{
- for(const [id,duration] of [[bad,180],[good,3]]){
+ const srt=join(base,'malformed.srt');
+ writeFileSync(srt,'1\n00:00:00,000 --> 00:00:02,000\n'+'a'.repeat(241)+'\n');
+ for(const [id,duration] of [[bad,1205],[good,2],[malformed,3]]){
   const dir=join(ws.exports,id),file=join(dir,'movie.mp4');
   mkdirSync(dir);
   await run(tools().ffmpeg,['-v','error','-nostdin','-f','lavfi','-i','color=s=160x90:r=4',
+   ...(id===malformed?['-i',srt,'-map','0:v','-map','1:s','-c:s','mov_text']:[]),
    '-t',String(duration),'-c:v','libx264','-threads','1',file]);
   // Reverse the display durations. Only probing the actual media can tell
-  // which of the two is usable.
-  writeFileSync(join(dir,'report.json'),JSON.stringify({id,passed:true,qa:{duration:id===bad?3:180,hash:await checksum(file)}}));
+  // which sources contain the expected duration and valid captions.
+  writeFileSync(join(dir,'report.json'),JSON.stringify({id,passed:true,qa:{duration:id===good?1205:3,hash:await checksum(file)}}));
  }
  const app=await serve(ws,0,{});
  server=app.server;
@@ -49,8 +53,12 @@ try{
   if(pathname==='/api/brief')return reply({settings,preflight:{shots,video}});
   events.push(pathname);
   if(pathname==='/api/check-sources'){
-   if(r.headers()['x-motion-key']||Object.keys(JSON.parse(r.postData())).join()!=='ids')errors.push('Unexpected source check data');
+   if(r.headers()['x-motion-key']||Object.keys(JSON.parse(r.postData())).sort().join()!=='clips,fps,ids')errors.push('Unexpected source check data');
    if(outage)return reply({error:'Preflight offline'},503);
+   return r.continue();
+  }
+  if(pathname==='/api/validate-batch'){
+   if(r.headers()['x-motion-key'])errors.push('Unexpected provider key in local batch check');
    return r.continue();
   }
   // Record even an attempted generation, and never let it reach a backend.
@@ -80,31 +88,40 @@ try{
  assert.deepEqual(events,['/api/check-sources']);
  const message=await p.$eval('#source-errors',e=>e.textContent);
  assert.ok(message.includes(bad));
- assert.match(message,/180.*121.*Film.*kırp/i);
+ assert.match(message,/1205.*1200.*Film.*kırp/i);
  for(const id of ['approval','local-approval','tool-approval'])assert.equal(await p.$eval('#'+id,e=>e.checked),false);
- assert.deepEqual(readdirSync(ws.exports).sort(),[bad,good]);
+ assert.deepEqual(readdirSync(ws.exports).sort(),[malformed,bad,good]);
  assert.deepEqual(readdirSync(ws.state),[]);
  // Cloud-only batches must also stop, even when the provider key is filled in.
  await p.select('#generation-mode','cloud');
  await p.type('#provider-key','offline-test-key');
  await submit(false);
  assert.deepEqual(events.splice(0),['/api/check-sources','/api/check-sources']);
+ // A valid movie with unsupported embedded captions must stop before a paid confirmation.
+ await selectors[2].select(malformed);
+ await submit(false);
+ assert.deepEqual(events.splice(0),['/api/check-sources']);
+ assert.match(await p.$eval('#source-errors',e=>e.textContent),/Altyazıyı okuyamadık/);
  await selectors[2].select(good);
- assert.match(await p.$eval('.mf-shot:last-child .mf-warning:not([hidden])',e=>e.textContent),/121.*Film.*kırp/i);
+ assert.match(await p.$eval('.mf-shot:last-child .mf-warning:not([hidden])',e=>e.textContent),/1200.*Film.*kırp/i);
  outage=true;
  await submit(false);
  assert.deepEqual(events.splice(0),['/api/check-sources']);
  assert.match(await p.$eval('#source-errors',e=>e.textContent),/Preflight offline/);
  outage=false;
+ await submit(false);
+ assert.deepEqual(events.splice(0),['/api/check-sources']);
+ assert.match(await p.$eval('#source-errors',e=>e.textContent),/son kareyi/);
+ await p.click('.mf-shot:last-child .hold-last');
  // A corrected selection is checked again before confirmation and the first
  // (intercepted) local job. The previous failure must not authorize anything.
  await p.select('#generation-mode','auto');
  await p.type('#provider-key','offline-test-key');
  await submit();
- assert.deepEqual(events,['/api/check-sources','confirm','/api/local-clip']);
+ assert.deepEqual(events,['/api/check-sources','/api/validate-batch','confirm','/api/local-clip']);
  assert.equal(await p.$('.mf-shot:last-child .mf-warning:not([hidden])'),null);
  assert.deepEqual(errors,[]);
- console.log('Studio rejected 180 s before any generation, then rechecked the corrected selection before approval.');
+ console.log('Studio rejected 1205 s before any generation, then rechecked the corrected selection before approval.');
 }finally{
  await browser?.close();
  server?.close();server?.closeAllConnections();

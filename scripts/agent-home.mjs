@@ -13,6 +13,12 @@ const marker=join('.motion','agent-release.json');
 // Git archives of previous releases. npm may turn .gitignore into
 // .npmignore, and the installed digest uses native path separators.
 const previousReleases={
+ '85841a2cafb76cb0b592d359433b8173df6e60b9':[
+  '935875f434a2b0a12243d6a3377bb5ba058c9f5f164833e6e1654c8ca3916719',
+  '2a5966e42c7d99206f829c16131800e643cdf4e01f7dde56f180e0dffac0aff3',
+  '36499278b5d17e469d17c4dc99a5dbb36ae128d4458490f7533b30e07dfcf524',
+  'eb89b6f7b2c348c835d413ff8abeeb9aaf16365bd0abdd2e85e29df027a148bf'
+ ],
  '28d9f89759774fc433c30a6fa372f049abc918b6':[
   '20fe3da5d0c18fefeae23efce55ee7fb58b7f7bef7a91cb39444405e2a744216',
   '5c34470ed8c3b4bedceced9cde41096e61fa22e56682ee126c95d41040a46194',
@@ -250,6 +256,8 @@ export function upgradeRelease(source,target,commit,prepare,known=previousReleas
 // during an explicit upgrade. Never replace an edited skill.
 export function skillText(root,legacy=false){
  // 1.2.0 and 1.2.1 shipped identical skills. Preserve their exact text.
+ const latest=!legacy;
+ if(legacy==='1.7.0')legacy=false;
  const extended=!legacy;
  if(legacy==='1.6.2')legacy=false;
  const currentBrief=!legacy;
@@ -275,7 +283,7 @@ export function skillText(root,legacy=false){
    'description: Plan, create and review Motion Foundry videos in chat with local tools or optional approved cloud generation. Use for Motion Foundry, video üret, animasyon hazırla, film planla and klipleri birleştir requests.',
   '---','','# Motion Foundry in chat','',
   'Use the user’s language. Work inside this chat. Use the motion-foundry MCP tools if available. Do not open Studio unless requested.',
-  ...(currentBrief?['Motion Foundry '+(extended?JSON.parse(read(new URL('../package.json',import.meta.url))).version:'1.6.2')+' · Check list_profiles for the installed runtime version.',
+  ...(currentBrief?['Motion Foundry '+(latest?JSON.parse(read(new URL('../package.json',import.meta.url))).version:extended?'1.7.0':'1.6.2')+' · Check list_profiles for the installed runtime version.',
    'Review the effective settings and exclusions before rendering. Check each shot prompt for shared constraints, local exceptions and private delivery notes. For a recording, select excerpts with the transcript and compare the cut with the speaker’s full statement. Verify visible counts, object state and action against the brief. For narrative work, check whether the action reads without explanatory titles. A passing technical check cannot certify meaning or factual accuracy.','']:[]),
   ...(extended?[
    "## Editing, camera and video tools",
@@ -285,6 +293,7 @@ export function skillText(root,legacy=false){
    "- For the fictional coastal pavilion study, render_realism creates a silent Three.js MP4. Choose build to reveal selected effects in sequence or custom to hold a look. With local Blender, create_pavilion saves a different editable Cycles scene as a .blend file. Report which deliverable exists.",
    "- Use video_tools to list options and preview a handoff with tool and cuts. Omitted cuts use example timings. Inspect handoff.content and licensing. No external tool runs or receives media. Obtain separate approval before any installation, transfer or paid action.",
    "- Use finish_movie for optional recorded narration, effects and timed captions on a verified local MP4. Confirm the right to use each recording and listen before approval. Use cloud_notebook only for a requested notebook, inspect the single shot prompt and leave upload, model download and execution to a separate decision. Respect local-only and cost limits.",
+   ...(latest?["- Review requested size, fps, crop, source resolution and frame conversions. Never freeze a short shot without explicit holdLastFrame approval. Treat preflight.shotOptions as estimates. Respect each connector spendingLimit in its original units. For requested local speech use transcribe_export or draft_narration only with configured models. Read docs/speech.md, review timing and listen to the exact take before using finish_movie. Mark generated tracks synthetic."]:[]),
    "- CLI equivalents are capacity, edit-export, assemble, realism, pavilion-blend and video-tools. Pass a private JSON file for the requested operation. Follow the tool review process for production."
   ]:[]),
   ...(sound?[
@@ -367,7 +376,7 @@ export function skillStatus(dir,root,upgrade=false){
   if(stat(dir).isDirectory()&&stat(file)?.isFile()){
    const text=read(file);
    if(text===content)return 'existing';
-   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0','1.6.1','1.6.2'].some(version=>text===skillText(root,version)))return 'updated';
+   if(upgrade&&[true,'0.8.0','1.0.0','1.1.0','1.2.0-dev.1','1.2.1','1.3.0','1.4.0','1.5.0','1.6.0','1.6.1','1.6.2','1.7.0'].some(version=>text===skillText(root,version)))return 'updated';
   }
   throw Error('Existing skill kept at '+dir+'. Resolve this name conflict before retrying.');
  }

@@ -189,6 +189,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
   ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
   ['1.3.0','599bf24ab032da7cd0a9b1ee491659382fd8bc8100ffc6762de643e1d5212435'],
+  ['1.7.0','0533994c0da748acbb5ce23e81831ab6770da0a0e2d81bcb276d8a699762fe13'],
   ['1.6.2','9775b3a2aae8fa0b33dc42dd85ef8c4664c88d1ebf15705670d7adcb89b8a18d'],
   ['1.6.1','85ae2bbf1e3d1eade8a608cb84dc70e70a1ff133fe8dc7fb13310b5837b922d6'],
   ['1.6.0','a2ad1e9cd82e36532a1ed37b25d894fbec2c47144f3d3d6d5ce163bc7392c7dc'],
@@ -268,6 +269,27 @@ test('1.6.2 release markers stay bound to the exact tree and prior skill',t=>{
  assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('untrusted source tree')),/modified release/);
  assert.equal(read(join(root,'projects','data')),'projects');
  assert.ok(skillText(root,'1.6.2').includes('Motion Foundry 1.6.2 ·'));
+});
+
+// Git archive v1.7.0, with both ignore filenames and both path separators.
+test('1.7.0 release markers stay bound to the exact tree and prior skill',t=>{
+ const {root,source}=lab(t);
+ const commit='85841a2cafb76cb0b592d359433b8173df6e60b9';
+ const digests=[
+  '935875f434a2b0a12243d6a3377bb5ba058c9f5f164833e6e1654c8ca3916719',
+  '2a5966e42c7d99206f829c16131800e643cdf4e01f7dde56f180e0dffac0aff3',
+  '36499278b5d17e469d17c4dc99a5dbb36ae128d4458490f7533b30e07dfcf524',
+  'eb89b6f7b2c348c835d413ff8abeeb9aaf16365bd0abdd2e85e29df027a148bf'
+ ];
+ for(const digest of digests){
+  assert.ok(isKnownReleaseMarker({commit,digest}));
+  assert.ok(!isKnownReleaseMarker({commit:from,digest}));
+ }
+ assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
+ writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({commit,digest:digests[0]}));
+ assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('untrusted source tree')),/modified release/);
+ assert.equal(read(join(root,'projects','data')),'projects');
+ assert.ok(skillText(root,'1.7.0').includes('Motion Foundry 1.7.0 ·'));
 });
 
 test('Current managed and repository skills share editing and pavilion guidance',()=>{

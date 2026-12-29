@@ -1,6 +1,6 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Sürüm 1.7.0 · 29 Aralık 2026 · Teknik bilgilendirme**
+**Sürüm 1.8.0 · 29 Aralık 2026 · Teknik bilgilendirme**
 
 Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu adres doluysa başlatıcı boş bir yerel bağlantı noktası seçer. Terminalde yazan adresi kullanın. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 
@@ -87,6 +87,8 @@ Yerel kontrol, ComfyUI için aynı bilgisayarın 127.0.0.1 adresinde servis ve m
 Yerel diyalog ve oyuncu denemelerinde ses, ağız hareketi ve doğrulama dosyaları çıktı klasöründe tutulur. Desteklenen Mac bilgisayarlarda oyuncu çıktıları Apple Vision ile örneklenir. Geçici görüntüler işlem sonunda kaldırılır. Ölçümler raporda kalır. İzinli sesleri ve görüntüleri kullanın. [Veri akışı ve sınırlar](../local-production.md).
 
 ## Ses, altyazı ve asistanlar
+
+[İsteğe bağlı yerel konuşma](../speech.md) için yalnızca güvendiğiniz çalıştırılabilir dosyaları seçin. Whisper geçici bir ses kopyası, Piper ise geçici metin ve ses dosyaları kullanır. Studio ses önizlemesini tarayıcıya döndürür. Komut satırı ve MCP ses taslağını ve yapay üretim işaretini `.motion/finish-audio` altında tutar. Yeni çıktı oluşturduğunuzda konuşma veya altyazı bu dosyada da yer alabilir.
 
 Kurulum hazır ses veya konuşma modeli içermez. Yalnızca izinli kayıtları kullanın. Üretilen WAV konuşmayı, SRT ve WebVTT ise altyazının açık metnini içerir. Dosyalar ve özetleri `exports` altında kalır. Tarayıcıdan indirdiğiniz kopyalar ayrıca İndirilenler klasöründe bulunabilir. Silmeden önce kullanmak istediğiniz kayıtları yedekleyin.
 

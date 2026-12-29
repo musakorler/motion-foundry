@@ -40,6 +40,8 @@ Her kesit en az 0,25 saniye olmalıdır. Bir dosyadan en fazla 12 kesit ve topla
 | Süre ve hız | Kaynaktan 0,25–600 saniye seçin. 0,5× süreyi iki katına çıkarır. 1,5× ve 2× hızlandırır. 1× doğal hızı korur. Süre en yakın tam kareye yuvarlanır. Düşük hızda kare tekrarı görülebilir. |
 | Kadraj | Kaynak oranı, 16:9, 9:16, 1:1, 4:5 veya 2.39:1. **Sığdır** görüntünün tamamını korur ve gerekirse siyah kenarlık ekler. **Kırparak doldur** seçtiğiniz odağa göre kırpar. Yüzler veya kaynak görüntüye gömülü yazılar kenarda kalıyorsa **Sığdır** kullanın. |
 | Boyut | **Kaynak** görüntülenen kısa kenarı esas alır. 720, 1080 ve 2160 kısa kenar hedefleridir. Örneğin 9:16 ve 1080 ile 1080 × 1920 elde edilir. Boyutlar çift sayıya yuvarlanır. Uzun kenar en çok 3840, kısa kenar 2160 pikseldir. Büyütme kayıp ayrıntıyı geri getirmez. |
+| Kare hızı | **Kaynak** ile çekimin ortalaması 1–60 fps aralığında kullanılır. Gerekirse teslim hızını seçin. Dönüşüm sırasında kareler yinelenebilir veya atlanabilir. Kesit, kaynak ve teslim hızında en az bir kare içerecek uzunlukta olmalıdır. |
+| Altyazı | İlk kanaldaki düz metin mov_text, WebVTT veya SubRip altyazıları kesitlerin sırasına ve hızına göre zamanlanır. Film, dosyaya eklediği altyazıları tekrar okuyup doğrular ve SRT ile WebVTT kopyaları kaydeder. Aktarılmayan kanallarla ilgili uyarıları inceleyin. |
 | Renk | **Doğal** ek renk efekti uygulamaz. **Belgesel** kontrastı hafif yükseltip doygunluğu azaltır. **Sıcak** ve **Soğuk** renk dengesini kaydırır. **Mono** siyah beyaz ve yüksek kontrastlıdır. Önizleme yaklaşık sonuç verir. |
 | Başlık ve kararma | En çok 80 karakterlik başlık ilk dört çıktı saniyesinde sol altta görünür. Kısa kesitte başlık kliple birlikte biter. Kararma seçeneği başta ve sonda görüntü ile mevcut sese en çok 0,4 saniyelik geçiş uygular. |
 | Ses | İlk ses kanal grubunu stereo 48 kHz olarak işler. **Sessiz** veya %0 ses izini çıkarır. %100 düzey çarpanı 1'dir. %200 kazancı iki katına çıkarır ve kırpılmaya yol açabilir. Ses bulunmayan kayıtta yeni ses üretilmez. |
@@ -54,9 +56,17 @@ Her kesit en az 0,25 saniye olmalıdır. Bir dosyadan en fazla 12 kesit ve topla
 | WebM | VP9 · Opus stereo | Bu biçimi destekleyen web oynatıcıları |
 | MOV | ProRes 422 · 10 bit 4:2:2 · 24 bit PCM stereo | [Kurguya aktarım](https://ffmpeg.org/ffmpeg-codecs.html#ProRes). Daha fazla disk alanı gerekir. Sekiz bitlik kaynaktan on bitlik kodlama yapıldığında çekimin özgün renk bilgisi artmaz. |
 
+### Çıktıyı kontrol edin
+
+1280 × 720 kayıtta **9:16 → Kırparak doldur** yaklaşık 404 × 720 piksellik alanı alıp 720 × 1280 boyutuna büyütür. Sonuçta kullanılan kaynak alanını ve büyütme uyarısını inceleyin. 16:9 oranında 4K ve 60 fps seçildiğinde 3840 × 2160 piksel ve 60 fps elde edilir. Görüntü ve hareket ayrıntısı ilk çekimle sınırlıdır.
+
+Düz metin altyazılarda 20 dakika içinde en fazla 600 zaman aralığı kullanılabilir. Her aralık en çok iki satır ve toplam 240 karakter içerebilir. Aralıklar çakışmamalıdır. Çıktı klasöründeki altyazı dosyalarını kontrol edin ve videoyu altyazı gösterimi açıkken izleyin.
+
+Rapor, girdi ve çıktı dosyalarının özet değerlerini, ölçülen kare hızını, kullanılan görüntü alanını ve uyarıları kaydeder. Dışarıdan yüklenen bir dosyanın yapay olarak üretilip üretilmediği bilinmiyorsa raporda `synthetic: null` görünür. Mevcut kaynak bilgisini korumak için sonraki kurgularda doğrulanmış çıktı kimliğini kullanın.
+
 ### Profesyonel kontrolde nelere bakmalı?
 
-- **Görüntü.** SDR çekim kullanın. Belirlenen HDR veya geniş renk gamlı kaynakları önce renk yönetimli bir araçta uygun SDR sürümüne dönüştürün. Girdi sınırı kenar başına 8192 piksel ve toplam 36 megapikseldir. Kaynağın ortalama kare hızı 1–60 fps aralığında sabitlenir. Değişken hızlı kayıtlarda hareketi ve dudak eşzamanını inceleyin.
+- **Görüntü.** SDR çekim kullanın. Belirlenen HDR veya geniş renk gamlı kaynakları önce renk yönetimli bir araçta uygun SDR sürümüne dönüştürün. Girdi sınırı kenar başına 8192 piksel ve toplam 36 megapikseldir. Varsayılan ayarda kaynağın ortalama kare hızı 1–60 fps aralığında sabitlenir. Değişken hızlı kayıtlarda hareketi ve dudak eşzamanını inceleyin.
 - **Ses.** Dengeleme açıksa [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) son kazanç ve kararma öncesinde −16 LUFS ve −2 dBTP değerlerini hedefler. Ölçüm uygunsa iki geçiş kullanılır. Dosyada ölçülen tümleşik ses yüksekliğini ve gerçek tepe düzeyini kontrol edin. Çok kısa veya sessiz bölümlerde ölçüm bulunmayabilir. [EBU R 128](https://tech.ebu.ch/publications/r128) ortalama program ses yüksekliği için −23 LUFS önerir. Yayıncıya teslimde kendi şartnamesine göre son miks ve kontrol yapın.
 - **İçerik.** Kaydedilmiş videoyu baştan sona izleyin. Başlığın doğruluğunu, konuşmanın anlamını, ilk ve son sözcükleri, renkleri ve kaynak izinlerini inceleyin. Belgeselde hız değişikliğini açıkça belirtin. Teknik kontrol yayın onayı sağlamaz.
 
@@ -64,6 +74,6 @@ Her kesit en az 0,25 saniye olmalıdır. Bir dosyadan en fazla 12 kesit ve topla
 
 ## Cihaza göre kodlama ve arşiv
 
-**Teslim** bölümünde işlemci ve belleğe göre ayarlamayı açtığınızda FFmpeg'in kullanacağı iş parçacığı sayısı hesaplanır. Görüntü boyutu ve kalite hedefi korunur. [Cihaz ve bulut](production-options.md) bölümünden bilgisayarınızdaki seçenekleri inceleyebilirsiniz.
+**Teslim** bölümünde işlemci ve belleğe göre ayarlamayı açtığınızda FFmpeg'in kullanacağı iş parçacığı sayısı hesaplanır. Görüntü boyutu ve kalite hedefi korunur. Ayarı seçmeden önce [yerel işlemci testini](benchmark.md) çalıştırabilirsiniz. [Cihaz ve bulut](production-options.md) bölümünden bilgisayarınızdaki seçenekleri inceleyebilirsiniz.
 
-Sohbetten `edit_export` ile bir arşiv videosunda tekrar kurgu yapabilirsiniz. Kaynak doğrulanmış, en fazla 121 saniyelik ve 512 MiB boyutunda bir SDR MP4 olmalıdır. [Örnek ayarlar](film.md#re-edit-a-verified-export) iki kesiti ters sırayla alır, 9:16 ve 1:1 boyutlarında iki dosya oluşturur.
+Sohbetten `edit_export` ile bir arşiv videosunda tekrar kurgu yapabilirsiniz. Kaynak doğrulanmış, en fazla 1200 saniyelik (20 dakika) ve 512 MiB sınırında bir SDR MP4 olmalıdır. [Örnek ayarlar](film.md#re-edit-a-verified-export) iki kesiti ters sırayla alır ve 30 fps hızında 9:16 ve 1:1 oranlarında iki dosya oluşturur. Kaynak hızını kullanmak için `fps` alanını kaldırın. Belirli bir hız için 1 ile 60 arasında bir sayı girin.

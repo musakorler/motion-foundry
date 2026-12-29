@@ -4,6 +4,8 @@ import {mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,writeFileSync} from
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {assemble} from '../src/assembly.js';
+import {ChildProcess} from 'node:child_process';
+import {captionText} from '../src/captions.js';
 import {workspace} from '../src/projects.js';
 import {checksum} from '../src/quality.js';
 import {run,tools} from '../src/runtime.js';
@@ -28,19 +30,19 @@ async function fixture(ws,id,duration){
   '-t',String(duration),'-c:v','libx264','-threads','1',file]);
  const hash=await checksum(file);
  // A stale display duration must neither authorize a long movie nor block a valid one.
- writeFileSync(join(dir,'report.json'),JSON.stringify({id,passed:true,qa:{hash,duration:id===long?3:180}}));
+ writeFileSync(join(dir,'report.json'),JSON.stringify({id,passed:true,qa:{hash,duration:id===long?3:1201}}));
  return {file,hash};
 }
 
 test('Studio checks the complete MP4 before generation, independently of display metadata or requested shot length',async t=>{
  const {ws,post}=await lab(t);
- const a=await fixture(ws,long,180),b=await fixture(ws,limit,121);
+ const a=await fixture(ws,long,1201),b=await fixture(ws,limit,1200);
  const check=async ids=>{
   const response=await post({ids});
   assert.equal(response.status,200);
   return response.json();
  };
- assert.deepEqual(await check([limit,long,long]),{ok:false,issues:[{id:long,reason:'duration',duration:180}]});
+ assert.deepEqual(await check([limit,long,long]),{ok:false,issues:[{id:long,reason:'duration',duration:1201}]});
  assert.deepEqual(await check([limit]),{ok:true,issues:[]});
  assert.deepEqual(readdirSync(ws.exports).sort(),[limit,long]);
  assert.deepEqual(readdirSync(ws.state),[]);
@@ -54,10 +56,10 @@ test('Studio checks the complete MP4 before generation, independently of display
 
 test('direct assembly identifies overlong sources and gives a specific remedy',async t=>{
  const {ws}=await lab(t);
- await fixture(ws,long,180);
+ await fixture(ws,long,1201);
  await assert.rejects(assemble(ws,edit(long)),err=>{
   assert.ok(err.message.includes(long),err.message);
-  assert.match(err.message,/180.*121.*trim.*Film/i);
+  assert.match(err.message,/1201.*1200.*trim.*Film/i);
   return true;
  });
  assert.deepEqual(readdirSync(ws.exports),[long]);
@@ -91,4 +93,47 @@ test('source checks accept bounded export IDs only, reject provider keys, and ne
  assert.deepEqual(await response.json(),{ok:false,issues:[{id:long,reason:'unverified'},{id:limit,reason:'unverified'}]});
  assert.deepEqual(readdirSync(ws.exports),[long]);
  assert.deepEqual(readdirSync(ws.state),[]);
+});
+
+async function captioned(ws,id,cues){
+ const folder=join(ws.exports,id),file=join(folder,'movie.mp4'),srt=join(folder,'input.srt');
+ mkdirSync(folder);
+ writeFileSync(srt,captionText(cues,'srt'));
+ await run(tools().ffmpeg,['-nostdin','-v','error','-f','lavfi','-i','color=s=160x90:r=4:d=15',
+  '-i',srt,'-map','0:v','-map','1:s','-c:v','libx264','-threads','1','-c:s','mov_text',file]);
+ rmSync(srt);
+ writeFileSync(join(folder,'report.json'),JSON.stringify({id,passed:true,qa:{hash:await checksum(file)}}));
+}
+
+test('source preflight decodes each subtitle stream once and counts the retained portion of every repeated cut',async t=>{
+ const {ws,post}=await lab(t);
+ await captioned(ws,limit,Array.from({length:16},(_,i)=>({startMs:i*500,endMs:i*500+400,text:'Metin '+i})));
+ const spawn=ChildProcess.prototype.spawn;
+ let decodes=0;
+ t.mock.method(ChildProcess.prototype,'spawn',function(options){
+  if(options.args.includes('0:s:0')&&options.args.includes('pipe:1'))decodes++;
+  return spawn.call(this,options);
+ });
+ const full={id:limit,duration:15},clips=Array(38).fill(full);
+ const check=async()=>await (await post({ids:[limit,limit],clips,fps:24})).json();
+ // 38 full cuts = 608, with eight cues excluded by a late in-point = 600.
+ assert.deepEqual(await check(),{ok:false,issues:[{id:limit,reason:'caption-limit'}]});
+ assert.equal(decodes,1);
+ clips[37]={id:limit,start:4,duration:11};
+ assert.deepEqual(await check(),{ok:true,issues:[]});
+ assert.equal(decodes,2);
+ clips[37]={id:limit,start:3.5,duration:11};
+ assert.deepEqual(await check(),{ok:false,issues:[{id:limit,reason:'caption-limit'}]});
+ assert.equal(decodes,3);
+ assert.deepEqual(readdirSync(ws.exports),[limit]);
+});
+
+test('invalid embedded text fails before a batch, including a selection with no edit list',async t=>{
+ const {ws,post}=await lab(t);
+ await captioned(ws,long,[{startMs:100,endMs:1000,text:'Private caption '.repeat(16).trim()}]);
+ for(const request of [{ids:[long]},{ids:[long],clips:edit(long).clips,fps:24}]){
+  assert.deepEqual(await (await post(request)).json(),{ok:false,issues:[{id:long,reason:'captions'}]});
+ }
+ await assert.rejects(assemble(ws,edit(long)),/Clip 1.*mov_text/);
+ assert.deepEqual(readdirSync(ws.exports),[long]);
 });

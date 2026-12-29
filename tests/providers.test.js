@@ -8,7 +8,7 @@ import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {workspace} from '../src/projects.js';
 import {tools,run} from '../src/runtime.js';
 import {generateOmni} from '../src/omni.js';
-import {models,checkAccess,generateClip,validateClip} from '../src/providers.js';
+import {models,checkAccess,generateClip,validateClip,validateBatch} from '../src/providers.js';
 
 const [omni,wan,seedance]=models;
 const fake='test:unusable-key';
@@ -257,4 +257,14 @@ test('Seedance rejects missing or silent audio and never automatically submits a
   assert.deepEqual(methods,['POST','GET']);
  }
  assert.deepEqual(readdirSync(ws.exports),[]);
+});
+
+test('validate every paid shot locally before approving a batch',()=>{
+ const {prompt,duration,consent,...shared}=request;
+ const batch={...shared,shots:[{prompt,duration},{prompt:'A dawn skyline.',duration}]};
+ assert.deepEqual(validateBatch(batch),{count:2,invoked:false});
+ assert.throws(()=>validateBatch({...batch,consent}));
+ for(const prompt of ['Follow @Image1','Show a speaking actor.','Dudak senkronu ile diyalog.']){
+  assert.throws(()=>validateBatch({...batch,shots:[batch.shots[0],{prompt,duration}]}),/No request was sent/);
+ }
 });

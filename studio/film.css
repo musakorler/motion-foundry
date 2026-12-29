@@ -88,6 +88,7 @@ label input,label select{display:block;width:100%;color:#f3f3f5}
 #volume{flex:1}
 #level{font-size:12px;min-width:36px;text-align:right}
 #mute{font-size:12px}
+.cadence{grid-template-columns:1fr 1fr;align-items:center;gap:12px;margin-top:10px}
 .summary{justify-content:space-between;color:var(--muted);font-size:12px;margin:16px 0}
 .summary strong{font-size:13px;color:#fff}
 #export,#result{display:block;text-align:center;width:100%}

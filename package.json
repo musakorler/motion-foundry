@@ -1,7 +1,7 @@
 {
   "name": "motion-foundry-studio",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Local motion studio for people and their creative agents",
   "type": "module",
   "engines": {
@@ -35,6 +35,7 @@
     "smoke:capacity": "node tests/capacity-smoke.js && node tests/gpu-smoke.js",
     "smoke:camera": "node tests/camera-smoke.js && node tests/promo-environment-smoke.js",
     "smoke:realism": "node tests/realism-layers-smoke.js && node tests/realism-smoke.js",
+    "smoke:speech": "node tests/speech-smoke.js",
     "smoke:finish": "node tests/finish-smoke.js",
     "smoke:cloud": "node tests/cloud-smoke.js",
     "smoke:video-tools": "node tests/video-tools-smoke.js",

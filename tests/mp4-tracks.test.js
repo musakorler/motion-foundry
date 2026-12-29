@@ -27,3 +27,18 @@ test('unknown, truncated and inconsistent layouts do not establish missing audio
   assert.equal(hasAudioTrack(bytes(malformed)),null);
  }
 });
+
+test('MP4 frame reporting separates audio runs, fragments and regular sample counts',async()=>{
+ const {videoSamples}=await import('../portable/mp4-tracks.js');
+ const u32=n=>{const data=Buffer.alloc(4);data.writeUInt32BE(n);return data};
+ const movie=count=>box('moov',audio,box('trak',box('tkhd',Buffer.alloc(12),u32(3)),
+  box('mdia',box('hdlr',Buffer.alloc(8),Buffer.from('vide')),
+   box('minf',box('stbl',box('stsz',Buffer.alloc(8),u32(count)))))));
+ const run=(id,count)=>box('traf',box('tfhd',u32(0),u32(id)),box('trun',u32(0),u32(count)));
+ const clip=Buffer.concat([movie(0),box('moof',run(3,48),run(1,87)),box('moof',run(3,24))]);
+ assert.equal(videoSamples(bytes(movie(144))),144);
+ assert.equal(videoSamples(bytes(clip)),72);
+ assert.equal(videoSamples(bytes(clip.subarray(0,-1))),null);
+ assert.equal(videoSamples(bytes(movie(0))),null);
+ assert.equal(videoSamples(bytes(box('moov',video))),null);
+});

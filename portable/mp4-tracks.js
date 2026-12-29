@@ -1,7 +1,7 @@
 // MediaRecorder may accept a live audio track yet return a video-only MP4.
 // Inspect track handlers in the local recording, never codec strings or mdat.
 // A non-standard or incomplete layout is inconclusive, not proof of silence.
-export function hasAudioTrack(buffer){
+function inspect(buffer,frames){
  const view=new DataView(buffer);
  const type=pos=>String.fromCharCode(...new Uint8Array(buffer,pos,4));
  let budget=8192;
@@ -35,8 +35,55 @@ export function hasAudioTrack(buffer){
   const {start,end}=handlers[0];
   if(end-start<12)return null;
   const handler=type(start+8);
-  if(handler==='soun')return true;
-  if(handler==='vide')video=true;
+  if(handler==='soun'&&!frames)return true;
+  if(handler!=='vide')continue;
+  if(!frames){video=true;continue}
+  if(video)return null;
+  video={track,media:media[0]};
  }
- return video?false:null;
+ if(!frames)return video?false:null;
+ if(!video)return null;
+ // Ordinary MP4 stores sample counts in stsz. Browser fragmented MP4
+ // typically has an empty stsz and one or more per-track trun boxes.
+ function single(parent,name){
+  if(!parent)return null;
+  const matches=children(parent,name);
+  return matches?.length===1?matches[0]:null;
+ }
+ function value(box,offset){
+  return box&&box.end-box.start>=offset+4?view.getUint32(box.start+offset):null;
+ }
+ const sizes=single(single(single(video.media,'minf'),'stbl'),'stsz');
+ let total=value(sizes,8);
+ if(total===null)return null;
+ const fragments=children({start:0,end:buffer.byteLength},'moof');
+ if(!fragments)return null;
+ if(fragments.length){
+  const header=single(video.track,'tkhd');
+  if(!header||header.end===header.start)return null;
+  const version=view.getUint8(header.start);
+  if(version>1)return null;
+  const id=value(header,version?20:12);
+  if(!id)return null;
+  for(const fragment of fragments){
+   const tracks=children(fragment,'traf');
+   if(!tracks?.length)return null;
+   for(const track of tracks){
+    const owner=value(single(track,'tfhd'),4);
+    if(!owner)return null;
+    if(owner!==id)continue;
+    const runs=children(track,'trun');
+    if(!runs?.length)return null;
+    for(const run of runs){
+     const count=value(run,4);
+     if(count===null)return null;
+     total+=count;
+    }
+   }
+  }
+ }
+ return total>0&&total<=10000?total:null;
 }
+export const hasAudioTrack=buffer=>inspect(buffer,false);
+// Sample count from recorder metadata, never a claim of decoded picture quality.
+export const videoSamples=buffer=>inspect(buffer,true);
