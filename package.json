@@ -43,13 +43,23 @@
     "connect": "node scripts/connect.js"
   },
   "dependencies": {
-    "@ffmpeg-installer/ffmpeg": "1.1.0",
-    "@ffprobe-installer/ffprobe": "2.1.2",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "esbuild": "0.28.2",
-    "hyperframes": "0.10.40",
-    "puppeteer-core": "25.19.0",
-    "three": "0.187.0",
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.81",
+    "puppeteer-core": "26.3.0",
+    "three": "0.188.0",
     "zod": "4.6.7"
+  },
+  "optionalDependencies": {
+    "@mkpkg/ffmpeg-darwin-arm64": "9.1.0",
+    "@mkpkg/ffmpeg-darwin-x64": "9.1.0",
+    "@mkpkg/ffmpeg-linux-arm64": "9.1.0",
+    "@mkpkg/ffmpeg-linux-x64": "9.1.0",
+    "@mkpkg/ffmpeg-win32-arm64": "9.1.0",
+    "@mkpkg/ffmpeg-win32-x64": "9.1.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

@@ -33,7 +33,7 @@ export async function compose(folder,p,score,options){
  // Keep native 2D projects self-contained and independent of WebGL.
  const spatial=p.promo?.scenes.some(s=>s.kind==='wind3d'||s.kind==='daylight3d');
  const art=spatial?'promo-3d':p.promo?'promo':'type';
- copyFileSync(join(hf,'../../dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js'),join(folder,'assets/gsap.min.js'));
+ copyFileSync(join(import.meta.dirname,'../../node_modules/gsap/dist/gsap.min.js'),join(folder,'assets/gsap.min.js'));
  const plugins=spatial?[await threeVendor(folder)]:[];
  await build({entryPoints:[join(import.meta.dirname,'../visual/'+art+'.js')],plugins,bundle:true,
   format:'iife',globalName:'TypeLayer',outfile:join(folder,'assets/scene.js')});

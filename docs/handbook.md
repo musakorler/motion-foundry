@@ -13,7 +13,7 @@ For your own characters, footage and locations, see the [Stories guide](stories.
 ## 1. Open Studio
 
 1. [Download the Studio ZIP](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) and extract the entire folder to a writable local disk outside cloud sync. `SETUP.html` explains installation. `START.html` opens the single-file editor.
-2. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm. [Open a terminal](first.md) in the folder containing `SETUP.html` and run `node scripts/launch.mjs`. On Mac, type `cd` followed by a space, drag the folder into Terminal and press Return before entering the command. No `.command` file is needed.
+2. Install [Node.js 26 LTS](https://nodejs.org/en/download) with npm. [Open a terminal](first.md) in the folder containing `SETUP.html` and run `node scripts/launch.mjs`. On Mac, type `cd` followed by a space, drag the folder into Terminal and press Return before entering the command. No `.command` file is needed.
 3. Initial setup downloads dependencies and runs tests. Keep the terminal open. If the browser does not open, copy the printed address, which may use a different port from 4318. Select **EN** if Studio opens in Turkish.
 4. To quit, wait for the export to finish, save and press **Ctrl+C** in the terminal. Use the same launch command next time.
 
@@ -83,7 +83,7 @@ Studio stores your work in the local folder. Installation and optional tool down
 
 Run commands in the folder containing `package.json`. Terminal examples assume your shell can find `node` and `npm`. See [installation options](setup.md) if needed.
 
-**If your terminal cannot find npm**, install [Node.js 24 LTS](https://nodejs.org/en/download) with npm and open a new terminal. Verify both `node -v` and `npm -v`. On Windows, use Command Prompt if your PowerShell policy restricts npm.
+**If your terminal cannot find npm**, install [Node.js 26 LTS](https://nodejs.org/en/download) with npm and open a new terminal. Verify both `node -v` and `npm -v`. On Windows, use Command Prompt if your PowerShell policy restricts npm.
 
 1. Save the `atelier-01` profile. Run `npm run mf -- init-series` to create a sample queue. If it already exists, back it up and edit the existing file.
 2. Open `projects/series/queue.json` in a plain text editor. Save this example as UTF-8. The `profile` value must match your saved ID.

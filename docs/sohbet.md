@@ -24,7 +24,7 @@ Paketi kendiniz hazırlamak için güvendiğiniz bir Git kopyasında `npm run pa
 
 ## Bir defa kurun
 
-[Node.js 24 LTS ve npm](https://nodejs.org/en/download) yüklü olmalı. Desteklenen en eski Node sürümü 22.19. Asistanınızın komut satırı aracı erişilebilir olmalı. İnternet bağlantısı ve gerektiğinde Chrome veya Chromium gerekir. Kurulum mevcut tarayıcıyı arar, bulamazsa uygun bir tarayıcı indirmeyi dener. Git veya Motion Foundry hesabı gerekmez.
+[Node.js 26 LTS ve npm](https://nodejs.org/en/download) yüklü olmalı. Desteklenen en eski Node sürümü 22.19. Asistanınızın komut satırı aracı erişilebilir olmalı. İnternet bağlantısı ve gerektiğinde Chrome veya Chromium gerekir. Kurulum mevcut tarayıcıyı arar, bulamazsa uygun bir tarayıcı indirmeyi dener. Git veya Motion Foundry hesabı gerekmez.
 
 Kullandığınız aracın altındaki **tek satırı** sohbete yapıştırın. İsterseniz `npx` ile başlayan kısmı doğrudan Terminal’de çalıştırabilirsiniz. Yalnızca kaynağını doğruladığınız paketleri kurun. `--yes` npm’in kurulum sorusunu onaylar. Asistan ayrıca izin isteyebilir.
 

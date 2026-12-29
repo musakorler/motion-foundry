@@ -6,11 +6,11 @@ import {accessSync,constants,existsSync,statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {root,tools} from './runtime.js';
+import {blenderSource,blenderVersion} from '../scripts/blender.js';
 import {lipSyncStatus} from './lip-sync.js';
 import {vaceStatus} from './vace.js';
 import {localModels} from './local-video.js';
-import {filesFor,profiles} from './weights.js';
-import registry from './wan-weights.json' with {type:'json'};
+import {filesFor,profiles,weightSource} from './weights.js';
 import manifest from '../package.json' with {type:'json'};
 import remotion from '../engines/remotion/package.json' with {type:'json'};
 
@@ -19,11 +19,11 @@ const names={
  chrome:'Chrome / Chromium',ffmpeg:'FFmpeg',ffprobe:'FFprobe',blender:'Blender',remotion:'Remotion',
  captions:'SubRip / WebVTT',whisper:'whisper.cpp',piper:'Piper',
  lipsync:'LatentSync 1.6',vace:'Wan VACE',
- comfyui:'ComfyUI',wan:'Wan 2.1'
+ comfyui:'ComfyUI',wan:'Wan 2.1 / 2.2'
 };
 const files={
  hyperframes:['hyperframes','bin/hyperframes.mjs','dist/cli.js','dist/runtimeVersion.js','dist/compileCache.js'],
- gsap:['hyperframes','dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js'],
+ gsap:['gsap','dist/gsap.min.js'],
  three:['three','build/three.module.js','build/three.core.js','LICENSE'],
  puppeteer:['puppeteer-core','lib/puppeteer/puppeteer-core.js'],
  esbuild:['esbuild','lib/main.js']
@@ -32,7 +32,7 @@ const binaries={
  chrome:['CHROME_PATH','https://www.google.com/chrome/'],
  ffmpeg:['HYPERFRAMES_FFMPEG_PATH','https://ffmpeg.org/download.html'],
  ffprobe:['HYPERFRAMES_FFPROBE_PATH','https://ffmpeg.org/download.html'],
- blender:['BLENDER_PATH','https://download.blender.org/release/Blender4.5/']
+ blender:['BLENDER_PATH',blenderSource]
 };
 const ready=note=>note?{available:true,note}:{available:true};
 const blocked=(issue,download)=>download?{available:false,issue,download}:{available:false,issue};
@@ -85,11 +85,12 @@ function wanStatus(info,t,model){
  const row=models.find(m=>m.blocks.length===1&&m.blocks[0]==='weights');
  if(!row)return blocked(t('Yerel model için önce şu engelleri giderin. ','Resolve these local model blockers first. ')+
   models[0].blocks.filter(b=>b!=='weights').join(', '));
+ const {repo,commit}=weightSource(row.id);
  const missing=filesFor(row.id,row.encoder).filter(f=>row.missing.includes(f.name));
  return blocked(t('Eksik model dosyalarını indirmeden önce model-files ile doğrulayın.',
   'Check missing weights with model-files before any download.'),{
    component:row.id+' '+row.encoder,files:missing.map(f=>f.name),bytes:missing.reduce((n,f)=>n+f.size,0),
-   source:'https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/'+registry.commit
+   source:'https://huggingface.co/'+repo+'/tree/'+commit
   });
 }
 
@@ -137,7 +138,7 @@ export async function inspectTools(ids,language='tr',model){
     return blocked(t('Çalıştırılabilir dosyanın ayarını kontrol edin. ','Check the executable setting. ')+
      (process.env[key]?key:'HYPERFRAMES_BROWSER_PATH'));
    return blocked(t('Yerel dosya bulunamadı. Kuruluysa şu yolu ayarlayın. ','Not found. If installed, set ')+key,
-    {component:id==='blender'?'Blender 4.5 LTS':names[id],source});
+    {component:id==='blender'?'Blender '+blenderVersion:names[id],source});
   }
   if(id==='remotion')return remotionStatus(t);
   if(id==='comfyui'||id==='wan'){

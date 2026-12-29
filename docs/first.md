@@ -21,7 +21,7 @@ If recording is unavailable, try another current desktop browser or open your sa
 
 ## 1. Run Studio locally
 
-[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm.
+[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) and extract the entire ZIP into a writable local folder outside cloud sync. Open `SETUP.html` for the offline instructions. Initial setup requires internet access. Install [Node.js 26 LTS](https://nodejs.org/en/download) with npm.
 
 | System | Open a terminal in the folder containing `SETUP.html` |
 | --- | --- |

@@ -36,9 +36,8 @@ export async function videoLayer(asset){
     Math.abs(frame.videoWidth/frame.videoHeight-asset.ratio)>1e-6)
    throw Error('Clip dimensions do not match the saved world.');
  }
- // A paused video does not advance a presentation clock. A seeked event
- // plus HAVE_CURRENT_DATA is enough to synchronously draw the decoded frame.
- // Never wait for playback, animation frames or a visible compositor.
+ // Chromium can fire seeked while drawImage still sees the previous frame.
+ // Also observe presentation, without depending on playback or a visible tab.
  function load(target){
   if(pending?.target===target)return pending.promise;
   pending?.cancel();
@@ -65,18 +64,32 @@ export async function videoLayer(asset){
    const on=(event,fn)=>frame.addEventListener(event,fn,{signal:controller.signal});
    on('error',()=>finish(Error('Unable to decode this clip. Check its container and codec.')));
    on('abort',job.cancel);
-   on('loadeddata',ready);
-   on('canplay',ready);
-   on('seeked',ready);
    try{
-    if(target===0&&!frame.hasAttribute('src'))frame.src=url;
-    else{
+    if(!frame.hasAttribute('src')){
+     on('loadeddata',ready);
+     on('canplay',ready);
+     frame.src=url;
+    }else{
+     let seeked=false,presented=false,fallback;
+     if(frame.requestVideoFrameCallback){
+      const handle=frame.requestVideoFrameCallback(()=>{
+       presented=true;
+       if(seeked)ready();
+      });
+      controller.signal.addEventListener('abort',()=>frame.cancelVideoFrameCallback(handle));
+     }
+     on('seeked',()=>{
+      seeked=true;
+      if(presented)return ready();
+      // Seeking within a held frame or in a hidden tab may not present again.
+      fallback=setTimeout(ready,100);
+     });
+     controller.signal.addEventListener('abort',()=>clearTimeout(fallback));
      // Chromium rounds internal timestamps to microseconds. WebM typically
      // stores whole milliseconds (24 fps frame 1 lands at 42 ms). Resolve
      // half-tick ties forward without jumping to the end of the clip.
      frame.currentTime=target+Math.min(tolerance,(frame.duration-target)/2);
     }
-    ready();
    }catch(e){finish(e)}
   });
   return job.promise;

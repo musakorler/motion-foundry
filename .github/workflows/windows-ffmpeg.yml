@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24.x'
+          node-version: '26.x'
           package-manager-cache: false
       - name: Use a temporary path with spaces and Turkish characters
         run: |
@@ -52,15 +52,16 @@ jobs:
           @'
           import assert from 'node:assert/strict';
           import {tmpdir} from 'node:os';
-          import ffmpeg from '@ffmpeg-installer/ffmpeg';
-          import ffprobe from '@ffprobe-installer/ffprobe';
+          import {resolve} from 'node:path';
           import {run, tools} from './src/runtime.js';
           assert.ok(tmpdir().endsWith('Çekim alanı'), tmpdir());
           const selected = tools();
-          for (const [name, binary] of Object.entries({ffmpeg, ffprobe})) {
-            assert.equal(selected[name], binary.path);
-            const {stdout} = await run(binary.path, ['-version']);
-            console.log(binary.path, stdout.split('\n')[0]);
+          for (const name of ['ffmpeg', 'ffprobe']) {
+            const file = resolve('node_modules', '@mkpkg', 'ffmpeg-win32-' + process.arch, 'bin', name + '.exe');
+            assert.equal(selected[name], file);
+            const {stdout} = await run(file, ['-version']);
+            assert.match(stdout.split('\n')[0], /version n?9\.1\b/i);
+            console.log(file, stdout.split('\n')[0]);
           }
           '@ | node --input-type=module
       - name: Render and probe a story via MCP and edit real clips
@@ -79,7 +80,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22.23.5'
+          node-version: '22.24.0'
           package-manager-cache: false
       - name: Verify managed upgrades under a Turkish TEMP on Node 22
         working-directory: Stüdyo İzmir
@@ -100,7 +101,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: '24.x'
+          node-version: '26.x'
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund --include=optional
       - run: node --test tests/*.test.js

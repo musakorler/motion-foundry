@@ -3,8 +3,8 @@ set -eu
 cd "$(dirname "$0")"
 # Node is installed under this checkout, with no system-wide PATH change.
 case "$(uname -s)" in Darwin) system=darwin; ext=tar.gz;; Linux) system=linux; ext=tar.xz;; *) echo "Use Install.cmd on Windows"; exit 1;; esac
-case "$(uname -m)" in arm64|aarch64) arch=arm64;; x86_64) arch=x64;; *) echo "Use Node 24 and the npm steps in README.md"; exit 1;; esac
-target="node-v24.24.0-$system-$arch"
+case "$(uname -m)" in arm64|aarch64) arch=arm64;; x86_64) arch=x64;; *) echo "Use Node 26 and the npm steps in README.md"; exit 1;; esac
+target="node-v26.15.1-$system-$arch"
 file="$target.$ext"
 tools="$PWD/.motion/tools.nosync"
 mkdir -p "$tools"
@@ -12,8 +12,8 @@ export PATH="$tools/$target/bin:$PATH"
 if ! node -e 'const [x,y]=process.versions.node.split(".").map(Number);process.exit(x>=24||(x===22&&y>=19)?0:1)' 2>/dev/null || ! command -v npm >/dev/null; then
   tmp=$(mktemp -d "$tools/setup-XXXXXXXX")
   trap 'rm -rf "$tmp"' EXIT
-  echo "Installing a private copy of Node.js 24"
-  curl -fsSL --retry 2 "https://nodejs.org/dist/v24.24.0/$file" -o "$tmp/$file"
+  echo "Installing a private copy of Node.js 26"
+  curl -fsSL --retry 2 "https://nodejs.org/dist/v26.15.1/$file" -o "$tmp/$file"
   expected=$(awk -v f="$file" '$2==f {print $1}' scripts/node.sha256)
   if command -v shasum >/dev/null; then hash=$(shasum -a 256 "$tmp/$file"); else hash=$(sha256sum "$tmp/$file"); fi
   [ -n "$expected" ] && [ "$(echo "$hash" | cut -c1-64)" = "$expected" ] || { echo "Invalid Node archive"; exit 1; }

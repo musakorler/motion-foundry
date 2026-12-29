@@ -41,11 +41,20 @@ async function smoke(){
   const json=data=>{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(data))};
   if(req.method==='GET'&&url.pathname==='/system_stats'){
    if(mode==='redirect'){res.writeHead(302,{Location:'/no-redirect'});res.end();return}
-   return json({devices:[{name:'Fixture GPU',type:'cuda',vram_total:48*1024**3,vram_free:44*1024**3}]});
+   return json({devices:[{name:'Fixture GPU',type:'cuda',vram_total:80*1024**3,vram_free:44*1024**3}]});
   }
   if(req.method==='GET'&&url.pathname==='/object_info'){
    const nodes=comfyNodes();
    if(mode==='unavailable')delete nodes.KSampler;
+   if(mode==='wan22'){
+    nodes.Wan22ImageToVideoLatent={};
+    nodes.KSamplerAdvanced=nodes.KSampler;
+    for(const model of ['wan-2.2-5b','wan-2.2-a14b']){
+     const [hi,,vae,lo]=filesFor(model);
+     nodes.UNETLoader.input.required.unet_name[0].push(hi.name,...(lo?[lo.name]:[]));
+     nodes.VAELoader.input.required.vae_name[0].push(vae.name);
+    }
+   }
    return json(nodes);
   }
   if(req.method==='POST'&&url.pathname==='/prompt'){
@@ -53,7 +62,7 @@ async function smoke(){
    for await(const chunk of req)text+=chunk;
    submitted=JSON.parse(text);posts++;
    const prefix=submitted.prompt['10'].inputs.filename_prefix;
-   images=Array.from({length:17},(_,i)=>({filename:prefix+'_'+String(i+1).padStart(5,'0')+'_.png',type:'output',subfolder:''}));
+   images=Array.from({length:submitted.prompt['7'].inputs.length},(_,i)=>({filename:prefix+'_'+String(i+1).padStart(5,'0')+'_.png',type:'output',subfolder:''}));
    if(mode==='count')images.pop();
    if(mode==='subfolder')images[0].subfolder='untrusted';
    if(mode==='traversal')images[0].filename=prefix+'_/../other.png';
@@ -81,7 +90,7 @@ async function smoke(){
   process.env.MOTION_COMFY_PORT=String(server.address().port);
   const info=await localModels(ws);
   assert.equal(info.online,true);assert.equal(info.inferenceTested,false);assert.equal(info.weightsVerified,false);
-  assert.equal(info.device.vramMiB,48*1024);assert.equal(info.selected,spec.model);
+  assert.equal(info.device.vramMiB,80*1024);assert.equal(info.selected,spec.model);
   assert.equal(posts,0);
   for(const [scenario,reason] of [
    ['redirect',/unavailable/],['unavailable',/nodes/],['job',/job ID/],['failure',/job failed/],
@@ -109,8 +118,18 @@ async function smoke(){
   const dir=join(ws.exports,result.id);
   assert.deepEqual(readdirSync(dir).sort(),['movie.mp4','report.json','source.json']);
   assert.deepEqual(read(join(dir,'source.json')),spec);
+  mode='wan22';
+  for(const [model,height,fps] of [['wan-2.2-5b',704,24],['wan-2.2-a14b',720,16]]){
+   await run(env.ffmpeg,['-v','error','-y','-f','lavfi','-i','testsrc2=size=1280x'+height+':rate='+fps,
+    '-frames:v',String(fps+1),'-threads','1',join(home,'%d.png')],{timeout:30000});
+   views=0;
+   const clip=await generateLocal(ws,{...spec,model});
+   assert.equal(views,fps+1);
+   assert.deepEqual(clip.native,{width:1280,height,fps});
+   assert.deepEqual([clip.qa.width,clip.qa.height,clip.qa.fps,clip.qa.frames,clip.qa.duration],[1280,720,fps,fps,1]);
+  }
   assert.deepEqual(unexpected,[]);
-  console.log('PASS · simulated loopback ComfyUI · 17 PNGs → 16 H.264 frames · 10 failures cleaned up · no model inference');
+  console.log('PASS · simulated loopback ComfyUI · Wan 2.1 and 2.2 · 16/24 fps · 10 failures cleaned up · no model inference');
  }finally{
   if(oldPort===undefined)delete process.env.MOTION_COMFY_PORT;else process.env.MOTION_COMFY_PORT=oldPort;
   server.closeAllConnections();server.close();

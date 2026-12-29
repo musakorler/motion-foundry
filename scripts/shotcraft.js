@@ -5,9 +5,9 @@ import {execFileSync} from 'node:child_process';
 import {pipeline} from 'node:stream/promises';
 import {root} from './blender.js';
 
-const rev='904cc60a5948149c203b9368ac9e162433e880f4';
-const sha='96234780b7cba0ed752546e3b11fb921aaac091c7f2c30b9b5813bb8afe10112';
-const base=join(root,'.motion','tools.nosync'),folder=join(base,'video-shotcraft');
+const rev='7c8f06b6720833a48809f2201d8085b78fa4a486';
+const sha='332bcc71b35f90d4f6c69d65e69ded1151f4c0659c1404837a327333b06b9004';
+const base=join(root,'.motion','tools.nosync'),folder=join(base,'video-shotcraft-'+rev.slice(0,12));
 export const shotcraft=join(folder,'references','shots');
 export async function installShotcraft(){
  if(existsSync(shotcraft)&&existsSync(join(folder,'LICENSE')))return;

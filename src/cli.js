@@ -186,7 +186,7 @@ try{
   case 'models':out(await localModels(ws));break;
   case 'model-files':{
    if(!arg||!rest[0]||!['fp8','fp16'].includes(rest[1])||rest.length>3||(rest[2]&&rest[2]!=='--download'))
-    throw Error('Use model-files wan-1.3b|wan-14b ComfyUI/models fp16|fp8 [--download]');
+    throw Error('Use model-files wan-1.3b|wan-14b|wan-2.2-5b|wan-2.2-a14b ComfyUI/models fp16|fp8 [--download]');
    const result=await modelFiles(arg,rest[0],rest[1],rest[2]==='--download');
    out(result);if(!result.verified)process.exitCode=2;break;
   }

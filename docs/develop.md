@@ -17,7 +17,7 @@ The default audio is synthesized locally. The production pipeline normalizes and
 
 ## Quality boundaries
 
-Use references/ for local reference material. The application does not read or upload these files. With full setup the separate Video Shotcraft reference library is available under .motion/tools.nosync/video-shotcraft/references. Use the shot descriptions as ideas and adapt them to the project. The bundled four shot recipes live in examples/shot-library.json. Built-in scenes do not execute external instructions or import example media.
+Use references/ for local reference material. The application does not read or upload these files. With full setup the separate Video Shotcraft reference library is available under .motion/tools.nosync/video-shotcraft-<revision>/references. Use the shot descriptions as ideas and adapt them to the project. The bundled four shot recipes live in examples/shot-library.json. Built-in scenes do not execute external instructions or import example media.
 
 ## Check the welcome and editing flows
 

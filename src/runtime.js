@@ -1,14 +1,13 @@
 import {shotcraft} from '../scripts/shotcraft.js';
 import {execFile,execFileSync} from 'node:child_process';
 import {existsSync,statSync,readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
 import {join,delimiter,resolve} from 'node:path';
 import {promisify} from 'node:util';
 import {root, localBlender} from '../scripts/blender.js';
 export {root};
 export const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
 export const run=promisify(execFile);
-const require=createRequire(import.meta.url), win=process.platform==='win32';
+const win=process.platform==='win32';
 export const hf=join(root,'node_modules/hyperframes/bin/hyperframes.mjs');
 const saved=join(root,'.motion/browser.txt');
 function locate(...paths){
@@ -21,7 +20,9 @@ function codec(name){
  const key='HYPERFRAMES_'+name.toUpperCase()+'_PATH';
  const override=process.env[key];
  if(override)return locate(resolve(override));
- try{return locate(require('@'+name+'-installer/'+name).path)||binary(name)}catch{return binary(name)}
+ // One optional platform package ships a matching encoder and probe.
+ const folder='ffmpeg-'+process.platform+'-'+process.arch;
+ return locate(join(root,'node_modules','@mkpkg',folder,'bin',name+(win?'.exe':'')))||binary(name);
 }
 export function tools(){
  const ffmpeg=codec('ffmpeg'),ffprobe=codec('ffprobe');
@@ -64,7 +65,7 @@ export async function diagnose(){
  }
  checks.shotcraft=existsSync(shotcraft)?'installed':'optional';
  const versions={};
- for(const pkg of ['three','hyperframes','esbuild','@modelcontextprotocol/sdk'])versions[pkg]=JSON.parse(readFileSync(join(root,'node_modules',pkg,'package.json'))).version;
+ for(const pkg of ['three','hyperframes','gsap','puppeteer-core','esbuild','@modelcontextprotocol/sdk'])versions[pkg]=JSON.parse(readFileSync(join(root,'node_modules',pkg,'package.json'))).version;
  const ok=t.engines.hyperframes&&['ffmpeg','ffprobe','chrome'].every(k=>!['missing','failed'].includes(checks[k]));
  const engines=Object.fromEntries(Object.entries(t.engines).map(([k,v])=>[k,ok&&v&&(k!=='blender'||checks.blender!=='failed')]));
  return {version,node:process.version,versions,checks,engines,ok};

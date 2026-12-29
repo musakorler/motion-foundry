@@ -2,7 +2,9 @@
 
 # Motion Foundry
 
-**[Studio indir](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip)**  ·  [Tek dosyayla dene](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry.html)  ·  [Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb)  ·  [MCP kurulumu](docs/sohbet.md)  ·  [English](docs/README.en.md)
+**[Güncel kaynak kodunu indir](https://github.com/musakorler/motion-foundry/archive/refs/heads/main.zip)** · Ana dalda FFmpeg 9.1, Blender 5.3.1 ve Wan 2.2 desteği bulunur. [Kurulum](docs/setup.md) · [Yerel modeller](docs/local-production.md) · [GPU defteri](docs/cloud.md)
+
+**[Studio 1.8.0 sürümünü indir](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip)**  ·  [Tek dosyayla dene](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry.html)  ·  [Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb)  ·  [MCP kurulumu](docs/sohbet.md)  ·  [English](docs/README.en.md)
 
 Çekimlerinizi kurgulayın, 2B ve 3B sahneler oluşturun, kendi sesinizle anlatın. Motion Foundry bilgisayarınızda çalışır. Bir model veya bulut hesabı bağlamadan başlayabilirsiniz.
 

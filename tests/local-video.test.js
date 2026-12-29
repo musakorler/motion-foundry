@@ -112,3 +112,48 @@ test('verified weights require the right SHA-256 even when file size is unchange
  assert.deepEqual(modified.files.map(f=>f.status),['conflict','verified','verified']);
  assert.equal(fetch.mock.callCount(),0);
 });
+
+test('Wan 2.2 uses the 5B VAE at 24 fps and passes the A14B latent between two experts',async t=>{
+ const base=temp(t),small='wan-2.2-5b',dual='wan-2.2-a14b';
+ const five=graph({...spec,model:small,duration:5,aspect:'9:16'},'fp16','five');
+ assert.equal(five['7'].class_type,'Wan22ImageToVideoLatent');
+ assert.deepEqual(five['7'].inputs,{width:704,height:1280,length:121,batch_size:1,vae:['3',0]});
+ assert.equal(five['1'].inputs.unet_name,'wan2.2_ti2v_5B_fp16.safetensors');
+ assert.equal(five['3'].inputs.vae_name,'wan2.2_vae.safetensors');
+ const two=graph({...spec,model:dual,duration:5},'fp8','two');
+ assert.deepEqual(two['7'].inputs,{width:1280,height:720,length:81,batch_size:1});
+ assert.equal(two['3'].inputs.vae_name,'wan_2.1_vae.safetensors');
+ assert.match(two['1'].inputs.unet_name,/high_noise_14B/);
+ assert.match(two['11'].inputs.unet_name,/low_noise_14B/);
+ assert.equal(two['8'].class_type,'KSamplerAdvanced');
+ assert.equal(two['8'].inputs.noise_seed,spec.seed);
+ assert.equal(two['8'].inputs.return_with_leftover_noise,'enable');
+ assert.equal(two['8'].inputs.end_at_step,two['13'].inputs.start_at_step);
+ assert.equal(two['13'].inputs.add_noise,'disable');
+ assert.deepEqual(two['13'].inputs.latent_image,['8',0]);
+ assert.deepEqual(two['9'].inputs.samples,['13',0]);
+ const files=await modelFiles(dual,base);
+ assert.equal(files.files.length,4);
+ assert.equal(files.missingBytes,files.files.reduce((sum,f)=>sum+f.size,0));
+ assert.notEqual(files.commit,(await modelFiles(spec.model,base)).commit);
+ assert.deepEqual(readdirSync(base),[]);
+});
+
+test('Wan 2.2 inventory requires the chosen latent, both A14B weights and the correct sampler',()=>{
+ const nodes=comfyNodes(),five=filesFor('wan-2.2-5b'),pair=filesFor('wan-2.2-a14b');
+ const check=id=>inventory(nodes,{type:'cuda',vramMiB:80*1024},{totalMiB:32*1024,freeDiskMiB:4096,codecs:true}).find(m=>m.id===id);
+ const small='wan-2.2-5b',dual='wan-2.2-a14b';
+ nodes.UNETLoader.input.required.unet_name[0].push(five[0].name,pair[0].name);
+ nodes.VAELoader.input.required.vae_name[0].push(five[2].name);
+ assert.deepEqual(check(small).missingNodes,['Wan22ImageToVideoLatent']);
+ assert.deepEqual(check(dual).missingNodes,['KSamplerAdvanced']);
+ nodes.Wan22ImageToVideoLatent={};
+ nodes.KSamplerAdvanced=nodes.KSampler;
+ assert.ok(check(small).eligible);
+ assert.deepEqual(check(dual).missing,[pair[3].name]);
+ nodes.UNETLoader.input.required.unet_name[0].push(pair[3].name);
+ assert.ok(check(dual).eligible);
+ delete nodes.KSampler;
+ assert.ok(check(dual).eligible);
+ assert.ok(!check(small).eligible);
+});

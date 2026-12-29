@@ -4,7 +4,7 @@
 
 ## Türkçe
 
-Studio'da `/realism` sayfasındaki **Blender** seçeneği düzenlenebilir bir kıyı sahnesi oluşturur. Yerel Blender 4.5 LTS gerekir. Bu sahne macOS üzerinde Blender 4.5.17 LTS ile denendi. Önce `npm run doctor` çıktısında Blender'ı kontrol edin. Zaten kuruluysa gerektiğinde `BLENDER_PATH` değişkenini çalıştırılabilir dosyaya yönlendirin. [İsteğe bağlı kurulum](setup.md) ayrı bir indirmedir.
+Studio'da `/realism` sayfasındaki **Blender** seçeneği düzenlenebilir bir kıyı sahnesi oluşturur. Kurucu Blender 5.3.1 kullanır. Intel işlemcili Mac’lerde 4.5.18 LTS kurulur. Sahne Linux’ta her iki sürümle kaydedilip tekrar açıldı. Önce `npm run doctor` çıktısında Blender'ı kontrol edin. Zaten kuruluysa gerektiğinde `BLENDER_PATH` değişkenini çalıştırılabilir dosyaya yönlendirin. [İsteğe bağlı kurulum](setup.md) ayrı bir indirmedir.
 
 Komut satırında aşağıdaki ayarları `settings.json` adıyla kaydedin. Bu örnekte zaman çizelgesi sekiz saniye ve 192 karedir. `samples` kare başına Cycles örnekleme sınırını, `seed` kıyı ve ağaç biçimlerindeki çeşitliliği belirler.
 
@@ -44,7 +44,7 @@ Komutun döndürdüğü `file` yolundaki `scene.blend` dosyasını açıp zaman 
 
 ## English
 
-Open Studio at `/realism` and choose **Blender** to create an editable coastal pavilion. Use a local Blender 4.5 LTS installation. The scene was tested on macOS with Blender 4.5.17 LTS. Check `npm run doctor` first. If Blender is already available, point `BLENDER_PATH` to the executable when needed. The [optional setup](setup.md) downloads a separate application.
+Open Studio at `/realism` and choose **Blender** to create an editable coastal pavilion. The installer selects Blender 5.3.1, or 4.5.18 LTS on Intel Macs. The scene was saved and reopened on Linux with both versions. Check `npm run doctor` first. If Blender is already available, point `BLENDER_PATH` to the executable when needed. The [optional setup](setup.md) downloads a separate application.
 
 For the CLI, save the JSON example above as `settings.json`. The first command previews the tool plan. After reviewing and approving the operation, substitute its `toolPlan.reviewId` for `REVIEW_ID` in the second command. Review again if the settings change. The example sets up 192 frames over eight seconds. The `samples` value limits Cycles samples per frame. The `seed` controls variation in the headlands and trees.
 

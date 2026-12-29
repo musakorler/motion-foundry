@@ -13,7 +13,7 @@
 ## Studio kurulumu
 
 1. [Studio ZIP dosyasını indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) ve tamamını yerel bir klasöre çıkarın. `SETUP.html` kurulum adımlarını gösterir. `START.html` tek dosyalık aracı açar.
-2. [Node.js 24 LTS](https://nodejs.org/en/download) ile npm’i kurun. Klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te `.command` dosyalarını açmanız gerekmez.
+2. [Node.js 26 LTS](https://nodejs.org/en/download) ile npm’i kurun. Klasörde [terminal açın](first.tr.md) ve `node scripts/launch.mjs` çalıştırın. Mac’te `.command` dosyalarını açmanız gerekmez.
 3. İlk çalıştırmada Three.js, HyperFrames, FFmpeg, FFprobe ve tarayıcı desteği hazırlanır. Kurulum internet gerektirir. Tarayıcı açılmazsa terminalde yazan adresi kullanın. Sonraki açılışlarda aynı komutu çalıştırın.
 4. Blender, Remotion ve Video Shotcraft için `node scripts/launch.mjs --full` kullanabilirsiniz. [Remotion lisansını](https://www.remotion.dev/license) ticari kullanımdan önce kontrol edin. Kurulum lisans satın almaz.
 

@@ -2,7 +2,9 @@
 
 # Motion Foundry
 
-**[Download Studio](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip)** · [Single HTML file](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry.html) · [Open in Colab](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb) · [Assistant setup](assistants.md) · [Türkçe](../README.md)
+**[Download the latest source](https://github.com/musakorler/motion-foundry/archive/refs/heads/main.zip)** · The main branch includes FFmpeg 9.1, Blender 5.3.1 and support for Wan 2.2. [Setup](setup.md) · [Local models](local-production.md) · [GPU notebook](cloud.md)
+
+**[Download Studio 1.8.0](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip)** · [Single HTML file](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry.html) · [Open in Colab](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb) · [Assistant setup](assistants.md) · [Türkçe](../README.md)
 
 Cut footage, animate graphics and 3D scenes, and add your own narration. Motion Foundry runs on your computer. The standard editor works without an AI subscription.
 

@@ -251,7 +251,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  function describeDevice(){
   const eligible=inventory?.models.filter(m=>m.eligible)??[];
   if(eligible.some(m=>m.id===localPreference))inventory={...inventory,selected:localPreference};
-  localPicker.replaceChildren(...eligible.map(m=>new Option(m.id+(m.id==='wan-14b'?t(' · büyük model',' · larger model'):
+  localPicker.replaceChildren(...eligible.map(m=>new Option((m.label??m.id)+(m.id==='wan-14b'?t(' · büyük model',' · larger model'):
    m.id==='wan-1.3b'?t(' · hafif model',' · lighter model'):''),m.id)));
   if(eligible.some(m=>m.id===inventory.selected))localPicker.value=inventory.selected;
   const candidate=inventory?.models.find(m=>m.id===inventory.selected)??inventory?.models[0];
@@ -338,8 +338,11 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   const charge=paid.length?[m.provider,m.label,paid.length+t(' ücretli klip',' paid clips'),cost+' s · '+native.value,images.length+t(' referans / klip',' refs per shot')].join(' · '):
     t('Buluta gönderim yok','No cloud requests');
   const details=paid.map(r=>(r.whole?t('Tüm hikâye','Whole story'):'#'+r.shot.index)+' · '+r.duration+'s').join('   ');
-  const resize=local.length||paid.length&&parseInt(resolution)>parseInt(native.value)?t('Kaynak yerelde büyütülür. Yeni ayrıntı üretilmez.','Sources are upscaled locally. No new detail is generated.'):'';
-  summary.textContent=[local.length?inventory.selected+' · 16 fps · '+(aspect==='16:9'?'832 × 480':'480 × 832')+t(' · sessiz yerel planlar ',' · silent local shots ')+local.map(r=>'#'+r.shot.index+' '+r.duration+' s'+(r.duration===r.shot.duration?'':' → '+Math.round(r.shot.duration*fps)+t(' kare',' frames'))).join(', '):'',
+  const selected=inventory?.models.find(m=>m.id===inventory.selected);
+  const [w,h]=selected?.native??[832,480];
+  const source=(selected?.label??inventory?.selected)+' · '+(selected?.fps??16)+' fps · '+(aspect==='16:9'?w+' × '+h:h+' × '+w);
+  const resize=local.length&&parseInt(resolution)>h||paid.length&&parseInt(resolution)>parseInt(native.value)?t('Kaynak yerelde büyütülür. Yeni ayrıntı üretilmez.','Sources are upscaled locally. No new detail is generated.'):'';
+  summary.textContent=[local.length?source+t(' · sessiz yerel planlar ',' · silent local shots ')+local.map(r=>'#'+r.shot.index+' '+r.duration+' s'+(r.duration===r.shot.duration?'':' → '+Math.round(r.shot.duration*fps)+t(' kare',' frames'))).join(', '):'',
    charge,details,...rows.filter(r=>r.clip.value&&r.hold.checked).map(r=>'#'+r.shot.index+t(' · Gerekirse son kare tutulacak.',' · Last frame hold allowed.')),extra?t('Model süreleri yukarı yuvarlandı. Fazlası kesilecek.','Model durations rounded up. Extra seconds will be trimmed.'):'',t('Teslim','Delivery')+' · '+technical,resize,problem].filter(Boolean).join('\n');
   summary.className=problem?'mf-warning':'';
   test.disabled=running||!paid.length||!(key.value.trim()||m.configured);

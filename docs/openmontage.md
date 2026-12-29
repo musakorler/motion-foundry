@@ -19,7 +19,7 @@
 Güvendiğiniz ayrı bir OpenMontage kurulumunuz varsa asistanı başlatmadan önce `MOTION_OPENMONTAGE_DIR` ortam değişkenine deponun mutlak yolunu verin. Adı belirtilmediğinde yalnızca eşleşen belgesel, podcast, kısa klip ve yerelleştirme işlerinde öneri çıkar. Yalnızca yerel çalışma, açık ret veya doğrulanmamış iddia durumunda öneri kapalıdır.
 
 - `not_configured` bir klasör belirtilmediğini, `unverified` ilgili tanımın doğrulanamadığını gösterir. Kurulum için ayrıca onay gerekir. Standart kurulum ses araçları içerebilir.
-- `matched` yalnızca ilgili YAML dosyasının SHA-256 özetinin [incelenen sürümle](https://github.com/OpenMontageInc/OpenMontage/tree/690db8771e3c8ee62ca1fdf5dd92f2a39721d0af/pipeline_defs) eşleştiğini gösterir. Satır sonları LF olarak karşılaştırılır. Çalışma ortamı, erişim izinleri, modeller ve ücretler ayrıca kontrol edilmelidir.
+- `matched` yalnızca ilgili YAML dosyasının SHA-256 özetinin [incelenen sürümle](https://github.com/OpenMontageInc/OpenMontage/tree/cdf36a075870201b164c1d865c00dbf7243c9ac0/pipeline_defs) eşleştiğini gösterir. Satır sonları LF olarak karşılaştırılır. Çalışma ortamı, erişim izinleri, modeller ve ücretler ayrıca kontrol edilmelidir.
 - Dublaj planı yalnızca zamanlama taşır. Kaynak metni, çeviriyi, konuşmacı iznini ve duyduğunuz son kaydı [ses kılavuzuna](sound.md) göre kontrol edin. Kullanıcının ayrıca onaylamadığı kayıt eklenmez.
 
 ## English reference

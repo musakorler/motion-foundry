@@ -13,7 +13,8 @@ import {run,tools} from './runtime.js';
 import {inspect} from './quality.js';
 import {png} from './worlds.js';
 import {saveJson} from './projects.js';
-import {profiles,filesFor} from './weights.js';
+import {filesFor} from './weights.js';
+import {profiles,wanSize} from './wan-profiles.js';
 
 const MiB=1024**2,GiB=1024*MiB;
 const modelIds=Object.keys(profiles);
@@ -54,23 +55,46 @@ function local(path,{payload,limit=MiB,timeout=5000,image=false}={}){
  });
 }
 const node=(class_type,inputs)=>({class_type,inputs});
+// 5B uses a 48-channel latent. A14B hands the noisy latent from the high
+// noise expert to the low noise expert without adding a second noise sample.
+function graphTypes(id){
+ const {lowNoise,vae}=profiles[id];
+ return {
+  latent:vae==='wan2.2_vae'?'Wan22ImageToVideoLatent':'EmptyHunyuanLatentVideo',
+  sampler:lowNoise?'KSamplerAdvanced':'KSampler',method:lowNoise?'euler':'uni_pc'
+ };
+}
 export function graph(input,encoder,prefix){
  const p=localClipSchema.parse(input);
- const [model,clip,vae]=filesFor(p.model,encoder);
- const [width,height]=p.aspect==='16:9'?[832,480]:[480,832];
- return {
+ const [model,clip,vae,lowNoise]=filesFor(p.model,encoder);
+ const {native:[width,height],fps}=wanSize(p.model,p.aspect);
+ const {latent,sampler,method}=graphTypes(p.model);
+ const shape={width,height,length:fps*p.duration+1,batch_size:1};
+ const base={positive:['5',0],negative:['6',0],sampler_name:method,scheduler:'simple'};
+ const shift=lowNoise?5:8,ti2v=latent==='Wan22ImageToVideoLatent';
+ const nodes={
   '1':node('UNETLoader',{unet_name:model.name,weight_dtype:'default'}),
   '2':node('CLIPLoader',{clip_name:clip.name,type:'wan',device:'default'}),
   '3':node('VAELoader',{vae_name:vae.name}),
-  '4':node('ModelSamplingSD3',{model:['1',0],shift:8}),
+  '4':node('ModelSamplingSD3',{model:['1',0],shift}),
   '5':node('CLIPTextEncode',{clip:['2',0],text:p.prompt}),
   '6':node('CLIPTextEncode',{clip:['2',0],text:p.negative??''}),
-  '7':node('EmptyHunyuanLatentVideo',{width,height,length:16*p.duration+1,batch_size:1}),
-  '8':node('KSampler',{seed:p.seed,steps:30,cfg:6,sampler_name:'uni_pc',scheduler:'simple',
-   denoise:1,model:['4',0],positive:['5',0],negative:['6',0],latent_image:['7',0]}),
-  '9':node('VAEDecode',{samples:['8',0],vae:['3',0]}),
+  '7':node(latent,ti2v?{...shape,vae:['3',0]}:shape),
+  '9':node('VAEDecode',{samples:[lowNoise?'13':'8',0],vae:['3',0]}),
   '10':node('SaveImage',{images:['9',0],filename_prefix:prefix})
  };
+ if(lowNoise){
+  nodes['8']=node(sampler,{...base,model:['4',0],latent_image:['7',0],steps:20,cfg:4,
+   add_noise:'enable',noise_seed:p.seed,start_at_step:0,end_at_step:10,return_with_leftover_noise:'enable'});
+  nodes['11']=node('UNETLoader',{unet_name:lowNoise.name,weight_dtype:'default'});
+  nodes['12']=node('ModelSamplingSD3',{model:['11',0],shift});
+  nodes['13']=node(sampler,{...base,model:['12',0],latent_image:['8',0],steps:20,cfg:3,
+   add_noise:'disable',noise_seed:0,start_at_step:10,end_at_step:20,return_with_leftover_noise:'disable'});
+ }else{
+  nodes['8']=node(sampler,{...base,seed:p.seed,steps:ti2v?20:30,cfg:ti2v?5:6,
+   denoise:1,model:['4',0],latent_image:['7',0]});
+ }
+ return nodes;
 }
 function choices(nodes,type,input){
  const list=nodes[type]?.input?.required?.[input];
@@ -78,25 +102,27 @@ function choices(nodes,type,input){
  return Array.isArray(list?.[0])?list[0]:Array.isArray(options)?options:[];
 }
 export function inventory(nodes,device,hardware){
- const types=['UNETLoader','CLIPLoader','VAELoader','ModelSamplingSD3','CLIPTextEncode',
-  'EmptyHunyuanLatentVideo','KSampler','VAEDecode','SaveImage'];
- const slots=['unet_name','clip_name','vae_name'].map((name,i)=>choices(nodes,types[i],name));
+ const common=['UNETLoader','CLIPLoader','VAELoader','ModelSamplingSD3','CLIPTextEncode','VAEDecode','SaveImage'];
+ const slots={diffusion_models:choices(nodes,'UNETLoader','unet_name'),text_encoders:choices(nodes,'CLIPLoader','clip_name'),
+  vae:choices(nodes,'VAELoader','vae_name')};
  const encoders=device.type==='cuda'?['fp8','fp16']:['fp16'];
- const encoder=encoders.find(e=>slots[1].includes(filesFor(modelIds[0],e)[1].name))??encoders[0];
+ const encoder=encoders.find(e=>slots.text_encoders.includes(filesFor(modelIds[0],e)[1].name))??encoders[0];
  return modelIds.map(id=>{
+  const {latent,sampler,method}=graphTypes(id);
   const files=filesFor(id,encoder);
-  const missing=files.filter((f,i)=>!slots[i].includes(f.name)).map(f=>f.name);
-  const missingNodes=types.filter(type=>!Object.hasOwn(nodes,type));
+  const missing=files.filter(f=>!slots[f.directory].includes(f.name)).map(f=>f.name);
+  const missingNodes=[...common,latent,sampler].filter(type=>!Object.hasOwn(nodes,type));
   const minimumGiB=profiles[id].minimumGiB+(encoder==='fp16'?4:0);
   const blocks=[];
   if(missing.length)blocks.push('weights');
   if(missingNodes.length||!choices(nodes,'CLIPLoader','type').includes('wan')||
-    !choices(nodes,'KSampler','sampler_name').includes('uni_pc')||!choices(nodes,'KSampler','scheduler').includes('simple'))blocks.push('nodes');
+    !choices(nodes,sampler,'sampler_name').includes(method)||!choices(nodes,sampler,'scheduler').includes('simple'))blocks.push('nodes');
   if(!hardware.codecs)blocks.push('codecs');
   if(!['cuda','mps','xpu'].includes(device.type))blocks.push('accelerator');
   if(hardware.totalMiB+(device.type==='cuda'?device.vramMiB:0)<minimumGiB*1024)blocks.push('memory');
   if(hardware.freeDiskMiB<1024)blocks.push('disk');
-  return {id,encoder,minimumGiB,missing,missingNodes,blocks,weightsBytes:files.reduce((sum,f)=>sum+f.size,0),eligible:!blocks.length};
+  const {label,fps,native}=profiles[id];
+  return {id,label,fps,native,encoder,minimumGiB,missing,missingNodes,blocks,weightsBytes:files.reduce((sum,f)=>sum+f.size,0),eligible:!blocks.length};
  });
 }
 export async function localModels(ws){
@@ -167,13 +193,13 @@ export async function generateLocal(ws,input,progress=()=>{}){
   await fetchFrames(job,id.toLowerCase(),frames,{width,height,length});
   const movie=join(tmp,'movie.mp4');
   // Preserve all native detail. Pad the short edge to achieve the exact ratio.
-  const [w,h]=width>height?[864,486]:[486,864];
-  await run(env.ffmpeg,['-v','error','-nostdin','-framerate','16','-i',join(frames,'%d.png'),'-an',
+  const {output:[w,h],fps}=wanSize(p.model,p.aspect);
+  await run(env.ffmpeg,['-v','error','-nostdin','-framerate',String(fps),'-i',join(frames,'%d.png'),'-an',
    '-vf','pad='+w+':'+h+':(ow-iw)/2:(oh-ih)/2:color=black','-c:v','libx264','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',movie],{timeout:120000});
-  const qa=await inspect(movie,{width:w,height:h,fps:16,duration:p.duration,audio:false,background:'#000000',ink:'#ffffff'},env);
+  const qa=await inspect(movie,{width:w,height:h,fps,duration:p.duration,audio:false,background:'#000000',ink:'#ffffff'},env);
   rmSync(frames,{recursive:true});
   const report={id,model:p.model,engine:'local-video',encoder:m.encoder,seed:p.seed,job,passed:true,synthetic:true,qa,
-   native:{width,height,fps:16},humanReviewRequired:true};
+   native:{width,height,fps},humanReviewRequired:true};
   saveJson(join(tmp,'source.json'),p);
   saveJson(join(tmp,'report.json'),report);
   renameSync(tmp,dir);tmp=null;

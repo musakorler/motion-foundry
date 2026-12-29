@@ -18,7 +18,7 @@ If npx reports `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, the failure can occur before M
 
 ## Start Studio on Mac, Windows or Linux
 
-Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm. Open a new terminal inside the extracted folder containing `SETUP.html` and `package.json`. On Windows, type `cmd` in the folder’s address bar in File Explorer. On Mac, type `cd` followed by a space in Terminal, drag the extracted folder into the window and press Return. On Linux, open a terminal in the folder.
+Install [Node.js 26 LTS](https://nodejs.org/en/download) with npm. Open a new terminal inside the extracted folder containing `SETUP.html` and `package.json`. On Windows, type `cmd` in the folder’s address bar in File Explorer. On Mac, type `cd` followed by a space in Terminal, drag the extracted folder into the window and press Return. On Linux, open a terminal in the folder.
 
 Run this command on first use and every time you want to open Studio.
 
@@ -38,9 +38,9 @@ The launcher installs dependencies, sets up base tools, runs tests and opens you
 | `node scripts/launch.mjs --no-start` | Prepare the base tools without starting the server. |
 | `node scripts/launch.mjs --no-open` | Start the server without opening the browser. Open the printed URL yourself. |
 
-On Linux, Chrome needs its system libraries and the browser interface requires a graphical desktop. Linux ARM users should supply compatible Chromium and Blender binaries. Windows ARM64 users may need their own FFmpeg and FFprobe executables.
+On Linux, Chrome needs its system libraries and the browser interface requires a graphical desktop. Linux ARM users should supply compatible Chromium and Blender binaries. The lockfile provides FFmpeg and FFprobe 9.1 together for x64 and ARM64 on Linux, macOS and Windows. Other architectures need compatible system tools including a build with libx264.
 
-**Manual npm setup.** Developers can use Node 24 LTS or compatible Node 22.19+ and npm. Run `npm ci`, `npm run setup`, `npm test`, then `npm start`. Keep optional dependencies enabled. For individual extras, use `npm run setup -- --remotion`, `npm run setup -- --blender` or `npm run setup -- --shotcraft`.
+**Manual npm setup.** Developers can use Node 26 LTS or compatible Node 22.19+ and npm. Run `npm ci`, `npm run setup`, `npm test`, then `npm start`. Keep optional dependencies enabled. The project selects explicit media tool paths first, then local platform binaries, then system tools. Check the selected versions with `npm run doctor`. Studio uses Puppeteer Core 26 independently of the 25.x version required by HyperFrames. For individual extras, use `npm run setup -- --remotion`, `npm run setup -- --blender` or `npm run setup -- --shotcraft`.
 
 **Manual full setup.** The separate command `npm run setup -- --full` also configures local assistant clients. The generated settings stay in the project and are ignored by Git. Existing files are kept. To skip client settings use `npm run setup -- --full --no-connect`. Search the shot library with `npm run mf -- shots camera` and open a guide with `npm run mf -- shot camera/depth-layer-moves`.
 
@@ -63,7 +63,7 @@ Each smoke test creates a temporary three-second, 24 fps export, checks its deco
 | --- | --- |
 | CHROME_PATH | Absolute path to Chrome or Chromium executable |
 | HYPERFRAMES_FFMPEG_PATH, HYPERFRAMES_FFPROBE_PATH | Override the platform packages with current trusted executables |
-| BLENDER_PATH | Existing Blender executable, preferably Blender 4.5 LTS |
+| BLENDER_PATH | Existing Blender executable. The private installer uses 5.3.1, or 4.5.18 LTS on Intel Macs. |
 | MOTION_SHOTCRAFT_ARCHIVE | Local tar.gz of the pinned Video Shotcraft revision. The same hash check applies |
 
 If browser setup fails, launch Chrome once, verify your OS dependencies and set CHROME_PATH. If a hash check fails, stop and use a verified distribution. Never disable Gatekeeper. Existing system Blender is reused. Otherwise the installer verifies the official archive, mounts the macOS image read-only and checks signatures before and after copying. No administrator account is needed for the project’s own files.

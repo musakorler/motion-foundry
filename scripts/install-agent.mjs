@@ -27,7 +27,7 @@ async function main(){
     flags.some(f=>!['--full','--upgrade'].includes(f)))throw Error(help);
  const full=flags.includes('--full'),upgrade=flags.includes('--upgrade');
  const [major,minor]=process.versions.node.split('.').map(Number);
- if(major<22||major===22&&minor<19)throw Error('Install Node.js 24 LTS with npm. Minimum 22.19.');
+ if(major<22||major===22&&minor<19)throw Error('Install Node.js 26 LTS with npm. Minimum 22.19.');
  for(const name of ['MOTION_GEMINI_KEY','MOTION_FAL_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY','FAL_KEY'])delete process.env[name];
  const cfg=locations(client);
  const outer=join(dirname(source),'package.json');

@@ -1,6 +1,6 @@
 @rem Called from Install.cmd in its local environment. Do not change the user's PATH.
 @echo off
-set "version=v24.24.0"
+set "version=v26.15.1"
 set "stem=node-%version%-win-x64"
 set "tools=.motion\tools.nosync"
 set "private=%tools%\%stem%"
@@ -59,7 +59,7 @@ echo Cannot unpack Node. Check free space, permissions and concurrent setup. 1>&
 :cleanup
 rmdir /s /q "%stage%"
 :manual
-echo Install Node.js 24 LTS x64 with npm from https://nodejs.org/ and reopen your assistant. 1>&2
+echo Install Node.js 26 LTS x64 with npm from https://nodejs.org/ and reopen your assistant. 1>&2
 exit /b 1
 :incomplete
 echo Private Node folder is incomplete or incompatible. Preserved %private%. See docs\setup.md. 1>&2

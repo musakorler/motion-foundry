@@ -2,16 +2,18 @@
 
 [Örnek defteri incele](../examples/cloud-video.ipynb) · [Google Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb) · [Cihaz seçenekleri](production-options.md) · [English](#english)
 
-Studio bilgisayarınızda tek çekimlik bir Jupyter defteri oluşturur. İndirmek için hesap gerekmez. Defter, çalıştırdığınız ortamda [Wan 2.1](https://github.com/Wan-Video/Wan2.1) ile metinden sessiz video üretmek için hazırlanır. Önce bir saniye deneyin. Üretim 1–5 saniye ve 16 fps ile sınırlıdır. Sonucu indirip yerelde kurgulayabilirsiniz.
+Studio bilgisayarınızda tek çekimlik bir Jupyter defteri oluşturur. İndirmek için hesap gerekmez. Defter, çalıştırdığınız ortamda [Wan 2.1](https://github.com/Wan-Video/Wan2.1) veya [Wan 2.2](https://github.com/Wan-Video/Wan2.2) ile metinden sessiz video üretmek için hazırlanır. Önce bir saniye deneyin. Klipler 1–5 saniye sürer. Wan 2.2 5B saniyede 24, diğer modeller 16 kare üretir. Python 3.11+ ve CUDA destekli PyTorch 2.6+ gerekir. Sonucu indirip yerelde kurgulayabilirsiniz.
 
 Planınızda 5 saniyeyi aşan bir çekim varsa defteri indirmeden önce Studio’da çekimi bölün veya süreyi destekleyen bir araç seçin. Örneğin 10 saniyelik bir çekimi 0–5 ve 5–10 saniye olarak planlayın. Her parçayı ayrı üretin ve kesim yerindeki hareketi kontrol edin.
 
 | Model | Yatay MP4 | Dikey MP4 | Defterin kontrol ettiği boş alan |
 | --- | --- | --- | --- |
-| [Wan 1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers) | 854 × 480 | 480 × 854 | 10 GiB GPU belleği, 20 GiB disk |
-| [Wan 14B](https://huggingface.co/Wan-AI/Wan2.1-T2V-14B-Diffusers) | 1280 × 720 | 720 × 1280 | 36 GiB GPU belleği, 52 GiB disk |
+| [Wan 2.2 5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) | 1280 × 720 | 720 × 1280 | 20 GiB GPU belleği, 35 GiB disk |
+| [Wan 2.2 A14B](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers) | 1280 × 720 | 720 × 1280 | 40 GiB GPU belleği, 85 GiB disk |
+| [Wan 2.1 1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers) | 854 × 480 | 480 × 854 | 10 GiB GPU belleği, 20 GiB disk |
+| [Wan 2.1 14B](https://huggingface.co/Wan-AI/Wan2.1-T2V-14B-Diffusers) | 1280 × 720 | 720 × 1280 | 36 GiB GPU belleği, 52 GiB disk |
 
-1.3B modelinde kısa kenar 480 pikseldir. 832 × 480 veya dikey eşdeğeri orantılı büyütülür ve merkezden kırpılır. 14B modelinde 720p doğal üretim boyutudur. Kontrol eşikleri uygulama tercihidir. Yeterli sistem belleği, uyumlu sürücüler ve çalışma süresi de gerekir. Bir üst çözünürlükte dışa aktarmak modele yeni ayrıntı eklemez.
+Wan 2.2 5B, 1280 × 704 görüntüye iki yanda veya üstte ve altta sekizer piksel siyah kenar ekler. A14B iki ayrı model ağırlığı kullanır. Wan 2.1 1.3B modelinde kısa kenar 480 pikseldir. 832 × 480 veya dikey eşdeğeri orantılı büyütülür ve merkezden kırpılır. 14B modelinde 720p doğal üretim boyutudur. Kontrol eşikleri uygulama tercihidir. Yeterli sistem belleği, uyumlu sürücüler ve çalışma süresi de gerekir. Bir üst çözünürlükte dışa aktarmak modele yeni ayrıntı eklemez.
 
 ## Bir defter nasıl çalıştırılır?
 
@@ -24,9 +26,9 @@ Planınızda 5 saniyeyi aşan bir çekim varsa defteri indirmeden önce Studio�
 
 ## English
 
-Create a notebook in **Cloud GPU**. Select Colab, Kaggle, Runpod or Jupyter and a short prompt. Review the file and host costs before uploading. Only the prompt and settings travel with the code. Base64 offers no privacy. Use a private, internet-enabled Python kernel with CUDA PyTorch. Run preflight first, then review and authorize package installation, model download and GPU inference separately. The final cell writes and decodes a silent MP4. Download the result, stop the runtime and import your file into Studio.
+Create a notebook in **Cloud GPU**. Select Colab, Kaggle, Runpod or Jupyter and a short prompt. Review the file and host costs before uploading. Only the prompt and settings travel with the code. Base64 offers no privacy. Use a private, internet-enabled Python 3.11+ kernel with CUDA PyTorch 2.6+. Run preflight first, then review and authorize package installation, model download and GPU inference separately. The final cell writes and decodes a silent MP4. Download the result, stop the runtime and import your file into Studio.
 
-The 1.3B preset scales and center-crops a native 832 × 480 frame to 854 × 480. The 14B preset generates 1280 × 720. Portrait swaps the dimensions. Each clip lasts 1–5 seconds at 16 fps. For a longer shot, split it in the storyboard before downloading or choose a tool that supports the duration. A 10-second shot can use two five-second notebooks. Check motion continuity at the cut. Memory checks are conservative application thresholds, not benchmarks. The release tests simulate CUDA and model inference and run the actual encoder. They cannot confirm your provider access, costs or output quality.
+Wan 2.2 5B runs at 24 fps and pads 1280 × 704 to 1280 × 720. A14B uses two experts for 1280 × 720 at 16 fps. The Wan 2.1 1.3B preset scales and center-crops a native 832 × 480 frame to 854 × 480. The 14B preset generates 1280 × 720. Portrait swaps the dimensions. Each clip lasts 1–5 seconds. Both Wan 2.1 presets use 16 fps. For a longer shot, split it in the storyboard before downloading or choose a tool that supports the duration. A 10-second shot can use two five-second notebooks. Check motion continuity at the cut. The application uses estimated memory thresholds. Actual requirements depend on the model, runtime and device. The release tests simulate CUDA and model inference and run the actual encoder. They cannot confirm your provider access, costs or output quality.
 
 ```sh
 node src/cli.js cloud-notebook examples/cloud-video.json > shot.ipynb

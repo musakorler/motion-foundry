@@ -61,7 +61,7 @@ export async function renderRealism(ws,input,onStage=()=>{}){
 
 export async function createPavilion(ws,input,onStage=()=>{}){
  const settings=pavilionSchema.parse(input),{blender}=tools();
- if(!blender)throw Error('Blender 4.5 LTS required. Check BLENDER_PATH.');
+ if(!blender)throw Error('Blender required. Check BLENDER_PATH.');
  return publish(ws,'pavilion',settings,'scene.blend',async(file,temp)=>{
   onStage('Blender · Cycles');
   await run(blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','1',

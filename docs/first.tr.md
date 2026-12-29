@@ -23,7 +23,7 @@ Tarayıcı kayıt yapamıyorsa güncel bir masaüstü tarayıcısı deneyin veya
 
 ## 1. Studio’yu yerel olarak çalıştırın
 
-[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 24 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
+[ZIP’i indirin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) ve tamamını bulut eşitlemesi dışında yazabildiğiniz bir klasöre çıkarın. Çevrimdışı kurulum rehberi `SETUP.html` dosyasındadır. İlk kurulum için internet gerekir. [Node.js 26 LTS](https://nodejs.org/en/download) ve beraberindeki npm’i kurun.
 
 | Sistem | `SETUP.html` dosyasının bulunduğu klasörde terminal açın |
 | --- | --- |
