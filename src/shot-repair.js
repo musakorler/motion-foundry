@@ -2,7 +2,7 @@
 // CFR frame numbers are zero-based, and every endFrame is exclusive.
 import {randomUUID} from 'node:crypto';
 import {lstatSync,mkdirSync,mkdtempSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {basename,join,resolve} from 'node:path';
 import {z} from 'zod';
 import {assemblySchema,exportId,maxSourceSeconds,mp4,probe,snapshot,source,syntheticOrigin} from './assembly.js';
 import {captionText,readSubtitles} from './captions.js';
@@ -109,9 +109,11 @@ export async function repairShots(ws,input,onStage=()=>{}){
   await segment(ffmpeg,dir,parts,src,cursor,frames-cursor,fps);
   writeFileSync(join(dir,'parts.txt'),parts.join(''));
   const file=join(dest,'movie.mp4');
-  await run(ffmpeg,[...encode,'-protocol_whitelist','file','-f','concat','-safe','1','-i',join(dir,'parts.txt'),
-   ...mp4,'-i',src.file,'-map','0:v:0','-map','1:a:0?','-map','1:s?','-c','copy','-movflags','+faststart',
-   '-map_metadata','-1','-map_chapters','-1','-fs',String(512*MiB),file],options);
+  // Resolve relative part names inside the private folder, as in assembly.
+  // A Windows drive letter in the list URL breaks older FFmpeg concat readers.
+  await run(resolve(ffmpeg),[...encode,'-protocol_whitelist','file','-f','concat','-safe','1','-i','parts.txt',
+   ...mp4,'-i',basename(src.file),'-map','0:v:0','-map','1:a:0?','-map','1:s?','-c','copy','-movflags','+faststart',
+   '-map_metadata','-1','-map_chapters','-1','-fs',String(512*MiB),'result/movie.mp4'],{...options,cwd:dir});
   onStage('Repair · verifying timeline and original sound');
   reason='Repaired movie failed frame or audio validation. No new export saved.';
   const out=await probe(ffprobe,file);

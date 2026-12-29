@@ -1,4 +1,5 @@
 import {reviewShots} from '../src/shot-review.js';
+import {ChildProcess} from 'node:child_process';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
@@ -94,7 +95,19 @@ test('125 s archive chain retains real MP4 captions, retimes cuts, and preserves
  assert.equal(source(ws,mixed).synthetic,true);
  assert.deepEqual(await readSubtitles(ffmpeg,mixed.file),cues);
  assert.deepEqual(parseSrt(readFileSync(mixed.srt,'utf8')),cues);
+ const spawn=ChildProcess.prototype.spawn;
+ let repairCall;
+ const monitor=t.mock.method(ChildProcess.prototype,'spawn',function(options){
+  if(options.args.includes('concat'))repairCall=options;
+  return spawn.call(this,options);
+ });
  const patched=await repairShots(ws,{base:mixed.id,fps:24,replacements:[{id,startFrame:2928,endFrame:2952}]});
+ monitor.mock.restore();
+ assert.ok(repairCall.cwd);
+ const {args}=repairCall;
+ assert.deepEqual(args.flatMap((a,i)=>a==='-i'?[args[i+1]]:[]),['parts.txt','input.mp4']);
+ assert.equal(args.at(-1),'result/movie.mp4');
+ assert.equal(args[args.indexOf('-safe')+1],'1');
  assert.deepEqual(await readSubtitles(ffmpeg,patched.file),cues);
  assert.equal(source(ws,patched).synthetic,true);
  const clips=[{id:patched.id,start:124,duration:1},{id:patched.id,duration:1},{id:patched.id,start:123,duration:1}];
