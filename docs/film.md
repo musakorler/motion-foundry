@@ -40,6 +40,8 @@ Set **Aspect ratio** to 16:9. Open **Output ratios** and select 9:16 and 1:1. Wi
 | Cut and speed | Choose 0.25–600 seconds of source. 0.5× doubles the duration. 1× keeps real time. 1.5× and 2× shorten the cut. Timing rounds to whole frames. Slow motion may repeat frames. |
 | Framing | Source, 16:9, 9:16, 1:1, 4:5 or 2.39:1. **Fit** keeps all content and adds black bars if necessary. **Fill and crop** uses the selected focus. Use **Fit** if faces, wildlife or embedded captions are near an edge. |
 | Size | **Source** uses the displayed short edge. 720, 1080 and 2160 are short-edge targets. For example, 9:16 at 1080 gives 1080 × 1920. Dimensions are rounded to even numbers and capped at 3840 on the long edge and 2160 on the short edge. Upscaling does not recover detail. |
+| Frame rate | **Source** follows the input average within 1–60 fps. Choose a specific delivery rate when required. Resampling can repeat or drop frames. Choose long enough cuts to include a frame at both source and delivery rates. |
+| Subtitles | The first plain mov_text, WebVTT or SubRip stream follows the cut order and speed. Film checks the embedded output against the retimed text and saves SRT and WebVTT copies. Check warnings for omitted tracks, unsupported formatting or timing. |
 | Colour | **Natural** skips the creative grade. **Doc** gently increases contrast and reduces saturation. **Warm** and **Cool** shift colour balance. **Mono** increases contrast in black and white. Browser appearance is approximate. |
 | Title and fades | The opening title takes up to 80 characters, in the lower left for up to four output seconds. Optional in and out fades affect both picture and existing sound for up to 0.4 s each. |
 | Audio | The first audio stream is mixed to stereo at 48 kHz. **Mute** or 0% removes it. 100% applies unity gain. 200% doubles the amplitude and may clip. A silent source remains silent. |
@@ -54,9 +56,17 @@ For multiple visual layers, use [Stories](stories.md). Its short clips loop sile
 | WebM | VP9 · Opus stereo | Compatible web players |
 | MOV | ProRes 422 · 10-bit 4:2:2 · 24-bit PCM stereo | [Editing handoff](https://ffmpeg.org/ffmpeg-codecs.html#ProRes). Allow more storage. Transcoding an eight-bit original cannot add missing colour information. |
 
+### Check the result
+
+For a 1280 × 720 recording, **9:16 → Fill and crop** keeps roughly 404 × 720 source pixels before enlargement to 720 × 1280. Check the retained area and upscaling warning in the result. Requesting 4K at 60 fps in 16:9 produces 3840 × 2160 at 60 fps. Detail and motion are still limited by the original capture.
+
+Plain subtitles can have up to 600 cues with two lines and 240 characters per cue, within 20 minutes. Each caption must fit a non-overlapping time interval. Check the sidecar files in the export folder and open the encoded movie with subtitle playback enabled.
+
+The report records input and output hashes, measured frame rate, retained picture area and warnings. For an uploaded file, the synthetic origin is unknown (`synthetic: null`). Use the verified export ID for subsequent edits to preserve existing provenance.
+
 ### Professional review
 
-- **Picture.** Use SDR footage. Convert flagged HDR or wide-gamut footage to an approved SDR version in a colour-managed workflow first. Inputs are limited to 8192 pixels per side and 36 megapixels total. Output uses a constant rate based on the source average, bounded to 1–60 fps. Inspect motion and lip sync with variable-rate material.
+- **Picture.** Use SDR footage. Convert flagged HDR or wide-gamut footage to an approved SDR version in a colour-managed workflow first. Inputs are limited to 8192 pixels per side and 36 megapixels total. By default, output uses a constant rate based on the source average, bounded to 1–60 fps. Inspect motion and lip sync with variable-rate material.
 - **Sound.** When enabled, [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) targets −16 LUFS and −2 dBTP before final gain and fades. Finite measurements allow two passes. Check the measured integrated loudness and true peak of the actual output. Very short or silent clips may lack a measurement. [EBU R 128](https://tech.ebu.ch/publications/r128) recommends −23 LUFS average programme loudness. Follow the recipient's current delivery specification for final mixing and checks.
 - **Editorial.** Watch the whole encoded file. Review factual accuracy, spoken context, opening and closing words, colour and permissions. Disclose speed changes in documentary work. Technical checks cannot establish editorial approval.
 
@@ -64,7 +74,7 @@ For multiple visual layers, use [Stories](stories.md). Its short clips loop sile
 
 ## Re-edit a verified export
 
-Choose an existing verified SDR MP4 ID from `recent_exports`. The source limit is 121 seconds and 512 MiB. For a longer original use **Edit film** in Studio. Replace the placeholder below with the real ID and save the JSON in a private folder. Call `edit_export` or `node src/cli.js edit-export edit.json`. Review the tools and use the returned review ID for that exact edit. See [tool review](tool-review.md).
+Choose an existing verified SDR MP4 ID from `recent_exports`. The source limit is 1200 seconds (20 minutes) and 512 MiB. For a longer original use **Edit film** in Studio. Replace the placeholder below with the real ID and save the JSON in a private folder. Call `edit_export` or `node src/cli.js edit-export edit.json`. Review the tools and use the returned review ID for that exact edit. See [tool review](tool-review.md).
 
 ```json
 {
@@ -72,11 +82,11 @@ Choose an existing verified SDR MP4 ID from `recent_exports`. The source limit i
   "settings": {
     "cuts": [{"start": 5, "end": 7}, {"start": 0, "end": 1}],
     "aspect": "9:16", "aspects": ["9:16", "1:1"], "fit": "cover",
-    "focusX": 0.4, "focusY": 0.5, "speed": 1, "size": "720",
+    "focusX": 0.4, "focusY": 0.5, "speed": 1, "size": "720", "fps": 30,
     "title": "", "look": "natural", "format": "mp4",
     "volume": 1, "fade": false, "normalize": false, "adaptive": true
   }
 }
 ```
 
-Replace `cuts` with top-level `start` and `end` inside settings for a single interval. Omit `aspects` for one file. Otherwise its first element must match `aspect`, with no duplicates. Omit `adaptive` to use the original encoding profile. [Device and cloud](production-options.md) explains the adaptive option.
+Replace `cuts` with top-level `start` and `end` inside settings for a single interval. Omit `aspects` for one file. Otherwise its first element must match `aspect`, with no duplicates. Omit `fps` to follow the source or set a number from 1 to 60. Omit `adaptive` to use the original encoding profile. Try the [optional CPU benchmark](benchmark.md) before changing the profile. [Device and cloud](production-options.md) explains the adaptive option.

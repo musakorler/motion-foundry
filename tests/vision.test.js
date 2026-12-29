@@ -13,6 +13,7 @@ test('the runtime probe cannot imply a film passed or a model ran',()=>{
 
 test('sampling stays inside shot bounds and deduplicates very short shots',()=>{
  assert.deepEqual(planVisionFrames(80,24,{samples:5}).map(s=>s.frame),[8,24,40,56,72]);
+ assert.deepEqual(planVisionFrames(72000,60).map(s=>s.frame),[12000,36000,60000]);
  const ids=planVisionFrames(48,24,{ends:[1/24,1,2],samples:3});
  assert.deepEqual(ids.map(s=>s.frame),[0,4,12,20,28,36,44]);
  assert.deepEqual(ids.map(s=>s.shot),[1,2,2,2,3,3,3]);
@@ -27,7 +28,7 @@ test('malformed cuts, zones, references, inputs and online providers are rejecte
   {contactZones:[{shot:2,x:0,y:0,width:1,height:1}]},
   {contactZones:[{shot:1,x:.5,y:0,width:.6,height:1}]}
  ]) assert.throws(()=>planVisionFrames(24,24,options));
- for (const [count,fps] of [[15000,60],[0,24],[72,72],[24,0]]) assert.throws(()=>planVisionFrames(count,fps));
+ for (const [count,fps] of [[72001,60],[0,24],[72,72],[24,0]]) assert.throws(()=>planVisionFrames(count,fps));
  await assert.rejects(reviewVision('unused.mp4',{references:[{}]}),/references/);
 });
 

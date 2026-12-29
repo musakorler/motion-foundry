@@ -6,8 +6,17 @@ let tr=navigator.language.startsWith('tr');
 try{tr=(localStorage.getItem('mf.lang')||(tr?'tr':'en'))==='tr'}catch{}
 const t=(a,b)=>tr?a:b;
 const words={
+ voiceDraft:['Metinden ses taslağı · Piper','Voice draft from text · Piper'],
+ voiceHint:['Yapılandırılan yerel modelle bir önizleme oluşturun. Ses ve model kullanım haklarını kontrol edin.','Preview with your configured local model. Check usage rights for the voice and model.'],
+ voiceMissing:['Yerel Piper ayarı gerekli · MOTION_PIPER_BIN ve MOTION_PIPER_MODEL','Set up local Piper · MOTION_PIPER_BIN and MOTION_PIPER_MODEL'],
+ line:['Okunacak metin','Narration text'],previewVoice:['Ses taslağı oluştur','Create voice preview'],
+ listen:['Dinledim, bu konuma ekle','I listened, add here'],
+ autoText:['Konuşmadan altyazı · Whisper','Captions from speech · Whisper'],
+ asrHint:['Yalnızca bu MP4’ün sesi yerelde işlenir. Kaydetmeden önce tüm metni ve zamanlamayı gözden geçirin.','Only this MP4’s audio is processed locally. Check every line and its timing before saving.'],
+ asrMissing:['Yerel whisper.cpp ayarı gerekli · MOTION_WHISPER_BIN ve MOTION_WHISPER_MODEL','Set up local whisper.cpp · MOTION_WHISPER_BIN and MOTION_WHISPER_MODEL'],
+ spoken:['Konuşma dili','Spoken language'],detect:['Otomatik algıla','Auto-detect'],transcribe:['Altyazı taslağı çıkar','Draft captions'],
  title:['Ses ve altyazı','Sound & captions'],film:['Video düzenle','Edit video'],
- source:['Çıktılardan MP4 seçin · en çok 121 sn','Choose an exported MP4 · up to 121 s'],
+ source:['Çıktılardan MP4 seçin · en çok 20 dk','Choose an exported MP4 · up to 20 min'],
  empty:['Önce Film’de bir MP4 kaydedin.','Save an MP4 in Film to get started.'],
  hint:['Zamanı seçip ses veya altyazı ekleyin. Önizleme yaklaşıktır. Sonucu kaydettikten sonra dinleyin.',
   'Seek to the moment you want, then add audio or a caption. Preview is approximate. Listen to the saved mix.'],
@@ -27,7 +36,7 @@ const words={
 };
 const word=key=>t(...words[key]);
 const video=$('video'),source=$('source'),rate=48000;
-let token,items=[],current,tracks=[],cues=[],busy=false,ready=false,ctx,bed,playing=[],animation,highlight;
+let maxSourceSeconds=1200,token,items=[],current,tracks=[],cues=[],busy=false,ready=false,ctx,bed,playing=[],animation,highlight;
 const pos=()=>Math.round(video.currentTime*1000);
 const total=()=>Math.round((current?.duration||0)*1000);
 const presetMs={whoosh:480,click:80,impact:320};
@@ -126,7 +135,7 @@ function validate(){
  $('lang').disabled=busy;
  $('seek').disabled=!ready;
  $('pick').disabled=$('effect').disabled=tracks.length>=12;
- $('addCue').disabled=cues.length>=240;
+ $('addCue').disabled=cues.length>=600;
  $('approval').hidden=!uploads;
  $('problem').textContent=problem;
  $('export').disabled=busy||!ready||!!problem||(uploads&&!$('rights').checked);
@@ -200,7 +209,7 @@ $('addCue').onclick=()=>{
 };
 function parseSrt(text){
  const blocks=text.replace(/\r\n?/g,'\n').trim().split(/\n[ \t]*\n+/);
- if(blocks.length>240)throw Error(t('En fazla 240 altyazı.','Up to 240 captions.'));
+ if(blocks.length>600)throw Error(t('En fazla 600 altyazı.','Up to 600 captions.'));
  function stamp(s){
   const match=/^(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(s);
   if(!match)return NaN;
@@ -313,12 +322,14 @@ function show(data){
 }
 $('export').onclick=async()=>{
  validate();if($('export').disabled)return;
+ if(cues.length&&current.captions&&!confirm(t('Bu kopyada yeni altyazılar mevcut altyazıların yerini alacak. Devam edilsin mi?',
+   'New captions will replace the existing subtitles in this copy. Continue?')))return;
  video.pause();$('output').pause();busy=true;validate();
  $('status').textContent=t('Yerelde hazırlanıyor…','Processing locally…');
  try{
   const payload={id:current.id,bedGain:+$('bed').value,tracks:[],cues:cues.map(({startMs,endMs,text})=>({startMs,endMs,text:text.trim()}))};
-  for(const {kind,sound,startMs,gain,buffer} of tracks){
-   const track={kind,sound,startMs,gain};
+  for(const {kind,sound,startMs,gain,buffer,synthetic} of tracks){
+   const track={kind,sound,startMs,gain,synthetic};
    if(buffer)track.audioHash=(await api('finish-audio',wav(buffer))).audioHash;
    payload.tracks.push(track);
   }
@@ -333,7 +344,7 @@ function choose(){
  if(current&&(tracks.length||cues.length||+$('bed').value!==1)&&!confirm(t('Videoyu değiştirip düzenlemeleri temizleyeyim mi?','Switch video and reset the edits?'))){
   source.value=current.id;return;
  }
- video.pause();current=item;ready=false;tracks=[];cues=[];
+ clearDraft();video.pause();current=item;ready=false;tracks=[];cues=[];
  $('rights').checked=false;$('bed').value=1;$('level').value='100%';
  if(bed)bed.gain.value=1;
  $('sourceError').textContent='';
@@ -342,8 +353,8 @@ function choose(){
  $('empty').hidden=true;video.hidden=false;
  $('duration').textContent=item.duration.toFixed(3)+' s';$('seek').max=item.duration;
  video.onloadedmetadata=()=>{
-  ready=Number.isFinite(video.duration)&&video.duration<=121.05;
-  if(!ready)$('sourceError').textContent=t('En fazla 121 saniyelik bir MP4 seçin.','Select an MP4 up to 121 seconds.');
+  ready=Number.isFinite(video.duration)&&video.duration<=maxSourceSeconds+.05;
+  if(!ready)$('sourceError').textContent=t('En fazla 20 dakikalık bir MP4 seçin.','Select an MP4 up to 20 minutes.');
   validate();updateTime();
  };
  video.onerror=()=>{
@@ -356,7 +367,13 @@ async function init(){
  labels();
  try{
   const [session,list]=await Promise.all([api('session'),api('deliveries')]);token=session.token;
-  items=list.filter(i=>i.format==='mp4'&&i.duration>0&&i.duration<=121);
+  maxSourceSeconds=session.maxSourceSeconds;
+  $('asrMissing').hidden=!!session.speech?.whisper;
+  $('voiceMissing').hidden=!!session.speech?.piper;
+  $('transcribe').disabled=!session.speech?.whisper;
+  $('scriptLine').disabled=!session.speech?.piper;
+  $('spoken').value=tr?'tr':'en';
+  items=list.filter(i=>i.format==='mp4'&&i.duration>0&&i.duration<=maxSourceSeconds);
   for(const i of items)source.add(new Option(i.title+' · '+i.duration.toFixed(2)+' s · '+i.width+'×'+i.height,i.id));
   const id=new URLSearchParams(location.search).get('id');
   if(id&&!items.some(i=>i.id===id)){
@@ -368,4 +385,51 @@ async function init(){
   choose();
  }catch(e){$('sourceError').textContent=e.message}
 }
+
+let draft;
+const take=$('take'),line=$('scriptLine');
+function clearDraft(){
+ take.pause();
+ if(draft)URL.revokeObjectURL(draft.url);
+ draft=null;take.removeAttribute('src');take.load();take.hidden=$('addTake').hidden=true;
+ $('speak').disabled=line.disabled||!line.value.trim();
+}
+line.oninput=clearDraft;
+take.onplay=()=>{video.pause();$('output').pause()};
+take.onended=()=>{if(draft)$('addTake').hidden=false};
+$('speak').onclick=async()=>{
+ if(busy||line.disabled||!line.value.trim())return;
+ clearDraft();video.pause();busy=true;validate();
+ $('audioError').textContent=t('Ses hazırlanıyor…','Preparing voice…');
+ try{
+  const {wav}=await api('finish-narration',{text:line.value.trim().replace(/\s+/g,' '),consent:'PREVIEW_LOCAL_VOICE'});
+  const blob=new Blob([Uint8Array.from(atob(wav),c=>c.charCodeAt(0))],{type:'audio/wav'});
+  draft={buffer:await decode(blob),url:URL.createObjectURL(blob)};
+  take.src=draft.url;take.hidden=false;
+  $('audioError').textContent=t('Eklemek için taslağı dinleyin.','Listen through the draft to add it.');
+ }catch(e){$('audioError').textContent=e.message}
+ finally{busy=false;validate()}
+};
+$('addTake').onclick=()=>{
+ if(!draft||busy||$('addTake').hidden)return;
+ if(tracks.length>=12||pos()+Math.ceil(draft.buffer.length/48)>total()){
+  $('audioError').textContent=t('Yeterli yer yok. Sesi kısaltın veya konumu değiştirin.','No room for this track. Shorten the line or move the playhead.');
+  return;
+ }
+ tracks.push({kind:'voice',sound:'upload',buffer:draft.buffer,synthetic:true,name:'Piper',startMs:pos(),gain:1});
+ $('rights').checked=false;clearDraft();rebuild();
+};
+$('transcribe').onclick=async()=>{
+ if(!ready||busy||$('transcribe').disabled)return;
+ if(cues.length&&!confirm(t('Taslak hazır olunca mevcut altyazıları değiştireyim mi?','Replace the current captions once the draft is ready?')))return;
+ video.pause();busy=true;validate();$('cueError').textContent=t('Konuşma çözümleniyor…','Transcribing speech…');
+ try{
+  const result=await api('finish-transcribe',{id:current.id,language:$('spoken').value,consent:'TRANSCRIBE_LOCAL'});
+  const problem=cueIssue(result.cues);
+  if(problem)throw Error(problem);
+  cues=result.cues;rebuild();
+  $('cueError').textContent=t('Taslak hazır. Sesi dinleyip satırları doğrulayın.','Draft ready. Listen and verify each line.');
+ }catch(e){$('cueError').textContent=e.message}
+ finally{busy=false;validate()}
+};
 init();

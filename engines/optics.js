@@ -2,13 +2,16 @@ import * as T from 'three';
 
 // Depth-aware lens blur with a bounded circle of confusion, linear highlights
 // and deterministic dither. The focus plane tracks the requested point of aim.
-export function optics(renderer,camera,width,height){
+export function optics(renderer,camera,width,height,look={}){
  const hdr=renderer.extensions.has('EXT_color_buffer_float');
  const image=new T.WebGLRenderTarget(width,height,{
   type:hdr?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(width,height,T.UnsignedIntType),
   samples:width<=1920?Math.min(4,renderer.capabilities.maxSamples):0
  });
  const uniforms={
+  // An 8-bit target clips at 1. Use a soft shoulder below clipping there.
+  threshold:{value:hdr?1:.75},spillGain:{value:hdr?1:4},
+  gain:{value:2**(look.exposure??0)},saturation:{value:look.saturation??1},bloom:{value:look.bloom??1},
   frame:{value:image.texture},depth:{value:image.depthTexture},radius:{value:0},seed:{value:0},
   near:{value:camera.near},far:{value:camera.far},focus:{value:0},pixel:{value:new T.Vector2(1/width,1/height)}
  };
@@ -16,7 +19,7 @@ export function optics(renderer,camera,width,height){
   uniforms,depthWrite:false,depthTest:false,
   vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`uniform sampler2D frame,depth;
-  uniform vec2 pixel;uniform float near,far,radius,focus,seed; varying vec2 p;
+  uniform vec2 pixel;uniform float near,far,radius,focus,seed,gain,saturation,bloom,threshold,spillGain; varying vec2 p;
   float z(vec2 uv){return near*far/(far-(far-near)*texture2D(depth,uv).x);}
   void main(){
     float d=z(p);
@@ -30,11 +33,12 @@ export function optics(renderer,camera,width,height){
       vec2 uv=p+u*pixel*r;
       float w=smoothstep(.25,1.,r)*smoothstep(.68,.99,z(uv)/d);
       base+=w*texture2D(frame,uv).rgb;samples+=w;
-      spill+=max(vec3(0.),min(vec3(6.),texture2D(frame,p+u*pixel*8.).rgb)-1.);
+      spill+=max(vec3(0.),min(vec3(6.),texture2D(frame,p+u*pixel*8.).rgb)-threshold)*spillGain;
     }
     vec2 vignette=p-.5;
-    vec3 col=(base/samples+.014*spill)*(1.07-.62*dot(vignette,vignette));
-    gl_FragColor=vec4(col,1.);
+    vec3 col=(base/samples+.014*bloom*spill)*(1.07-.62*dot(vignette,vignette));
+    col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,saturation);
+    gl_FragColor=vec4(max(vec3(0.),col)*gain,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     float grain=fract(52.982*fract(dot(gl_FragCoord.xy+seed,vec2(.06711056,.00583715))));

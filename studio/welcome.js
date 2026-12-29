@@ -128,7 +128,7 @@ function count(){$('count').textContent=$('prompt').value.length+' / 32000'}
 function sync(){
  const promo=mode==='promo',auto=mode==='auto';
  if(promo)pauseSample();
- count();$('importBox').hidden=mode!=='ai';$('ai-options').hidden=!promo&&mode!=='ai';
+ count();$('importBox').hidden=mode!=='ai';$('ai-options').hidden=auto;
  $('samples').hidden=promo;$('promo-copy').hidden=!promo;$('direct').hidden=promo||auto;
  $('plan').textContent=promo?t('Tanıtım planını göster →','Preview promo →'):t('Planı göster →','Preview plan →');
  $('question').textContent=promo?t('Neyi tanıtmak istiyorsun?','What are you promoting?'):t('Fikrini yaz veya söyle','Write or dictate your idea');
@@ -264,7 +264,7 @@ function download(r){
  const tools=make('div','','down'),save=link(t('İndir ↓','Download ↓'),r.url);
  save.download=r.id+'.'+format;tools.append(save);
  if(format!=='mov'){const view=link(t('İzle','Watch'),r.url);view.target='_blank';view.rel='noopener';tools.append(view)}
- if(format==='mp4'&&info.duration<=121&&info.bytes<=512*1024*1024)
+ if(format==='mp4'&&info.duration<=session.maxSourceSeconds&&info.bytes<=512*1024*1024)
   tools.append(link(t('Ses ve altyazı','Sound and captions'),'/finish?id='+encodeURIComponent(r.id)));
  if(r.captions)for(const ext of ['srt','vtt']){
   const sub=link(ext.toUpperCase()+' ↓','/exports/'+r.id+'/captions.'+ext);
@@ -735,7 +735,7 @@ async function plan(saved){
  }
  if($('duration').value)request.duration=+$('duration').value;
  if(mode!=='auto'&&mode!=='promo'&&$('format').value!=='auto')request.format=$('format').value;
- if(mode==='ai'||mode==='promo'){
+ if(mode!=='auto'){
   if($('resolution').value!=='auto')request.resolution=$('resolution').value;
   if($('fps').value!=='auto')request.fps=+$('fps').value;
  }
@@ -765,16 +765,28 @@ async function plan(saved){
  }
  else{
   if(route==='story'){
-   const e=result.episode,ctl=result.controls;
+   const e=result.episode;
    body.append(make('p',e.width+' × '+e.height+' · '+e.duration+' s · '+e.fps+' fps · '+result.format.toUpperCase()+'\n'+t('Kilitli evren ','Locked world ')+result.world.slice(0,12)+'\n'+result.sourceNames.join('  ·  ')));
-   const motion=[ctl.direction===-1?t('Sola','Left'):ctl.direction===1?t('Sağa','Right'):'',ctl.zoom===1?t('Yakınlaş','Push in'):ctl.zoom===-1?t('Uzaklaş','Pull back'):'',result.title].filter(Boolean);
+   const motion=(result.motions||[]).map(m=>[m.name,m.hold&&t('Sabit','Hold'),
+    m.direction===-1?t('Sola','Left'):m.direction===1?t('Sağa','Right'):'',
+    m.vertical===-1?t('Yukarı','Up'):m.vertical===1?t('Aşağı','Down'):'',
+    m.jump&&t('Sıçrama','Jump'),m.zoom===1?t('Yakınlaş','Push in'):m.zoom===-1?t('Uzaklaş','Pull back'):''].filter(Boolean).join(' '));
+   if(result.title)motion.push(result.title);
    body.append(make('p',(motion.join(' · ')||t('Mevcut hareketler korunur.','Existing motion is preserved.'))+'\n'+t('Düzenleyicide yeni bir bölüm açılır. Kaynak çizimlerin kimliği sabit kalır. Tanınmayan eylemler otomatik üretilmez.','Opens a new episode. Source art stays locked. Unrecognized actions are not generated.')));
   }else{
    const p=result.settings;
    const bounds=p.cuts?p.cuts.map(c=>c.start+'–'+c.end+' s').join(' → '):t('Başlangıç ','Start ')+p.start+' s';
-   body.append(make('p',[bounds+' · '+(p.duration?t('Süre ','Length ')+p.duration+' s':t('dosya sonuna kadar','to end')),p.aspects?.join(' + ')||p.aspect,p.speed+'×',p.look,p.format.toUpperCase(),p.title].filter(Boolean).join(' · ')));
+   body.append(make('p',[bounds+' · '+(p.duration?t('Süre ','Length ')+p.duration+' s':t('dosya sonuna kadar','to end')),p.aspects?p.aspects.length+t(' dosya · ',' files · ')+p.aspects.join(' + '):p.aspect,p.size&&p.size+'p',p.fps&&p.fps+' fps',
+    p.speed+'×',p.look,p.fade&&t('Kararma','Fade'),p.normalize&&t('Ses dengeleme','Normalize audio'),p.volume===0&&t('Sessiz','Muted'),p.format.toUpperCase(),p.title].filter(Boolean).join(' · ')));
   }
   body.append(toolSummary(result.toolPlan));
+  if(route==='film'){
+   const {captions,narration}=result.toolPlan||{};
+   if(captions?.requiresTranscription)body.append(make('p',captions.note));
+   if(narration?.tool==='draft_narration')body.append(make('p',narration.note));
+   if(captions?.requiresTranscription||narration?.tool==='draft_narration')
+    body.append(link(t('Kayıtlı bir çıktıyı aç →','Open a saved export →'),'/finish'));
+  }
   if(result.toolPlan?.canProceed){
    body.append(button(route==='film'?t('Araçları onayla ve video seç →','Approve tools and choose footage →'):
     t('Araçları onayla ve sahneyi aç →','Approve tools and open scene →'),()=>launch(result),'hot'));

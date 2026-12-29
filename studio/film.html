@@ -127,6 +127,11 @@
         <label><span data-t="format"></span><select id="format"><option value="mp4">MP4 · H.264</option><option value="webm">WebM · VP9</option><option value="mov">MOV · ProRes</option></select></label>
         <label><span data-t="size"></span><select id="size"><option value="source" data-t="original"></option><option>720</option><option>1080</option><option>2160</option></select></label>
       </div>
+      <label class="cadence"><span data-t="fps"></span><select id="fps">
+        <option value="source" data-t="original"></option>
+        <option>23.976</option><option>24</option><option>25</option><option>29.97</option><option>30</option>
+        <option>48</option><option>50</option><option>59.94</option><option>60</option>
+      </select></label>
       <label class="toggle"><input id="adaptive" type="checkbox"><span data-t="adaptive"></span></label>
       <details id="ratios" hidden>
         <summary><span id="ratioTitle" data-t="ratios"></span> <span id="ratioSummary"></span></summary>

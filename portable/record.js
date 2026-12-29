@@ -1,6 +1,6 @@
 // Real-time browser capture. Canvas and generated music are the only inputs.
 // This module never requests a microphone, opens a URL or starts a download.
-import {hasAudioTrack} from './mp4-tracks.js';
+import {hasAudioTrack,videoSamples} from './mp4-tracks.js';
 function supported(audio){
  if(!globalThis.MediaRecorder?.isTypeSupported||!globalThis.HTMLCanvasElement?.prototype.captureStream||
     (audio&&!globalThis.AudioContext))return [];
@@ -73,7 +73,11 @@ export async function record({draw,width,height,fps,duration,audio=false,onProgr
   }
   await draw(canvas,0);
   if(closed)return;
-  stream=canvas.captureStream(fps);
+  // Request capture once per drawn frame where possible. Two independent
+  // 24 Hz timers can miss a canvas update even on an otherwise idle device.
+  const manual=typeof globalThis.CanvasCaptureMediaStreamTrack?.prototype.requestFrame==='function';
+  stream=canvas.captureStream(manual?0:fps);
+  const [video]=stream.getVideoTracks();
   if(sink)stream.addTrack(sink.stream.getAudioTracks()[0]);
   for(const track of stream.getTracks())track.onended=failed;
   for(const mimeType of types){
@@ -108,6 +112,7 @@ export async function record({draw,width,height,fps,duration,audio=false,onProgr
     await draw(canvas,i/fps);
     if(closed)return;
     if(canvas.width!==width||canvas.height!==height)return failed();
+    if(manual)video.requestFrame();
     onProgress(i/count);
     i++;
    }
@@ -123,8 +128,10 @@ export async function record({draw,width,height,fps,duration,audio=false,onProgr
   if(document.hidden)visibility();
   else begin().catch(reject);
   const result=await finished;
-  if(audio&&result.format==='mp4'){
-   const present=hasAudioTrack(await result.blob.arrayBuffer());
+  if(result.format==='mp4'){
+   const bytes=await result.blob.arrayBuffer();
+   result.samples=videoSamples(bytes);
+   const present=audio?hasAudioTrack(bytes):null;
    if(signal?.aborted)throw cancel();
    if(present===false){
     const error=Error(message(

@@ -21,7 +21,7 @@ test('repairs require trusted IDs, explicit FPS and ordered end-exclusive ranges
  for(const invalid of [{base:'../'+base},{base:'file:///etc/passwd'},{fps:undefined},{fps:23.976},{fps:'24'},
   {path:'movie.mp4'},{replacements:[]},{replacements:Array(41).fill(cut)},
   ...[{path:'file://x'},{id:'https://example.org/clip'},{id:id+'/movie.mp4'},{sourceFrame:-1},{sourceFrame:.2},
-    {startFrame:-1},{startFrame:3.5},{endFrame:2881},{startFrame:24},{endFrame:0}].map(change=>({replacements:[{...cut,...change}]})),
+    {startFrame:-1},{startFrame:3.5},{endFrame:28801},{startFrame:24},{endFrame:0}].map(change=>({replacements:[{...cut,...change}]})),
   {replacements:[cut,{...cut,startFrame:22,endFrame:36}]},
   {replacements:[{...cut,startFrame:25,endFrame:40},cut]}])
   await assert.rejects(repairShots(ws,{...edit,...invalid}),/1–40|chronological/);

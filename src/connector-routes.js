@@ -110,15 +110,26 @@ export function compileMappings(rows){
 const common=/^(?:bir|herhangi|an|a|the|via|any|use|available|bagli|yuklu|codex_apps|mcp|tools?|media|studio|video|actor|image|3d|voice|music|assets?|audio|web|evidence|cad|design|speech|ai|search|brand|cloud|local|server|client|provider|custom)$/;
 function providerPattern(name){
  const words=name==='google_drive'?'(?:google[ _-]?)?drive':name.split('_').join('[ _-]?');
- return new RegExp("\\b"+words+"(?:['’]?(?:da|de|ta|te|dan|den|tan|ten|daki|deki|taki|teki|yi|yu|i|u|la|le|yla|yle|in|un))?\\b",'g');
+ return new RegExp("\\b"+words+"(?:['’]?(?:da|de|ta|te|dan|den|tan|ten|daki|deki|taki|teki|yi|yu|i|u|la|le|yla|yle|in|un)|['’][ae])?\\b",'g');
 }
-const prohibitions=/\b(?:local[ -]only|only (?:work |use )?local\w*|(?:work|render|generate|stay) locally|offline|on[ -]device only|(?:no|without|avoid|disable|do not use|don['’]t use) (?:any |the )?(?:remote|external|online|internet|uploads?|cloud|connectors?|mcps?)|(?:do not|don['’]t|never) (?:upload|send|connect)|(?:sadece|yalnizca|yalniz|tamamen|sirf) (?:yerel\w*|lokal\w*|bilgisayar\w*)|(?:yerel\w*|lokal\w*) (?:calis\w*|uret\w*|kal\w*|araclarla|olarak|yap\w*)|cevrimdisi|internetsiz|bulutsuz|(?:bulut\w*|harici\w*|dis (?:hizmet|servis|arac)\w*|uzak\w*|internet\w*|mcp\w*|eklenti\w*|disari\w*)(?: \w+){0,4} (?:kullanma\w*|gonderme\w*|istemiyo\w*|yok|yasak|olmasin|olmadan|baglanma\w*|cikma\w*|yukleme\w*))\b/;
-const privateDevice=/\b(?:(?:sadece|yalnizca|yalniz|sirf|tamamen) (?:kendi |benim |bu |benim kendi )?(?:bilgisayar|cihaz|makine|mac|pc|sistem)\w*|(?:veri\w*|dosya\w*|bilgi\w*|disari\w*|bulut\w*|harici\w*|mcp\w*)(?: \w+){0,5} (?:gonderilme|aktarilma|paylasilma|kullanilma|yuklenme|cikma|ilet(il)?me|paylasma|aktarma)\w*|(?:on |use |stay on )?(?:my |this )?(?:computer|device|machine|mac|pc) only|only (?:on |use )(?:my |this )?(?:computer|device|machine|mac|pc)|(?:keep|stay) (?:it |all |everything |the data )?(?:on (?:my |this )?(?:computer|device|machine|mac|pc)|local)|no (?:data )?(?:transfers?|sharing)|(?:data|files?) (?:must |should )?(?:never|not) (?:leave|be sent|be uploaded))\b/;
+const prohibitions=/\b(?:local[ -]only|only (?:work |use )?local\w*|(?:work|render|generate|stay) locally|offline|on[ -]device only|(?:no|without|avoid|disable|do not use|don['’]t use) (?:any |the )?(?:remote|external|online|internet|uploads?|cloud|connectors?|mcps?)|(?:do not|don['’]t|never) (?:upload|send|connect)|(?:sadece|yalnizca|yalniz|tamamen|sirf) (?:yerel\w*|lokal\w*|bilgisayar\w*)|(?:yerel\w*|lokal\w*) (?:calis\w*|uret\w*|kal\w*|araclarla|olarak|yap\w*)|cevrimdisi|internetsiz|bulutsuz|(?:bulut\w*|harici\w*|dis (?:hizmet|servis|arac)\w*|uzak\w*|internet\w*|mcp\w*|eklenti\w*|disari\w*)(?: \w+){0,4} (?:kullanma(?!k\b|yi\b|ya\b|ni(?:zi)? istiyor\w*|n(?:iz)?a (?:izin|onay) ver(?:iyo|ebil)\w*)\w*|gonderme(?!k\b|yi\b|ye\b)\w*|(?:kullanmak|gondermek|yuklemek|baglanmak) istemiyo\w*|istem(?:iyo|em|ez|eyiz)\w*|yok|yasak\w*|olmasin|olmadan|baglanma(?!k\b|yi\b|ya\b)\w*|cikma\w*|yukleme(?!k\b|yi\b|ye\b)\w*))\b/;
+const privateDevice=/\b(?:(?:sadece|yalnizca|yalniz|sirf|tamamen) (?:kendi |benim |bu |benim kendi )?(?:bilgisayar|cihaz|makine|mac|pc|sistem)\w*|(?:on |use |stay on )?(?:my |this )?(?:computer|device|machine|mac|pc) only|only (?:on |use )(?:my |this )?(?:computer|device|machine|mac|pc)|(?:keep|stay) (?:it |all |everything |the data )?(?:on (?:my |this )?(?:computer|device|machine|mac|pc)|local)|no (?:data )?(?:transfers?|sharing)|(?:data|files?) (?:must |should )?(?:never|not) (?:leave|be sent|be uploaded))\b/;
+// "Paylaşmak" can introduce either a request or a refusal. Match the
+// governing words in the same clause, separately from direct prohibitions.
+const refusal=/(?:istem(?:iyo|em|ez|eyiz)\w*|yasak\w*|(?:izin|onay) (?:verm(?:iyo|em|ez|eyiz)\w*|yok))/;
+const transfer=/(?:gonder(?:il)?me|aktar(?:il)?ma|paylas(?:il)?ma|kullanilma|yukle(?:n)?me|cikma|ilet(?:il)?me)/;
+const transferBan=new RegExp(
+ '\\b(?:veri\\w*|dosya\\w*|bilgi\\w*|disari\\w*|bulut\\w*|harici\\w*|mcp\\w*)(?: \\w+){0,5} '+transfer.source+
+ '(?:(?:dan|den|yin(?:iz)?|y[ae]lim|sin(?:iz)?|yacak\\w*|yecek\\w*|m[ae]li\\w*|z\\w*)?|\\w* '+refusal.source+')\\b');
+const cloudRefusal=new RegExp(
+ '\\b(?:bulut\\w*|harici\\w*|dis (?:hizmet|servis|arac)\\w*|uzak\\w*|internet\\w*|mcp\\w*|eklenti\\w*) '+
+ '(?:(?:\\w+ ){0,4}(?:kullan|baglan|yukle|gonder)\\w* )?'+refusal.source+'\\b');
 const negativeBefore=/\b(?:no|never|without|avoid|exclude|except|not|do not|don['’]t)(?: using| use| include| add| create| generate| with| any| a| an| the){0,3}\s*$/;
-const negativeAfter=/^\s*(?:(?:da|de|ile|yi|yu)\s+)?(?:kullanma\w*|ekleme\w*|yapma\w*|uretme\w*|olusturma\w*|olmasin|olmadan|istemiyo\w*|yok|haric|yerine|degil|yasak|excluded|disabled)\b/;
+const declinedAction=new RegExp('^\\s*(?:(?:da|de|ile|yi|yu) )?(?:(?:kullan|ekle|calis)\\w* )?'+refusal.source+'\\b');
+const negativeAfter=/^\s*(?:(?:da|de|ile|yi|yu)\s+)?(?:kullanma(?!k\b|yi\b|ya\b|ni(?:zi)? istiyor\w*|n(?:iz)?a (?:izin|onay) ver(?:iyo|ebil)\w*)\w*|ekleme\w*|yapma\w*|uretme\w*|olusturma\w*|olmasin|olmadan|istemiyo\w*|yok|haric|yerine|degil|yasak|excluded|disabled)\b/;
 function excluded(text,index,word){
- return negativeBefore.test(text.slice(Math.max(0,index-80),index))||
-  negativeAfter.test(text.slice(index+word.length,index+word.length+64));
+ const after=text.slice(index+word.length,index+word.length+64);
+ return negativeBefore.test(text.slice(Math.max(0,index-80),index))||negativeAfter.test(after)||declinedAction.test(after);
 }
 
 const video=/\b(?:video\w*|klip\w*|film\w*|footage|shots?|clips?|sahne\w*|scenes?)\b/;
@@ -130,7 +141,7 @@ const actor=/\b(?:avatar\w*|sunucu\w*|sanal oyuncu\w*|dijital oyuncu\w*|talking 
 const three=/\b(?:3[db]|uc boyutlu|three[ -]dimensional|glb|gltf)\b/;
 const asset=/\b(?:logo\w*|arsiv\w*|dosya\w*|asset\w*|brand kit|marka kiti\w*|gorsel\w*|tasarim\w*|fotograf\w*|video\w*|files?|images?|photos?|footage|designs?|templates?)\b/;
 const search=/\b(?:bul|ara|search|find|look up|locate)\b/;
-const negativeGroup=/\b(?:seslendirme|muzik|avatar|anlatici|dis ses|sunucu|dublaj|dudak senkronu)(?:\s*(?:,|\bve\b|\bya da\b|\bveya\b)\s*(?:seslendirme|muzik|avatar|anlatici|dis ses|sunucu|dublaj|dudak senkronu)){0,6}\s+(?:olmasin|olmadan|kullanma\w*|ekleme\w*|istemiyo\w*|yok)\b|\b(?:avoid|without|no|do not use)\s+(?:music|(?:talking )?(?:avatars?|presenters?)|narration|voice[ -]?over|lip[ -]?sync)(?:\s*(?:,|\band\b|\bor\b)\s*(?:music|(?:talking )?(?:avatars?|presenters?)|narration|voice[ -]?over|lip[ -]?sync)){0,6}\b/g;
+const negativeGroup=/\b(?:seslendirme|muzik|avatar|anlatici|dis ses|sunucu|dublaj|dudak senkronu)(?:\s*(?:,|\bve\b|\bya da\b|\bveya\b)\s*(?:seslendirme|muzik|avatar|anlatici|dis ses|sunucu|dublaj|dudak senkronu)){0,6}\s+(?:olmasin|olmadan|kullanma(?!k\b|yi\b|ya\b|ni(?:zi)? istiyor\w*|n(?:iz)?a (?:izin|onay) ver(?:iyo|ebil)\w*)\w*|ekleme\w*|istemiyo\w*|yok)\b|\b(?:avoid|without|no|do not use)\s+(?:music|(?:talking )?(?:avatars?|presenters?)|narration|voice[ -]?over|lip[ -]?sync)(?:\s*(?:,|\band\b|\bor\b)\s*(?:music|(?:talking )?(?:avatars?|presenters?)|narration|voice[ -]?over|lip[ -]?sync)){0,6}\b/g;
 
 // Requests for motion graphics, editing and the output format alone are local.
 // Quoted copy and negative clauses never authorize or trigger a connector.
@@ -164,7 +175,7 @@ function needs(s,named,muted){
 export function chooseConnectors(brief,inventory,mappings=new Map()){
  const result={selected:[],unmatched:[],localOnly:false};
  const raw=clean(unquoted(brief.prompt.replace(/^\s*>.*$/gm,' ').replace(/`[^`]*`|“[^”]*”|"[^"]*"|«[^»]*»/g,' '))).replace(/\s+/g,' ');
- if(brief.localOnly||brief.mode==='local'||prohibitions.test(raw)||privateDevice.test(raw))return {...result,localOnly:true};
+ if(brief.localOnly||brief.mode==='local'||prohibitions.test(raw)||privateDevice.test(raw)||transferBan.test(raw)||cloudRefusal.test(raw))return {...result,localOnly:true};
  const candidates=inventory.map(pair=>mappings.get(pair.server+'\0'+pair.tool)??identify(pair)).filter(Boolean);
  // Keep an explicitly named mapped provider in scope even while offline.
  const providers=new Set([...known,...candidates.map(x=>x.provider)]);

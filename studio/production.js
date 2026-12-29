@@ -1,6 +1,38 @@
 import {board} from './board.js';
 import {wanBlock} from './wan-route.js';
 
+// Expose planning estimates on demand. Opening the comparison never probes a
+// provider, and changing a prompt requires a fresh plan.
+function comparison({routes,shots,policy},make,t){
+ const view=make('details'),sources=new Map(routes.map(r=>[r.id,r]));
+ view.id='shot-options';
+ view.append(make('summary',t('Çekim kaynaklarını karşılaştır','Compare shot sources')));
+ view.append(make('p',t('İlk plana göre tahmin. Değişikliklerden sonra planı yenileyin. Kullanım hakkını, süresini ve gerçek görüntü kalitesini kontrol edin.',
+  'Estimates for the original plan. Replan after edits. Verify rights, usable duration and image quality.')));
+ if(!policy.localOnly)view.append(make('p',policy.freeOnly?
+  t('Defteri çalıştırmadan önce maliyetin sıfır olduğunu doğrulayın.','Verify zero cost before running a notebook.'):
+  t('Bulutta erişim ve ücret doğrulanmadı. Aktarımı ve maliyeti ayrı onaylayın.','Cloud access and cost are unverified. Approve transfer and cost separately.')));
+ for(const shot of shots){
+  const row=make('details'),list=make('ul');
+  row.append(make('summary','#'+shot.index+' · '+shot.frames+t(' kare',' frames')+' · '+shot.options.length+t(' seçenek',' options')));
+  for(const {id,requestSeconds,trimFrames,conditions} of shot.options){
+   const r=sources.get(id),item=[r.label];
+   if(r.kind==='paid')item.push(t('ücretli','paid'));
+   if(requestSeconds)item.push(requestSeconds+' s');
+   if(r.width)item.push((r.detail==='requested'?t('istek ','requested '):'')+r.width+' × '+r.height+(r.fps?' · '+r.fps+' fps':''));
+   if(r.upscale)item.push(t('büyütme','upscale'));
+   if(trimFrames)item.push(t(trimFrames+' kare kes','trim '+trimFrames+' frames'));
+   if(conditions.includes('supply-png-references'))item.push(t('PNG gerekli','PNG required'));
+   list.append(make('li',item.join(' · ')));
+  }
+  row.append(list);
+  if(shot.pieces.length>1)row.append(make('p',t('Wan için elle bölün ve birleşimleri inceleyin. Kareler ','Split Wan shots manually and review each cut. Frames ')+
+   shot.pieces.map(p=>p.firstFrame+'–'+(p.endFrameExclusive-1)).join(' / ')));
+  view.append(row);
+ }
+ return view;
+}
+
 // Keep the provider key in this dialog only. No disk, sessionStorage, URL or plan copies.
 export async function production(plan,{api,session,t,modal,body,make,link,frames,download,close}){
  const p=plan.settings,{aspect,fps,resolution}=p;
@@ -17,6 +49,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
     (s.blocking.length?'  ·  '+s.blocking.map(key=>check.actions[key]).join(' '):'')));
   }
   body.append(details);
+  if(check.shotOptions)body.append(comparison(check.shotOptions,make,t));
  }
  const {rows,technical,root}=board(body,p,t,plan.world);
  const [refs,files]=await Promise.all([frames(plan.world),api('deliveries')]);
@@ -27,9 +60,16 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   `The full source limit is ${limit} seconds. Trim the section you need in Film and save a new MP4.`);
  const sourceErrors=make('p','','mf-status');sourceErrors.id='source-errors';sourceErrors.setAttribute('role','alert');
  const long=new Set(local.filter(f=>Number.isFinite(f.duration)&&f.duration>limit).map(f=>f.id));
- function sourceIssue({id,reason,duration}){
+ const clipOf=r=>({id:r.clip.value,duration:r.shot.duration,...(r.hold.checked?{holdLastFrame:true}:{})});
+ function sourceIssue({id,reason,duration,required}){
   const message={
+   short:t('Klip '+duration+' sn, plan '+required+' sn. Daha uzun bir klip seç veya son kareyi tutmayı onayla.',
+    'Clip is '+duration+' s for a '+required+' s shot. Select a longer clip or approve a frame hold.'),
    duration:duration+' s. '+trim,
+   captions:t('Altyazıyı okuyamadık. Zamanlamayı kontrol edin ve tek bir düz metin altyazı kanalı içeren MP4 seçin.',
+    'Cannot read captions. Check their timing and choose an MP4 with a single plain mov_text track.'),
+   'caption-limit':t('Seçilen kesitler toplam 600 altyazı sınırını aşıyor. Tekrarları azaltın veya kurguyu bölün.',
+    'The selected cuts exceed 600 captions in total. Reduce repeated cuts or split the edit.'),
    size:t('Kaynak 512 MiB sınırını aşıyor. Daha küçük bir MP4 seç.','Source exceeds 512 MiB. Choose a smaller MP4.'),
    changed:t('MP4 dışa aktarıldıktan sonra değişmiş. Doğrulanmış bir kopya seç.','MP4 changed after export. Choose a verified copy.'),
    format:t('MP4 okunamadı veya desteklenmiyor. Tek görüntü kanallı SDR MP4 seç. H.264, HEVC, AV1 veya VP9, en fazla 4096 px ve 1–120 fps.',
@@ -41,7 +81,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   // Only export IDs go to the local checker. Fail closed if it is unavailable
   // or its response is incomplete, even when the user already ticked approval.
   let check,failure;
-  try{check=await api('check-sources',{ids})}
+  try{check=await api('check-sources',{ids,clips:rows.filter(r=>r.clip.value).map(clipOf),fps})}
   catch(e){failure=e.message}
   const issues=Array.isArray(check?.issues)?check.issues:null;
   if(check?.ok===true&&issues?.length===0){
@@ -75,12 +115,16 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   }
   row.route=make('small');
   const warning=row.warning=make('p','','mf-warning');warning.hidden=true;warning.setAttribute('role','status');
+  const hold=row.hold=make('input');hold.type='checkbox';hold.className='hold-last';
+  const holdField=field(t('Kısa kalırsa son kareyi tut','Hold last frame if short'),hold);
+  holdField.hidden=true;
   sel.onchange=()=>{
+   hold.checked=false;holdField.hidden=!sel.value;changed();
    sourceErrors.textContent='';
    warning.hidden=!long.has(sel.value);
    warning.textContent=warning.hidden?'':t('Rapordaki süre sınırı aşıyor. ','Reported duration exceeds the limit. ')+trim;
   };
-  row.card.append(field(t('Kaynak · yeni klip veya yerel MP4','Source · new shot or local MP4'),sel),row.route,warning);
+  row.card.append(field(t('Kaynak · yeni klip veya yerel MP4','Source · new shot or local MP4'),sel),holdField,row.route,warning);
   const actions=row.actions=make('div','','shot-actions');
   const save=row.savePrompt=make('button',t('İstemi indir ↓','Download prompt ↓'),'pill');
   const notebook=row.notebook=make('button',t('Colab ve diğerleri ↗','Colab & more ↗'),'pill');
@@ -176,7 +220,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
  const fullField=field(t('Sağlayıcıya yalnızca bu metin gider. Plan düzenlemelerini buraya aktar.','Only this text goes to the provider. Copy any shot edits here.'),full);
  const cloud=make('div','','mf-setup');
  cloud.append(field(t('Üretim modeli','Video model'),picker),field(t('Bulut klibi çözünürlüğü','Cloud clip resolution'),native),info,one,fullField,terms,keyLabel,test,access);
- const note=make('p',t('Üretim için bu sekmeyi açık tut. Seçilen MP4 dosyaları üretimden önce denetlenir. Uzun klipler kesilir, kısa kliplerde son kare tutulur. Eksik ses yerine sessizlik eklenir.','Keep this tab open. Selected MP4s are checked before generation. Long clips are trimmed, short clips hold the last frame. Missing audio becomes silence.')+' '+trim);
+ const note=make('p',t('Üretim için bu sekmeyi açık tut. Seçilen MP4 dosyaları üretimden önce denetlenir. Uzun klipler kesilir, kısa klipler için ayrıca onay gerekir. Eksik ses yerine sessizlik eklenir.','Keep this tab open. Selected MP4s are checked before generation. Long clips are trimmed, short clips require approval for a frame hold. Missing audio becomes silence.')+' '+trim);
  box.append(make('h3',t('Üretim ve montaj','Production and assembly')),note,cloud,summary,toolApproval,localApproval,approval,sourceErrors,send,stop,status,results);body.append(box);
  let running=false,stopping=false,savedFull=null;
  summary.id='generation-summary';summary.setAttribute('aria-live','polite');
@@ -265,7 +309,9 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   const invalid=paid.find(r=>!r.prompt||r.prompt.length>m.maxPrompt||!r.duration);
   if(invalid)return t('İstemi ve süreyi kontrol et. Karakter sınırı ','Check the prompt and duration. Character limit ')+m.maxPrompt+(invalid.shot?' · #'+invalid.shot.index:'');
   if(images.length<m.minRefs||images.length>m.maxRefs)return t('Bu model için seçilecek görsel sayısı ','Required reference count ')+m.minRefs+'–'+m.maxRefs+'.';
-  if(m.minRefs&&paid.some(r=>Array.from(r.prompt.matchAll(/@Image(\d+)/gi)).some(([s,n])=>+n<1||+n>images.length||s!=='@Image'+Number(n))))
+  if(!m.generateAudio&&paid.some(r=>plan.preflight?.shots.find(s=>s.index===r.shot?.index)?.requires.some(n=>n==='dialogue'||n==='lipSync')))
+   return t('Replikler için sesli bir kaynak seçin veya görüntü ve sesi ayrı planlayın.','Choose a source with audio for dialogue or plan picture and speech separately.');
+  if(paid.some(r=>Array.from(r.prompt.matchAll(/@Image(\d+)/gi)).some(([s,n])=>+n<1||+n>images.length||s!=='@Image'+Number(n))))
    return t('İstemdeki @Image numaralarını seçili görsellerle eşleştir.','Match the @Image numbers to your selected references.');
   const sizes=images.map(uri=>(uri.length-uri.indexOf(',')-1)*.75-(uri.endsWith('==')?2:uri.endsWith('=')?1:0));
   if(sizes.some(n=>n>m.maxRefBytes)||sizes.reduce((s,n)=>s+n,0)>m.maxTotalRefBytes)
@@ -294,7 +340,7 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
   const details=paid.map(r=>(r.whole?t('Tüm hikâye','Whole story'):'#'+r.shot.index)+' · '+r.duration+'s').join('   ');
   const resize=local.length||paid.length&&parseInt(resolution)>parseInt(native.value)?t('Kaynak yerelde büyütülür. Yeni ayrıntı üretilmez.','Sources are upscaled locally. No new detail is generated.'):'';
   summary.textContent=[local.length?inventory.selected+' · 16 fps · '+(aspect==='16:9'?'832 × 480':'480 × 832')+t(' · sessiz yerel planlar ',' · silent local shots ')+local.map(r=>'#'+r.shot.index+' '+r.duration+' s'+(r.duration===r.shot.duration?'':' → '+Math.round(r.shot.duration*fps)+t(' kare',' frames'))).join(', '):'',
-   charge,details,extra?t('Model süreleri yukarı yuvarlandı. Fazlası kesilecek.','Model durations rounded up. Extra seconds will be trimmed.'):'',t('Teslim','Delivery')+' · '+technical,resize,problem].filter(Boolean).join('\n');
+   charge,details,...rows.filter(r=>r.clip.value&&r.hold.checked).map(r=>'#'+r.shot.index+t(' · Gerekirse son kare tutulacak.',' · Last frame hold allowed.')),extra?t('Model süreleri yukarı yuvarlandı. Fazlası kesilecek.','Model durations rounded up. Extra seconds will be trimmed.'):'',t('Teslim','Delivery')+' · '+technical,resize,problem].filter(Boolean).join('\n');
   summary.className=problem?'mf-warning':'';
   test.disabled=running||!paid.length||!(key.value.trim()||m.configured);
   send.textContent=paid.length?t('Ücretli üret ve birleştir','Generate and assemble · paid'):local.length?t('Yerelde üret ve birleştir','Generate and assemble locally'):t('Yerelde birleştir','Assemble locally');
@@ -452,6 +498,12 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
     if(!valid)return;
     if(stopping){status.textContent=t('Üretim başlamadan durduruldu.','Stopped before production.');return}
    }
+   if(paid.length){
+    if(!permitsPaid())return;
+    await api('validate-batch',{model:m.id,aspect,resolution:native.value,references:images,
+     shots:paid.map(({prompt,duration})=>({prompt,duration}))});
+    if(stopping)return;
+   }
    if(paid.length&&(!permitsPaid()||!confirm(summary.textContent+'\n\n'+t('Yalnız ücretli planların metinleri ve seçilen kareler sağlayıcıya gönderilecek. Her çağrı ücretli olabilir. Başlat?','Send only the paid prompts and selected frames to this provider? Each request may incur charges. Start this batch?'))))return;
    for(const row of batch){
     if(!local.includes(row)&&!permitsPaid())return;
@@ -463,12 +515,12 @@ export async function production(plan,{api,session,t,modal,body,make,link,frames
      savedFull=r.id;
      results.prepend(download(r));
     }else{
-     row.clip.add(new Option('✓ '+r.id,r.id));row.clip.value=r.id;
+     row.clip.add(new Option('✓ '+r.id,r.id));row.clip.value=r.id;row.hold.parentElement.hidden=false;row.hold.checked=false;
     }
     if(stopping){status.textContent=t('Durduruldu. Hazır klipler arşivde.','Stopped. Completed clips are in Exports.');return}
    }
    stop.hidden=true;phase=t('Yerel montaj','Local assembly');status.textContent=phase;
-   const clips=savedFull?[{id:savedFull,duration:p.duration}]:rows.map(r=>({id:r.clip.value,duration:r.shot.duration}));
+   const clips=savedFull?[{id:savedFull,duration:p.duration}]:rows.map(clipOf);
    const r=await api('assemble',{clips,aspect,resolution,fps});
    results.prepend(download(r));const q=r.qa;
    status.textContent=[t('Kurgu hazır · Görüntüyü ve sesi incele','Edit ready · Review picture and sound')+' · '+q.frames+t(' kare',' frames')+' · '+q.fps+' fps',...q.warnings].join('\n');

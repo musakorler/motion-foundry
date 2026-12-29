@@ -1,8 +1,10 @@
 # Bulut GPU ile kısa çekim üretimi
 
-[Örnek defteri incele](../examples/cloud-video.ipynb) · [Google Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.7.0/examples/cloud-video.ipynb) · [Cihaz seçenekleri](production-options.md) · [English](#english)
+[Örnek defteri incele](../examples/cloud-video.ipynb) · [Google Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb) · [Cihaz seçenekleri](production-options.md) · [English](#english)
 
 Studio bilgisayarınızda tek çekimlik bir Jupyter defteri oluşturur. İndirmek için hesap gerekmez. Defter, çalıştırdığınız ortamda [Wan 2.1](https://github.com/Wan-Video/Wan2.1) ile metinden sessiz video üretmek için hazırlanır. Önce bir saniye deneyin. Üretim 1–5 saniye ve 16 fps ile sınırlıdır. Sonucu indirip yerelde kurgulayabilirsiniz.
+
+Planınızda 5 saniyeyi aşan bir çekim varsa defteri indirmeden önce Studio’da çekimi bölün veya süreyi destekleyen bir araç seçin. Örneğin 10 saniyelik bir çekimi 0–5 ve 5–10 saniye olarak planlayın. Her parçayı ayrı üretin ve kesim yerindeki hareketi kontrol edin.
 
 | Model | Yatay MP4 | Dikey MP4 | Defterin kontrol ettiği boş alan |
 | --- | --- | --- | --- |
@@ -24,7 +26,7 @@ Studio bilgisayarınızda tek çekimlik bir Jupyter defteri oluşturur. İndirme
 
 Create a notebook in **Cloud GPU**. Select Colab, Kaggle, Runpod or Jupyter and a short prompt. Review the file and host costs before uploading. Only the prompt and settings travel with the code. Base64 offers no privacy. Use a private, internet-enabled Python kernel with CUDA PyTorch. Run preflight first, then review and authorize package installation, model download and GPU inference separately. The final cell writes and decodes a silent MP4. Download the result, stop the runtime and import your file into Studio.
 
-The 1.3B preset scales and center-crops a native 832 × 480 frame to 854 × 480. The 14B preset generates 1280 × 720. Portrait swaps the dimensions. Each clip lasts 1–5 seconds at 16 fps. Memory checks are conservative application thresholds, not benchmarks. The release tests simulate CUDA and model inference and run the actual encoder. They cannot confirm your provider access, costs or output quality.
+The 1.3B preset scales and center-crops a native 832 × 480 frame to 854 × 480. The 14B preset generates 1280 × 720. Portrait swaps the dimensions. Each clip lasts 1–5 seconds at 16 fps. For a longer shot, split it in the storyboard before downloading or choose a tool that supports the duration. A 10-second shot can use two five-second notebooks. Check motion continuity at the cut. Memory checks are conservative application thresholds, not benchmarks. The release tests simulate CUDA and model inference and run the actual encoder. They cannot confirm your provider access, costs or output quality.
 
 ```sh
 node src/cli.js cloud-notebook examples/cloud-video.json > shot.ipynb

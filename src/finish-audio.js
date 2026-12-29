@@ -46,12 +46,19 @@ function normalize(buffer){
  return wav;
 }
 
-export function saveFinishAudio(ws,buffer){
+export function saveFinishAudio(ws,buffer,{synthetic=false}={}){
  const wav=normalize(buffer),audioHash=digest(wav);
  const folder=join(ws.state,'finish-audio'),file=join(folder,audioHash+'.wav');
  if(!lstatSync(ws.state).isDirectory())throw Error('Invalid local workspace.');
  mkdirSync(folder,{recursive:true,mode:0o700});
  if(!lstatSync(folder).isDirectory())throw Error('Invalid recording folder.');
+ // Local synthetic takes keep their provenance even if a later client
+ // omits the flag or uploads the same PCM again as a recording.
+ if(synthetic){
+  const marker=join(folder,audioHash+'.synthetic');
+  try{writeFileSync(marker,'piper\n',{mode:0o600,flag:'wx'})}
+  catch(error){if(error.code!=='EEXIST'||!lstatSync(marker).isFile())throw error}
+ }
  try{writeFileSync(file,wav,{mode:0o600,flag:'wx'})}
  catch(error){
   if(error.code!=='EEXIST')throw error;
@@ -65,18 +72,24 @@ export function saveFinishAudio(ws,buffer){
 // Keep browser uploads in memory. Only material selected for a mix enters
 // that job's private folder. CLI recordings are never addressable over HTTP.
 export function studioAudio(ws,server){
- const cache=new Map();
+ const cache=new Map(),previews=new Set();
  let expiry;
  function clear(){
   clearTimeout(expiry);
-  cache.clear();
+  cache.clear();previews.clear();
  }
  server.once('close',clear);
  return {
+  preview(buffer){
+   // Keep only digests. A rejected preview must never become a reusable take.
+   const hash=digest(normalize(buffer));
+   previews.add(hash);
+   if(previews.size>24)previews.delete(previews.values().next().value);
+  },
   upload(buffer){
    const wav=normalize(buffer),audioHash=digest(wav);
    cache.delete(audioHash);
-   cache.set(audioHash,wav);
+   cache.set(audioHash,{wav,synthetic:previews.has(audioHash)});
    if(cache.size>12)cache.delete(cache.keys().next().value);
    clearTimeout(expiry);
    expiry=setTimeout(clear,30*60*1000);
@@ -89,9 +102,9 @@ export function studioAudio(ws,server){
     const tracks=Array.isArray(data?.tracks)?data.tracks:[];
     const selected=new Set(tracks.map(t=>t?.audioHash).filter(Boolean));
     for(const hash of selected){
-     const wav=cache.get(hash);
-     if(!wav)throw Error('Recording unavailable. Select the recording again.');
-     saveFinishAudio({state},wav);
+     const take=cache.get(hash);
+     if(!take)throw Error('Recording unavailable. Select the recording again.');
+     saveFinishAudio({state},take.wav,{synthetic:take.synthetic});
     }
     return await action({...ws,state});
    }finally{rmSync(state,{recursive:true,force:true,maxRetries:3})}

@@ -4,7 +4,7 @@
 
 Kendi sesinizi veya kullanma izni aldığınız bir kaydı seçin. [WAV dosyasını hazırlayın](dialogue.md) ve `dialogue.wav` dosyasını dinleyin. Çeviride anlamı, özel adları, sayıları, vurguları ve konuşma zamanını kaynakla karşılaştırın. Kullanıcının onayladığı sürümün `report.json` dosyasındaki `id` ve `wavHash` değerlerini aşağıdaki `mix.json` örneğine girin. `node src/cli.js mix-narration mix.json` komutuyla planı inceleyin. Onaydan sonra aynı komutu `--approve-tools REVIEW_ID` ekleyerek çalıştırın.
 
-Dosyanın özeti değişirse miksaj durur. Özet eşleşmesi kaliteyi, çeviri doğruluğunu veya izni kanıtlamaz. Bunları ayrıca doğrulayın. Uygun kayıt yoksa konuşma eklemeyin. Eski ses kimlikleri ve hazır ses üretimi desteklenmez.
+Dosyanın özeti değişirse miksaj durur. Özet eşleşmesi kaliteyi, çeviri doğruluğunu veya izni kanıtlamaz. Bunları ayrıca doğrulayın. Uygun kayıt yoksa konuşma eklemeyin. İsteğe bağlı [yerel konuşma araçları](speech.md) ile ses taslağı ve otomatik altyazı hazırlayabilirsiniz. Taslağı dinleyip onayladıktan sonra `finish_movie` ile ekleyin.
 
 Önceki ses seviyesi 0,18 katsayısıyla azaltılır. Anlatım videoya sığmıyorsa başlangıcı değiştirin veya cümleyi kısaltın. Kaynak film ve WAV korunur. Telaffuzu, ses dengesini ve görüntüyle zamanlamayı ayrıca inceleyin.
 
@@ -16,11 +16,11 @@ Kısa bir denemede kaynak cümleyle çeviriyi birlikte dinleyin. Örneğin “G�
 
 ## Chat and CLI reference
 
-Use a verified local MP4 export of up to 121 seconds and 512 MiB with zero or one audio track. Each write first returns a tool review. After the user confirms, repeat that operation with its fresh `approvedReview` or append `--approve-tools REVIEW_ID` to the CLI command. Keep inputs in a private folder. IDs in the examples are placeholders.
+Use a verified local MP4 export of up to 20 minutes and 512 MiB with zero or one audio track. Each write first returns a tool review. After the user confirms, repeat that operation with its fresh `approvedReview` or append `--approve-tools REVIEW_ID` to the CLI command. Keep inputs in a private folder. IDs in the examples are placeholders.
 
 | MCP | CLI after `node src/cli.js` | Result |
 | --- | --- | --- |
-| `mix_narration` | `mix-narration mix.json` | A new MP4 with the original picture stream and 48 kHz stereo AAC |
+| `mix_narration` | `mix-narration mix.json` | A new MP4 with the original picture and subtitle streams and 48 kHz stereo AAC |
 | `measure_loudness` | `loudness VIDEO_ID` | Integrated LUFS, true peak in dBTP and loudness range in LU from the first audio stream |
 | `export_captions` | `captions text.json` | UTF-8 SRT and WebVTT sidecars for supplied, reviewed cues |
 
@@ -34,7 +34,7 @@ Prepare an [authorized WAV](dialogue.md) and listen to the full exported recordi
 
 ### text.json
 
-Caption the final cut. Check cue timings by ear and include meaningful non-speech sounds. Intervals must be ordered, within the film and free of overlap. Use one plain text line per cue. No automatic transcription or translation is performed.
+Caption the final cut. Check cue timings by ear and include meaningful non-speech sounds. Intervals must be ordered, within the film and free of overlap. Supply up to 600 plain text cues. Each can have one or two lines and up to 240 characters total. For automatic drafts, [transcribe the recording locally](speech.md) and review the text and timestamps before exporting.
 
 ```json
 {"id":"FINAL_VIDEO_ID","cues":[{"startMs":250,"endMs":2700,"text":"Light reaches the water."},{"startMs":2800,"endMs":4800,"text":"[Soft music]"}]}

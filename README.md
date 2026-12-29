@@ -2,11 +2,17 @@
 
 # Motion Foundry
 
-**[Studio indir](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry-v1.7.0.zip)**  ·  [Tek dosyayla dene](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry.html)  ·  [Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.7.0/examples/cloud-video.ipynb)  ·  [MCP kurulumu](docs/sohbet.md)  ·  [English](docs/README.en.md)
+**[Studio indir](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip)**  ·  [Tek dosyayla dene](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry.html)  ·  [Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb)  ·  [MCP kurulumu](docs/sohbet.md)  ·  [English](docs/README.en.md)
 
 Çekimlerinizi kurgulayın, 2B ve 3B sahneler oluşturun, kendi sesinizle anlatın. Motion Foundry bilgisayarınızda çalışır. Bir model veya bulut hesabı bağlamadan başlayabilirsiniz.
 
-[Solstice örnek videosu · 8 sn](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Solstice.mp4) · **[1.7.0 sürüm notları](https://github.com/musakorler/motion-foundry/releases/tag/v1.7.0)**  ·  [İlk videonuz](docs/first.tr.md)  ·  [Altı örnek proje](docs/use-cases.tr.md)  ·  [Kılavuz](docs/handbook.tr.md)  ·  [Dosya özetleri](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/SHA256SUMS.txt)
+[Solstice örnek videosu · 8 sn](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Solstice.mp4) · **[1.8.0 sürüm notları](https://github.com/musakorler/motion-foundry/releases/tag/v1.8.0)**  ·  [İlk videonuz](docs/first.tr.md)  ·  [Altı örnek proje](docs/use-cases.tr.md)  ·  [Kılavuz](docs/handbook.tr.md)  ·  [Dosya özetleri](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/SHA256SUMS.txt)
+
+**1.8 ile deneyin** · [Türkçe istem örnekleri](docs/briefs.md) · [Çekim kaynaklarını karşılaştırın](docs/shot-options.md) · [Yerel ses ve altyazı taslakları](docs/speech.md) · [Cihazınızda hız testi](docs/benchmark.md)
+
+[![Afterfall · Kemerler arasında hareket eden bir kürenin üç çekimli 3B animasyonu](docs/afterfall.jpg)](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Afterfall.mp4)
+
+**Afterfall** · [4 saniyelik filmi izleyin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Afterfall.mp4) · [Düzenlenebilir sahne](examples/afterfall.json) · [Kamera, ışık ve fizik ayarları](docs/cinematic.md#afterfall--kamera-malzeme-ve-hareket) · [Yetenekler ve sınırlar](docs/quality.md)
 
 ## Nereden başlamak istersiniz?
 
@@ -31,9 +37,9 @@ Studio’da **Planı göster** ile çekim sürelerini inceleyin. İzinli MP4 dos
 
 ## Kurulum
 
-**Tarayıcı.** [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry.html) dosyasını indirip Chrome veya Safari’de açın. Başlığı ve kadrajı değiştirin. Kayıt sırasında sekmeyi önde tutun. Tarayıcı desteğine göre 3–15 saniyelik MP4 veya WebM alabilirsiniz.
+**Tarayıcı.** [Motion-Foundry.html](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry.html) dosyasını indirip Chrome veya Safari’de açın. Başlığı ve kadrajı değiştirin. Kayıt sırasında sekmeyi önde tutun. Tarayıcı desteğine göre 3–15 saniyelik MP4 veya WebM alabilirsiniz.
 
-**Tam Studio.** [ZIP’i](https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/Motion-Foundry-v1.7.0.zip) çıkarıp `SETUP.html` dosyasını açın. Windows’ta `Install.cmd -Base` kullanabilirsiniz. Node.js 22.19 veya üzeri ve npm kuruluysa kaynak klasöründe çalıştırın.
+**Tam Studio.** [ZIP’i](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Motion-Foundry-v1.8.0.zip) çıkarıp `SETUP.html` dosyasını açın. Windows’ta `Install.cmd -Base` kullanabilirsiniz. Node.js 22.19 veya üzeri ve npm kuruluysa kaynak klasöründe çalıştırın.
 
 ```sh
 npm ci
@@ -57,19 +63,19 @@ Node.js 22.19 veya üzeri, npm ve ilgili istemci gerekir. Yalnızca seçtiğiniz
 **Codex**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz codex
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/mf.tgz codex
 ```
 
 **Claude Code**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz claude
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/mf.tgz claude
 ```
 
 **[Google Antigravity CLI](docs/antigravity.md)**
 
 ```sh
-npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.7.0/mf.tgz agy
+npx --yes https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/mf.tgz agy
 ```
 
 Yeni sohbette Codex için `$motion-foundry`, Claude Code ve Antigravity için `/motion-foundry` yazıp fikrinizi ekleyin. [MCP istemcileri](docs/assistants.md) · [Araç seçimi](docs/mcp-discovery.md) · [Onaylar](docs/tool-review.md)

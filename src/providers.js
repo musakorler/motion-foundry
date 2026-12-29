@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {crc32} from 'node:zlib';
 import {z} from 'zod';
 import {tools,run} from './runtime.js';
+import {positiveDirection,hasSpeech} from './direction-cues.js';
 import {assertClaims} from './claim-guard.js';
 
 const google='https://generativelanguage.googleapis.com/v1beta';
@@ -200,7 +201,7 @@ async function inspect(file,ffprobe,request,ffmpeg){
  return {width:w,height:h,duration,frames,fps,codec:v.codec_name,sound:audio.length>0};
 }
 
-function prepare(request){
+function checkPrompt(request){
  assertClaims({prompt:request.prompt});
  const model=models.find(m=>m.id===request.model);
  if(!model.resolutions.includes(request.resolution))throw Error('Choose a supported source resolution. No request was sent.');
@@ -209,13 +210,33 @@ function prepare(request){
  const count=request.references.length;
  if(count<model.minRefs||count>model.maxRefs)
   throw Error('Choose '+model.minRefs+'–'+model.maxRefs+' still PNG references for '+model.label+'. No request was sent.');
- if(model.id===seedance){
-  for(const match of request.prompt.matchAll(/@Image([0-9]+)/gi)){
-   const index=Number(match[1]);
-   if(index<1||index>count||match[0]!=='@Image'+index)
-    throw Error('Check @Image1 through @Image'+count+' against the selected order. No request was sent.');
-  }
+ for(const match of request.prompt.matchAll(/@Image([0-9]+)/gi)){
+  const index=Number(match[1]);
+  if(index<1||index>count||match[0]!=='@Image'+index)
+   throw Error('Match @Image numbers to the selected references. No request was sent.');
  }
+ const direction=positiveDirection(request.prompt);
+ if(!model.generateAudio&&(hasSpeech(direction)||/\b(?:lip[ -]?sync|dudak senkron|says?\b|speaking\b)/.test(direction)))
+  throw Error('For dialogue choose a source with audio or plan a separate visual shot. No request was sent.');
+ return model;
+}
+
+// Check all durations, reference indexes and prompts before paying for shot 1.
+// Every shot shares the same reference set. Decode the PNG files just once.
+export function validateBatch(input){
+ const schema=clipSchema.omit({prompt:true,duration:true}).extend({
+  shots:z.array(clipSchema.pick({prompt:true,duration:true})).min(1).max(40)
+ });
+ const parsed=schema.safeParse(input);
+ if(!parsed.success)throw Error('Check the shot list and reference images. No request was sent.');
+ const {shots,...shared}=parsed.data;
+ prepare({...shared,...shots[0]});
+ for(const shot of shots.slice(1))checkPrompt({...shared,...shot});
+ return {count:shots.length,invoked:false};
+}
+
+function prepare(request){
+ const model=checkPrompt(request);
  let referenceBytes=0;
  const refs=request.references.map(uri=>{
   const ref=image(uri,model.maxRefBytes);

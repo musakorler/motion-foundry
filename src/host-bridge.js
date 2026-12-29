@@ -75,7 +75,7 @@ export function hostBridge(clients,review,registrations=[]){
   const request={server,tool,recipient,payloadSummary,cost,argumentsSha256:sha(args)};
   const claims=reviewClaims(args,language);
   if(claims.blockers.length)return {status:'blocked',claims,invoked:false};
-  const decision=review.connector({prompt,language,hostTools,request},grant,mappings);
+  const decision=review.connector({prompt,language,hostTools,request,spendingLimit:input.spendingLimit},grant,mappings);
   if(decision.reviewId){
    if(pending.size>=128)pending.delete(pending.keys().next().value);
    pending.set(decision.reviewId,{client,contract});

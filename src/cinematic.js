@@ -20,14 +20,24 @@ const color=z.string().regex(/^#[a-fA-F0-9]{6}$/),unit=z.number().min(0).max(1);
 const time=z.number().min(0).max(120);
 const pose=z.strictObject({at:time,position:vec,rotation:vec.optional(),glow:z.number().min(0).max(25).optional()});
 const asset=z.strictObject({archive:z.string().regex(/^[a-f0-9]{64}$/),path:z.string().min(5).max(300).regex(/\.glb$/i)});
+const body=z.strictObject({
+ velocity:vec,ground:z.number().min(-50000).max(50000),gravity:z.number().min(.01).max(100).default(9.81),restitution:unit
+});
+const relief=z.strictObject({
+ repeats:z.tuple([z.int().min(1).max(32),z.int().min(1).max(32)]),
+ normal:z.number().min(0).max(2),depth:z.number().min(0).max(.25)
+});
+const instances=z.array(z.strictObject({position:vec,rotation:vec.optional(),scale:z.number().min(.01).max(100).optional()})).min(1).max(512);
 const part=z.strictObject({
+ body:body.optional(),relief:relief.optional(),instances:instances.optional(),
  id:slug,parent:slug.optional(),joint:z.enum(['hinge','slide']).optional(),shape:z.enum(['group','box','ball','ring','tube','cone','gem','glb']),
  model:asset.optional(),actor:actorSchema.optional(),size:vec.optional(),color:color.optional(),roughness:unit.optional(),metal:unit.optional(),
  keys:z.array(pose).min(1).max(240)
 });
 const shot=z.strictObject({
  end:time,subject:slug,watch:z.array(slug).max(8).optional(),goal:z.string().max(240),lens:z.number().min(10).max(200),fStop:z.number().min(1).max(32).optional(),
- camera:z.array(z.strictObject({at:time,position:vec,target:vec.optional(),roll:z.number().min(-360).max(360).optional()})).min(1).max(60)
+ focusSubject:slug.optional(),
+ camera:z.array(z.strictObject({at:time,focusDistance:z.number().min(.02).max(50000).optional(),position:vec,target:vec.optional(),roll:z.number().min(-360).max(360).optional()})).min(1).max(60)
 });
 const burst=z.strictObject({at:time,position:vec,velocity:vec,gravity:vec,spread:z.number().min(.01).max(500),
  color,drag:z.number().min(0).max(15),life:z.number().min(.05).max(30),count:z.int().min(1).max(1500)});
@@ -37,7 +47,10 @@ export const cinemaSchema=z.strictObject({
  id:slug,title:z.string().trim().min(1).max(120),fps:z.union([24,25,30,60].map(n=>z.literal(n))),
  aspect:z.enum(['16:9','9:16']),resolution:z.enum(['360p','720p','1080p','2160p']),
  dialogue:exportId.optional(),worldLock:z.string().regex(/^[a-f0-9]{64}$/).optional(),
- environment:z.strictObject({sky:color,horizon:color,sun:color,sunPosition:vec,fog:z.number().min(0).max(.5),seed:z.int().min(1).max(999999)}),
+ environment:z.strictObject({
+  exposure:z.number().min(-3).max(3).optional(),saturation:z.number().min(0).max(2).optional(),
+  bloom:z.number().min(0).max(3).optional(),shadowSize:z.union([512,1024,2048,4096].map(n=>z.literal(n))).optional(),
+  sky:color,horizon:color,sun:color,sunPosition:vec,fog:z.number().min(0).max(.5),seed:z.int().min(1).max(999999)}),
  parts:z.array(part).min(1).max(240),shots:z.array(shot).min(1).max(40),
  particles:z.array(burst).max(32),sounds:z.array(sound).max(180)
 });
@@ -59,20 +72,38 @@ export function validateCinema(input){
   if(obj.joint&&!obj.parent)throw Error('A joint needs a parent: '+obj.id);
   if(obj.parent&&obj.joint!=='slide'&&obj.keys.some(k=>k.position.some((v,i)=>v!==obj.keys[0].position[i])))
    throw Error('Hinge pivot drift: '+obj.id+'. For translating joints use slide.');
+  if((obj.instances||obj.relief)&&['glb','group'].includes(obj.shape))throw Error('Surface controls require a primitive.');
+  if(obj.relief?.depth&&(!['ball','tube','ring'].includes(obj.shape)||obj.shape==='ring'&&obj.relief.depth>.06))
+   throw Error('Depth requires a ball, tube or ring (ring depth up to 0.06).');
+  if(obj.instances&&p.shots.some(s=>s.subject===obj.id||s.focusSubject===obj.id||s.watch?.includes(obj.id)))
+   throw Error('Use an individual part or a group pivot as a camera target, not an instance field.');
+  if(obj.instances&&p.parts.some(c=>c.parent===obj.id))throw Error('An instance field cannot be a parent.');
+  if(obj.body){
+   const size=obj.size??[1,1,1];
+   if(obj.shape!=='ball'||obj.parent||obj.instances||obj.relief?.depth||size.some(n=>n!==size[0])||
+      obj.keys[0].position[1]<obj.body.ground+size[0]/2||
+      obj.keys.some(k=>k.position.some((x,i)=>x!==obj.keys[0].position[i])))
+    throw Error('Use one round, unparented ball above its floor. Physics controls position.');
+  }
   validateActor(obj,Math.round(duration*p.fps));
   ids.add(obj.id);ordered(obj.keys,0,duration);
  }
+ if(p.parts.reduce((n,o)=>n+(o.instances?.length??0),0)>2048)throw Error('Limit the scene to 2048 instances.');
  if(!p.parts.some(o=>o.shape!=='group'))throw Error('Add visible geometry.');
  let start=0;
  for(const s of p.shots){
   if(!ids.has(s.subject)||s.watch?.some(id=>!ids.has(id))||s.end<=start||Math.abs(s.end*p.fps-Math.round(s.end*p.fps))>1e-6)
    throw Error('Check shot subject, order and frame boundaries.');
+  const focus=s.camera.filter(k=>k.focusDistance!==undefined).length;
+  if(s.focusSubject&&!ids.has(s.focusSubject)||focus&&(s.focusSubject||focus!==s.camera.length))
+   throw Error('Choose a known focus subject or a focus distance on every camera key.');
   ordered(s.camera,start,s.end);
   start=s.end;
  }
  for(const e of [...p.particles,...p.sounds])if(e.at>=duration)throw Error('An event starts after the final frame.');
  if(p.particles.reduce((n,e)=>n+e.count,0)>6000)throw Error('Limit the film to 6000 particles.');
- const world=hashOf({environment:p.environment,parts:p.parts.map(({keys,actor,...model})=>{
+ const world=hashOf({environment:p.environment,parts:p.parts.map(({keys,actor,body,...model})=>{
+  if(body)model.body={ground:body.ground,gravity:body.gravity,restitution:body.restitution};
   // Lock the archive, scale, node bindings and facial map, not the performance.
   if(actor)model.actor={rig:actor.rig};
   return model.parent?{...model,pivot:keys[0].position}:model;
@@ -203,7 +234,7 @@ export async function renderCinema(ws,input,progress=()=>{},onlyShot){
   qa.warnings.push(...qa.shots.flatMap(s=>s.warnings.map(w=>'Shot '+s.index+' · '+w)));
   const recipe={...p,worldLock:world},revision=hashOf(recipe);
   saveJson(join(dir,'scene.json'),recipe);
-  const report={id,date,engine:'cinema',title:p.title,world,revision,onlyShot,passed:true,qa};
+  const report={id,date,engine:'cinema',synthetic:true,title:p.title,world,revision,onlyShot,passed:true,qa};
   saveJson(join(dir,'report.json'),report);
   renameSync(dir,dest);
   return {...report,file:join(dest,'movie.mp4'),source:join(dest,'scene.json'),report:join(dest,'report.json')};

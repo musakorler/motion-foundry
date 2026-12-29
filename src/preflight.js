@@ -8,6 +8,8 @@ import {planBrief,briefSchema} from './director.js';
 import {compareBrief} from './conform.js';
 import {preflightCinema,cinemaSchema} from './cinematic.js';
 import {localModels} from './local-video.js';
+import {shotOptions} from './shot-options.js';
+import {wanBlock} from '../studio/wan-route.js';
 import {openDialogue} from './dialogue.js';
 import {visionStatus} from './vision.js';
 import {z} from 'zod';
@@ -117,7 +119,7 @@ export function routeShots(plan,env,extra=[]){
    if(!env.video.selected&&!actor)blocking.push('local-video-or-footage');
    if(s.duration>5)next.push('split-into-1-to-5s-clips');
    if(!actor&&plan.fps!==16)next.push('review-native-size-and-rate');
-   if(!actor&&!speech&&env.video.selected)next.push('generate_local_clip');
+   if(env.video.selected&&s.prompt&&!wanBlock({prompt:s.prompt,shot:s},{cast,requires:[...required]},false))next.push('generate_local_clip');
   }else if(!env.engines[engine==='rig'?'three':engine])blocking.push('missing-'+engine);
   if(env.mismatch)blocking.push('scene-mismatch');
   if(env.sceneError)blocking.push('unverified-assets');
@@ -153,7 +155,7 @@ export async function assess(ws,brief,plan,scene,overrides){
  return {status,actions,claims,summary:blocking.length?
   (tr?'Yerel üretim için eksikler var. Çekimlere göre gerekenleri kontrol et.':'Local production has gaps. Check the requirements for each shot.'):
   (tr?'Ön kontrol tamamlandı. Önce kısa bir deneme çekimini incele.':'Preflight complete. Review a short test shot first.'),
-  fps:plan.fps,frames:plan.fps*plan.duration,blocking,shots,assets:env.scene??null,sceneError:env.sceneError,
+  fps:plan.fps,frames:plan.fps*plan.duration,blocking,shots,shotOptions:shotOptions(brief,plan,shots,video),assets:env.scene??null,sceneError:env.sceneError,
   video,engines:env.engines,voices:speakers,vision:env.vision,estimatedCinemaMiB:env.renderMiB,
   rules:'tr-en-1',humanReviewRequired:true,rendered:false};
 }

@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {mkdtempSync,rmSync,writeFileSync,readdirSync} from 'node:fs';
 import {workspace} from '../src/projects.js';
-import {filmSettings,filmLayout,editFilm,convertFilm} from '../src/film.js';
+import {filmSettings,filmLayout,editFilm,convertFilm,retimeFilmCues} from '../src/film.js';
 
 const base={start:0,end:1,speed:1,aspect:'source',fit:'cover',size:'source',look:'natural',
  fade:false,volume:1,normalize:false,title:'',format:'mp4'};
@@ -54,4 +54,28 @@ test('Edit lists are exclusive, ordered and bounded. Batch ratios are unique and
   {aspects:['source']},{aspects:['1:1','source']},{aspects:['source','source']},{aspects:['source','other']}]){
   assert.equal(filmSettings.safeParse({...data,...change}).success,false);
  }
+});
+
+test('Optional output rates remain bounded. Upscaling considers retained pixels, not black padding',()=>{
+ for(const fps of [1,23.976,24,25,29.97,30,48,50,59.94,60])
+  assert.equal(filmSettings.parse({...base,fps}).fps,fps);
+ for(const fps of [0,-1,60.01,Infinity,null,'24','source'])
+  assert.equal(filmSettings.safeParse({...base,fps}).success,false);
+ const frame={...base,aspect:'9:16'};
+ const cropped=filmLayout(1280,720,frame);
+ assert.equal(cropped.upscaled,true);
+ assert.deepEqual(cropped.picture,{keptWidth:404,keptHeight:720,scaledWidth:720,scaledHeight:1280});
+ assert.equal(filmLayout(1280,720,{...frame,fit:'contain'}).upscaled,false);
+ assert.equal(filmLayout(720,1280,{...frame,aspect:'16:9'}).picture.keptHeight,404);
+ assert.equal(filmLayout(1280,720,{...frame,aspect:'2.39:1',size:'2160'}).limited,true);
+ assert.equal(filmLayout(1280,720,{...frame,aspect:'source',size:'2160'}).limited,false);
+});
+test('Caption boundaries follow rounded output frames across reversed and repeated cuts',()=>{
+ const cues=[{startMs:400,endMs:2600,text:'Merhaba'},{startMs:2900,endMs:3700,text:'Son'}];
+ const cuts=[{start:2,length:1,firstFrame:0,frames:12},{start:0,length:1,firstFrame:12,frames:13},
+  {start:2,length:1,firstFrame:25,frames:12}];
+ assert.deepEqual(retimeFilmCues(cues,{cuts,fps:25},2),[
+  {startMs:0,endMs:300,text:'Merhaba'},{startMs:450,endMs:480,text:'Son'},
+  {startMs:680,endMs:1000,text:'Merhaba'},
+  {startMs:1000,endMs:1300,text:'Merhaba'},{startMs:1450,endMs:1480,text:'Son'}]);
 });

@@ -4,12 +4,13 @@ import {randomUUID} from 'node:crypto';
 import {lstatSync,mkdirSync,mkdtempSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {z} from 'zod';
-import {assemblySchema,exportId,mp4,probe,snapshot,source} from './assembly.js';
+import {assemblySchema,exportId,maxSourceSeconds,mp4,probe,snapshot,source,syntheticOrigin} from './assembly.js';
+import {captionText,readSubtitles} from './captions.js';
 import {checksum} from './quality.js';
 import {acquire} from './render.js';
 import {run,tools} from './runtime.js';
 
-const frame=z.int().min(0).max(7200);
+const frame=z.int().min(0).max(maxSourceSeconds*60);
 export const repairSchema=z.strictObject({
  base:exportId,fps:assemblySchema.shape.fps,
  replacements:z.array(z.strictObject({
@@ -17,7 +18,7 @@ export const repairSchema=z.strictObject({
  })).min(1).max(40)
 });
 const MiB=1024**2;
-const options={windowsHide:true,timeout:600000,maxBuffer:2*MiB};
+const options={windowsHide:true,timeout:600000,maxBuffer:10*MiB};
 const encode=['-v','error','-xerror','-nostdin','-threads','2'];
 
 // Matching the average frame rate alone cannot detect variable time steps.
@@ -25,7 +26,7 @@ async function frameCount(ffprobe,src,fps){
  const {stdout,stderr}=await run(ffprobe,['-v','error',...mp4,'-select_streams','v:0',
   '-show_entries','frame=best_effort_timestamp_time','-of','json','-i',src.file],options);
  const {frames}=JSON.parse(stdout);
- if(stderr.trim()||src.fps!==fps||src.duration>120||!frames.length||
+ if(stderr.trim()||src.fps!==fps||src.duration>maxSourceSeconds||!frames.length||
     frames.length!==Math.round(src.duration*fps)||
     frames.some((v,i)=>!(Math.abs(Number(v.best_effort_timestamp_time)*fps-i)<.01)))throw Error();
  return frames.length;
@@ -58,7 +59,7 @@ export async function repairShots(ws,input,onStage=()=>{}){
  const {base,fps,replacements}=parsed.data;
  let cursor=0;
  for(const cut of replacements){
-  if(cut.startFrame<cursor||cut.endFrame<=cut.startFrame||cut.endFrame>120*fps)
+  if(cut.startFrame<cursor||cut.endFrame<=cut.startFrame||cut.endFrame>maxSourceSeconds*fps)
    throw Error('Use non-overlapping frame ranges in chronological order. The end frame is exclusive.');
   cursor=cut.endFrame;
  }
@@ -81,6 +82,7 @@ export async function repairShots(ws,input,onStage=()=>{}){
   if(width%2||height%2||src.audioCount>1||(audio&&
    !(audio.codec_name==='aac'&&Math.abs(+audio.start_time)<.08&&Math.abs(+audio.duration-duration)<.08)))throw Error();
   const frames=await frameCount(ffprobe,src,fps);
+  const cues=src.subtitles[0]==='mov_text'?await readSubtitles(ffmpeg,src.file):[];
   const soundtrack=audio?await audioHash(ffmpeg,src.file):null;
   reason='The edit extends past the last frame of the base movie.';
   if(cursor>frames)throw Error();
@@ -108,7 +110,7 @@ export async function repairShots(ws,input,onStage=()=>{}){
   writeFileSync(join(dir,'parts.txt'),parts.join(''));
   const file=join(dest,'movie.mp4');
   await run(ffmpeg,[...encode,'-protocol_whitelist','file','-f','concat','-safe','1','-i',join(dir,'parts.txt'),
-   ...mp4,'-i',src.file,'-map','0:v:0','-map','1:a:0?','-c','copy','-movflags','+faststart',
+   ...mp4,'-i',src.file,'-map','0:v:0','-map','1:a:0?','-map','1:s?','-c','copy','-movflags','+faststart',
    '-map_metadata','-1','-map_chapters','-1','-fs',String(512*MiB),file],options);
   onStage('Repair · verifying timeline and original sound');
   reason='Repaired movie failed frame or audio validation. No new export saved.';
@@ -117,7 +119,12 @@ export async function repairShots(ws,input,onStage=()=>{}){
    await frameCount(ffprobe,{...out,file},fps)!==frames||Math.abs(out.duration-duration)>.001||
    out.audioCount!==src.audioCount||(audio&&(!(Math.abs(+out.audio.start_time-Number(audio.start_time))<.002&&
     Math.abs(+out.audio.duration-Number(audio.duration))<.002)||await audioHash(ffmpeg,file)!==soundtrack)))throw Error();
-  const qa={hash:await checksum(file),frames,width,height,duration:out.duration,fps,bytes:lstatSync(file).size,
+  reason='Repaired movie failed caption verification. No new export saved.';
+  if(out.subtitles.join()!==src.subtitles.join()||
+    (cues.length&&captionText(await readSubtitles(ffmpeg,file),'srt')!==captionText(cues,'srt')))throw Error();
+  if(cues.length)for(const ext of ['srt','vtt'])
+   writeFileSync(join(dest,'captions.'+ext),captionText(cues,ext),{flag:'wx',mode:0o600});
+  const qa={captions:cues.length,hash:await checksum(file),frames,width,height,duration:out.duration,fps,bytes:lstatSync(file).size,
    codec:'h264',sound:!!audio,audioCodec:audio?.codec_name??null,audioHash:soundtrack,
    upscaled:src.upscaled||sources.some(s=>s.upscaled),
    warnings:['Video was re-encoded. Review each cut for continuity and sound sync.']};
@@ -126,12 +133,12 @@ export async function repairShots(ws,input,onStage=()=>{}){
   if(worlds.has(null))qa.warnings.push('Some exports lack a world ID. Check character and location continuity.');
   if([...worlds].filter(Boolean).length>1)qa.warnings.push('Different world IDs. Verify this change of cast or setting is intentional.');
   const repair={base,baseHash:src.hash,baseWorld:src.world,world:worlds.size===1?src.world:null,fps,replacements:edits};
-  const report={id,engine:'repair',passed:true,repair,synthetic:src.synthetic||sources.some(s=>s.synthetic),qa};
+  const report={id,engine:'repair',passed:true,repair,synthetic:syntheticOrigin([src,...sources]),qa};
   reason='Could not save the new verified export.';
   writeFileSync(join(dest,'report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
   const target=join(ws.exports,id);
   renameSync(dest,target);
-  return {ok:true,id,url:'/exports/'+id+'/movie.mp4',file:join(target,'movie.mp4'),report:join(target,'report.json'),qa};
+  return {ok:true,id,synthetic:report.synthetic,url:'/exports/'+id+'/movie.mp4',file:join(target,'movie.mp4'),report:join(target,'report.json'),qa};
  }catch{throw Error(reason)}
  finally{try{if(dir)rmSync(dir,{recursive:true,force:true,maxRetries:3})}finally{release()}}
 }

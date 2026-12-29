@@ -40,7 +40,7 @@ Run the commands above from the checkout. By default the whole movie is treated 
 ### Before running
 
 - The optional helper requires macOS 11 or newer with a selected Xcode or Command Line Tools installation, FFmpeg and FFprobe. The probe checks prerequisites only. Run `node tests/vision-smoke.js` to exercise real inference on synthetic footage. A skipped run means local inference was unavailable.
-- Use a local constant-rate MP4 up to 120 seconds, 60 fps, 4096 pixels per side and 4 GiB. Supply up to 40 increasing frame-aligned cut ends in seconds through the full duration. Samples are centered in equal time bins. Short shots use each available frame at most once.
+- Use a local constant-rate MP4 up to 20 minutes, 60 fps, 4096 pixels per side and 4 GiB. Supply up to 40 increasing frame-aligned cut ends in seconds through the full duration. Samples are centered in equal time bins. Short shots use each available frame at most once.
 - Supply up to five authorized JPEG or PNG references, each up to 20 MiB and 50 megapixels. For face appearance checks, use a single clearly visible face. For location or lighting checks, match the camera angle, framing and composition.
 - Processing uses local Apple Vision requests. No model download, remote endpoint or API key is involved. The helper compiles in a private temporary directory. Samples and reference copies are removed on normal completion or handled errors. An interrupted process may leave temporary files behind. Image feature vectors stay inside the helper. The report contains aggregate distances and counts. Keep the report private if you share sensitive material with your assistant.
 

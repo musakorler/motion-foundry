@@ -92,6 +92,16 @@ try{
  await p.setViewport({width:360,height:800});await fits();await shot('en-mobile');
  await field('#cues .item:nth-child(2) input',1);
  assert.ok(await p.$('#export:disabled'));assert.ok(await p.$('#result[hidden]'));
+ // Cancelling an overwrite must leave the draft intact and do no work.
+ await p.goto(url+'finish?id='+result.id);
+ await p.waitForSelector('#editor:enabled');
+ await p.click('#addCue');await field('#cues .wide','New caption');
+ p.once('dialog',d=>d.dismiss());
+ await p.click('#export');
+ assert.deepEqual(posts,['/api/finish-audio','/api/finish-audio','/api/finish']);
+ assert.equal(await text('#status'),'');
+ assert.equal(await p.$eval('#cues .wide',e=>e.value),'New caption');
+ assert.ok(await p.$('#export:enabled'));
  assert.deepEqual(errors,[]);
  console.log('Sound & captions · two local recordings, impact, SRT edit and verification · 96 frames · TR/EN desktop and mobile');
 }finally{

@@ -1,5 +1,6 @@
 // No machine name, system paths, API keys or live account calls. AI model
 // discovery uses the same numeric loopback-only checks as local_models.
+import {speechOptions} from './speech-config.js';
 import {availableParallelism,totalmem} from 'node:os';
 import {tools} from './runtime.js';
 import {localModels} from './local-video.js';
@@ -26,6 +27,7 @@ export async function productionOptions(ws){
   hardware:{...hardware,threads:availableParallelism()},
   local:{...rt.engines,ffmpeg:hardware.codecs,blenderProject:!!rt.blender,
    adaptive1080p:threadBudget({width:1920,height:1080}),preferGPU:process.env.MOTION_GPU==='auto'},
+  speech:speechOptions(),
   localAI:{online,device,selected,choices,inferenceTested:false},
   cloud:models.map(({provider,id,label,seconds,resolutions,minRefs,maxRefs})=>
    ({provider,id,label,seconds,resolutions,minRefs,maxRefs,requiresPaymentApproval:true,accessVerified:false})),

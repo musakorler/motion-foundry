@@ -41,7 +41,9 @@ export async function renderBrief(ws,input,onStage){
   if(plan.status!=='ready')throw Error(plan.blockers.join(' '));
   return {...delivery(ws,await produce(ws,plan.project,onStage)),modules:plan.modules,humanReviewRequired:true};
  }
- const {episode,controls,targets,sourceNames}=directBrief(ws,brief);
+ const planned=directBrief(ws,brief);
+ if(planned.blockers?.length)throw Error(planned.blockers.join(' '));
+ const {episode,controls,targets,sourceNames}=planned;
  const story=saveStory(ws,episode);
  const {id,revision}=story;
  let result;

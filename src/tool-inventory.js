@@ -1,6 +1,7 @@
 // Read-only, per-request checks. A missing file, an offline service and an
 // unusable host configuration need different actions. Never run an installer,
 // a configured Python executable or a project-provided program in this pass.
+import {speechConfig} from './speech-config.js';
 import {accessSync,constants,existsSync,statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
@@ -16,7 +17,7 @@ import remotion from '../engines/remotion/package.json' with {type:'json'};
 const names={
  hyperframes:'HyperFrames',gsap:'GSAP',three:'Three.js',puppeteer:'Puppeteer Core',esbuild:'esbuild',
  chrome:'Chrome / Chromium',ffmpeg:'FFmpeg',ffprobe:'FFprobe',blender:'Blender',remotion:'Remotion',
- captions:'SubRip / WebVTT',
+ captions:'SubRip / WebVTT',whisper:'whisper.cpp',piper:'Piper',
  lipsync:'LatentSync 1.6',vace:'Wan VACE',
  comfyui:'ComfyUI',wan:'Wan 2.1'
 };
@@ -116,6 +117,11 @@ export async function inspectTools(ids,language='tr',model){
   throw Error(t('Bilinmeyen Wan modeli.','Unknown Wan model.'));
  let runtime,video;
  async function inspect(id){
+  if(id==='whisper'||id==='piper'){
+   const {ready:available,prefix}=speechConfig(id);
+   return available?ready(t('Yerel model yapılandırılmış. Çıktıyı inceleyin.','Local model configured. Review the draft.')):
+    blocked(t('Güvenilen yerel program ve model gerekli. ','Configure a trusted local executable and model. ')+prefix+'_BIN · '+prefix+'_MODEL');
+  }
   if(id==='captions')return ready();
   if(files[id]){
    const [pkg,...list]=files[id];

@@ -3,26 +3,35 @@ import {copyFile} from 'node:fs/promises';
 import {appendFileSync,constants,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,statfsSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {z} from 'zod';
+import {captionText,maxCues,readSubtitles} from './captions.js';
+import {maxSourceSeconds,mp4} from './media-limits.js';
 import {filmLayout} from './film.js';
 import {checksum,isFinalBlack} from './quality.js';
 import {run,tools} from './runtime.js';
 
 const MiB=1024**2;
-export const maxSourceSeconds=121;
+export {maxSourceSeconds,mp4};
 export const exportId=z.string().max(160).regex(/^\d{8}T\d{9}Z-[a-z][a-z0-9-]+$/);
-const sourceSelection=z.strictObject({ids:z.array(exportId).min(1).max(40)});
+const clipSchema=z.strictObject({
+ id:exportId,
+ start:z.number().min(0).lt(maxSourceSeconds).optional(),
+ duration:z.number().min(1).max(15),
+ holdLastFrame:z.boolean().optional()
+});
+const frameRate=z.union([24,25,30,60].map(v=>z.literal(v)));
+const clipList=z.array(clipSchema).min(1).max(40);
+const aligned=(clips,fps)=>clips.every(({duration})=>Math.abs(duration*fps-Math.round(duration*fps))<1e-6);
+const sourceSelection=z.strictObject({
+ ids:z.array(exportId).min(1).max(40),
+ clips:clipList.optional(),fps:frameRate.optional()
+}).refine(({ids,clips,fps})=>clips?!!fps&&aligned(clips,fps)&&clips.every(c=>ids.includes(c.id)):fps===undefined);
 export const assemblySchema=z.strictObject({
- clips:z.array(z.strictObject({
-  id:exportId,
-  start:z.number().min(0).lt(maxSourceSeconds).optional(),
-  duration:z.number().min(1).max(15)
- })).min(1).max(40),
+ clips:clipList,
  aspect:z.enum(['16:9','9:16']),
- fps:z.union([24,25,30,60].map(v=>z.literal(v))),
+ fps:frameRate,
  resolution:z.enum(['720p','1080p','2160p'])
-}).refine(({clips,fps})=>clips.every(({duration})=>Math.abs(duration*fps-Math.round(duration*fps))<1e-6),
+}).refine(({clips,fps})=>aligned(clips,fps),
  {message:'Choose clip lengths that end on a frame at the selected output rate.',path:['clips']});
-export const mp4=['-protocol_whitelist','file','-f','mov','-enable_drefs','0','-use_absolute_path','0'];
 const encoding=['-nostdin','-v','error','-xerror','-filter_threads','2'];
 const options={windowsHide:true,timeout:600000,maxBuffer:MiB};
 
@@ -51,7 +60,14 @@ export async function probe(ffprobe,file,count=false){
  if(['arib-std-b67','smpte2084'].includes(v.color_transfer)||['bt2020','smpte432','smpte431'].includes(v.color_primaries))throw Error();
  if(!['h264','hevc','av1','vp9'].includes(v.codec_name)||!(v.width>0&&v.height>0&&Math.max(v.width,v.height)<=4096)
   ||!(fps>=1&&fps<=120&&duration>0&&Number.isFinite(duration)))throw Error();
- return {v,audio,duration,fps,format,audioCount:streams.filter(s=>s.codec_type==='audio').length};
+ return {v,audio,duration,fps,format,subtitles:streams.filter(s=>s.codec_type==='subtitle').map(s=>s.codec_name),audioCount:streams.filter(s=>s.codec_type==='audio').length};
+}
+
+// Missing legacy provenance stays unknown unless a known synthetic source
+// establishes that the result includes synthetic material.
+export function syntheticOrigin(sources){
+ if(sources.some(c=>c.synthetic===true))return true;
+ return sources.length>0&&sources.every(c=>c.synthetic===false)?false:null;
 }
 
 export function source(ws,{id}){
@@ -64,7 +80,7 @@ export function source(ws,{id}){
  const r=JSON.parse(readFileSync(report,'utf8'));
  if(r.id!==id||r.passed!==true||typeof r.qa?.hash!=='string'||!/^[0-9a-f]{64}$/.test(r.qa.hash))throw Error();
  const world=r.world??r.story?.world??r.repair?.world;
- return {file,hash:r.qa.hash,bytes:info.size,synthetic:r.synthetic===true,upscaled:r.qa.upscaled===true,
+ return {file,hash:r.qa.hash,bytes:info.size,synthetic:typeof r.synthetic==='boolean'?r.synthetic:null,upscaled:r.qa.upscaled===true,
   world:typeof world==='string'&&/^[0-9a-f]{64}$/.test(world)?world:null};
 }
 
@@ -72,8 +88,38 @@ async function inspectSource(src,ffprobe){
  const info=lstatSync(src.file);
  if(!info.isFile()||info.size!==src.bytes||await checksum(src.file)!==src.hash)
   throw new SourceError('changed','The MP4 has changed since export. Choose a verified copy.');
- const {v,audio,duration,fps,audioCount}=await probe(ffprobe,src.file);
- return {...src,width:v.width,height:v.height,hasAudio:!!audio,duration,fps,audio,audioCount};
+ const {v,audio,duration,fps,audioCount,subtitles}=await probe(ffprobe,src.file);
+ return {...src,width:v.width,height:v.height,hasAudio:!!audio,duration,fps,audio,audioCount,subtitles};
+}
+
+// Allow one frame of clock rounding across codecs. Larger holds require
+// approval for the specific clip, even when an export ID is reused.
+function insufficientFootage(clip,duration,fps){
+ const available=duration-(clip.start??0);
+ return available<=0||(!clip.holdLastFrame&&clip.duration-available>1/fps+1e-6);
+}
+
+async function sourceCaptions(ffmpeg,src){
+ if(!src.subtitles.length)return [];
+ if(src.subtitles.length===1&&src.subtitles[0]==='mov_text'){
+  try{return await readSubtitles(ffmpeg,src.file)}
+  catch{ /* Never return FFmpeg output or user text to the selection dialog. */ }
+ }
+ throw new SourceError('captions','Use one plain mov_text track with valid caption timing and formatting.');
+}
+
+// Apply identical cut boundaries in preflight and assembly. Each occurrence
+// counts, even when an edit reuses an export or repeats the same interval.
+function appendCaptions(cues,sourceCues,duration,clip,firstFrame,fps){
+ const start=(clip.start??0)*1000,offset=firstFrame*1000/fps;
+ const length=Math.round(clip.duration*fps)*1000/fps;
+ for(const cue of sourceCues){
+  const startMs=Math.round(offset+Math.max(0,cue.startMs-start));
+  const endMs=Math.round(offset+Math.min(length,cue.endMs-start,duration*1000-start));
+  if(endMs<=startMs)continue;
+  if(cues.length>=maxCues)throw new SourceError('caption-limit','The edit exceeds '+maxCues+' captions. Divide it into shorter edits.');
+  cues.push({startMs,endMs,text:cue.text});
+ }
 }
 
 // Read-only check before starting a batch. Inspect each distinct selected
@@ -83,15 +129,36 @@ export async function checkSources(ws,input){
  if(!parsed.success)throw Error('Choose 1–40 local MP4 export IDs.');
  const {ffmpeg,ffprobe}=tools();
  if(!ffmpeg||!ffprobe)throw Error('Install FFmpeg and FFprobe before assembling clips.');
- const issues=[];
- for(const id of new Set(parsed.data.ids)){
+ const {ids,clips=[],fps}=parsed.data;
+ const issues=[],captions=new Map();
+ for(const id of new Set(ids)){
   let src;
   try{
    src=source(ws,{id});
-   await inspectSource(src,ffprobe);
+   const verified=await inspectSource(src,ffprobe);
+   if(verified.subtitles.length)captions.set(id,{duration:verified.duration,cues:await sourceCaptions(ffmpeg,verified)});
+   for(const clip of clips){
+    if(id===clip.id&&insufficientFootage(clip,verified.duration,fps))issues.push({id,reason:'short',duration:verified.duration,required:clip.duration});
+   }
   }catch(error){
    if(error instanceof SourceError)issues.push({id,reason:error.reason,...(error.duration?{duration:error.duration}:{})});
    else issues.push({id,reason:src?'format':'unverified'});
+  }
+ }
+ if(!issues.length&&captions.size){
+  const cues=[];
+  let firstFrame=0;
+  for(const clip of clips){
+   const src=captions.get(clip.id);
+   if(src){
+    try{appendCaptions(cues,src.cues,src.duration,clip,firstFrame,fps)}
+    catch(error){
+     if(!(error instanceof SourceError))throw error;
+     issues.push({id:clip.id,reason:error.reason});
+     break;
+    }
+   }
+   firstFrame+=Math.round(clip.duration*fps);
   }
  }
  return {ok:issues.length===0,issues};
@@ -107,7 +174,7 @@ export async function snapshot(dir,src,ffprobe){
 
 // Bound memory to a single decoder and encoder, even for a 40-shot edit.
 // PCM is joined before AAC encoding so encoder priming never accumulates at cuts.
-async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration,preserveBlack,start=0){
+async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},duration,preserveBlack,{start=0,holdLastFrame}){
  // All supported rates divide 48 kHz. Derive sound and pictures from one integer clock.
  const frames=Math.round(duration*fps),samples=frames*(48000/fps);
  const name='shot'+index+'.mp4',pcm=join(dir,'shot'+index+'.pcm');
@@ -119,7 +186,9 @@ async function normalize(ffmpeg,dir,index,src,{aspect,resolution,fps,rate},durat
  // Seek with a short lead-in so a cut inside the final source frame can
  // still hold it. Count audio samples and video timestamps from that seek.
  const seek=Math.max(0,Math.floor(start)-1),offset=start-seek;
- const pad='tpad=stop_mode=clone:stop_duration='+duration;
+ // For unapproved holds limit padding even if a container overstates
+ // the usable duration. A short decode then fails the final frame count.
+ const pad='tpad=stop_mode=clone:'+(holdLastFrame?'stop_duration='+duration:'stop=1');
  const picture=start?[pad,'setpts=PTS-'+offset.toFixed(6)+'/TB','fps='+fps+':start_time=0']
   :['setpts=PTS-STARTPTS','fps='+fps,pad];
  const vf=[...picture,
@@ -162,7 +231,6 @@ export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}=
  if(!parsed.success)throw Error('Choose 1–40 verified MP4 exports, 1–15 frame-aligned seconds each, with supported aspect, resolution and frame rate. Each optional start must be at least 0 and under '+maxSourceSeconds+' seconds.');
  const {clips,aspect,fps,resolution}=parsed.data;
  const duration=clips.reduce((sum,c)=>sum+Math.round(c.duration*fps),0)/fps;
- if(duration>120)throw Error('The edit must be 120 seconds or shorter.');
  const {ffmpeg,ffprobe}=tools();
  if(!ffmpeg||!ffprobe)throw Error('Install FFmpeg and FFprobe before assembling clips.');
  const short=parseInt(resolution,10),long=short*16/9;
@@ -183,7 +251,7 @@ export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}=
   const budget=((duration+clips.length)*rate/8+clips.length+duration*.25+8)*MiB;
   if(stat.bavail*stat.bsize<budget*2+Math.max(...sources.map(s=>s.bytes))+128*MiB)throw Error();
   dir=mkdtempSync(join(ws.exports,'.assembly-'));
-  const edits=[];
+  const edits=[],cues=[];
   let list='';
   for(const [i,clip] of clips.entries()){
    reason=unverified(i);
@@ -193,9 +261,18 @@ export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}=
     reason='Clip '+(i+1)+' must start before the end of its source ('+src.duration+' s).';
     throw Error();
    }
+   if(insufficientFootage(clip,src.duration,fps)){
+    reason='Clip '+(i+1)+' needs '+clip.duration+' s. Select a longer source, shorten the clip or set holdLastFrame to true to freeze the last frame.';
+    throw Error();
+   }
    const frames=Math.round(clip.duration*fps);
    const firstFrame=edits.at(-1)?.endFrameExclusive??0;
-   edits.push({...clip,firstFrame,endFrameExclusive:firstFrame+frames,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
+   if(src.subtitles.length){
+    reason=unverified(i);
+    appendCaptions(cues,await sourceCaptions(ffmpeg,src),src.duration,clip,firstFrame,fps);
+   }
+   const heldFrames=Math.max(0,frames-Math.round((src.duration-(clip.start??0))*fps));
+   edits.push({...clip,heldFrames,synthetic:src.synthetic,firstFrame,endFrameExclusive:firstFrame+frames,hash:src.hash,sourceDuration:src.duration,hasAudio:src.hasAudio,
     upscaled:src.upscaled||(src.width<width&&src.height<height)});
    reason='Could not prepare clip '+(i+1)+'. Check its video and audio tracks and available disk space.';
    const preserveBlack=expectFinalBlack&&i===clips.length-1;
@@ -204,7 +281,7 @@ export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}=
     reason='Requested cut to black missing on the last frame.';
     throw Error();
    }
-   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps,preserveBlack,clip.start);
+   list+=await normalize(ffmpeg,dir,i,src,target,frames/fps,preserveBlack,clip);
    rmSync(src.file);
   }
   reason='Could not write the edit list. Check local disk space and permissions.';
@@ -212,21 +289,32 @@ export async function assemble(ws,input,onStage=()=>{},{expectFinalBlack=false}=
   const output=join(dir,'result'),file=join(output,'movie.mp4');
   mkdirSync(output);
   writeFileSync(join(dir,'cuts.txt'),list);
+  if(cues.length)for(const ext of ['srt','vtt'])
+   writeFileSync(join(output,'captions.'+ext),captionText(cues,ext),{flag:'wx',mode:0o600});
   // Older Windows concat demuxers resolve shot names against the list URL.
   // Keep drive letters and backslashes out of that URL and all media arguments.
   reason='Could not join the clips. Check free space and FFmpeg support for concat and AAC encoding.';
   await run(resolve(ffmpeg),[...encoding,'-protocol_whitelist','file','-f','concat','-safe','1','-i','cuts.txt',
-   '-f','s16le','-ar','48000','-ac','2','-i','mix.pcm','-map','0:v:0','-map','1:a:0',
+   '-f','s16le','-ar','48000','-ac','2','-i','mix.pcm',
+   ...(cues.length?['-protocol_whitelist','file','-f','srt','-i','result/captions.srt']:[]),
+   '-map','0:v:0','-map','1:a:0',...(cues.length?['-map','2:s:0','-c:s','mov_text','-disposition:s:0','default']:[]),
    '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-fs',String(budget),'result/movie.mp4'],{...options,cwd:dir});
   onStage('MP4 · verifying frames and sound');
   reason='The edit did not pass frame or audio verification. Original clips are unchanged.';
   const qa=await verify(ffprobe,file,target,duration,edits);
+  qa.captions=cues.length;
+  if(cues.length&&captionText(await readSubtitles(ffmpeg,file),'srt')!==captionText(cues,'srt')){
+   reason='Caption verification failed. The original clips are unchanged.';
+   throw Error();
+  }
   const id=new Date().toISOString().replace(/[-:.]/g,'')+'-assembly-'+randomUUID().slice(0,10);
-  const report={id,passed:true,synthetic:sources.some(c=>c.synthetic),assembly:{clips:edits,aspect,fps,resolution},qa};
+  const synthetic=syntheticOrigin(sources);
+  const world=sources.every(c=>c.world===sources[0].world)?sources[0].world:null;
+  const report={id,passed:true,world,synthetic,assembly:{clips:edits,aspect,fps,resolution},qa};
   reason='Could not save the verified edit. Check local disk space and permissions.';
   writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});
   renameSync(output,join(ws.exports,id));
-  return {id,url:'/exports/'+id+'/movie.mp4',qa};
+  return {id,url:'/exports/'+id+'/movie.mp4',qa,synthetic};
  }catch(error){throw Error(typeof reason==='function'?reason(error):reason)}
  finally{if(dir)rmSync(dir,{recursive:true,force:true,maxRetries:3})}
 }

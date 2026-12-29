@@ -3,6 +3,7 @@ import {planShots} from '../src/storyboard.js';
 import {board,sampleBrief} from '../studio/board.js';
 import {createStory} from '../engines/story.js';
 import {interpret} from '../src/intent.js';
+import {directLayers} from '../src/story-action.js';
 import {pavilionTitle,pavilionLabel} from './pavilion.js';
 import {episode,initial,pavilion,loadPhoto,resume,sizes,validDuration} from './scene.js';
 import {recordingFormat,record} from './record.js';
@@ -54,7 +55,7 @@ function setLabels(){
  $('previous').setAttribute('aria-label',t('Önceki kare','Previous frame'));
  $('next').setAttribute('aria-label',t('Sonraki kare','Next frame'));
  for(const n of ['1','2','4'])$('s'+n).querySelector('span').textContent=titleOf(n);
- $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.7.0/docs/'+t('first.tr.md','first.md');
+ $('guide').href='https://github.com/musakorler/motion-foundry/blob/v1.8.0/docs/'+t('first.tr.md','first.md');
  $('idea').placeholder=example();$('feedback').textContent=other();
  playerLabel();updateFormat();
 }
@@ -149,7 +150,17 @@ function command(){
  if(v.title.length>52||(v.aspect&&!Object.hasOwn(sizes,v.aspect))){
   $('feedback').textContent=t('Listeden bir kadraj ve en çok 52 karakterlik bir başlık kullan.','Use a listed aspect and a title up to 52 characters.');return;
  }
- const move=v.zoom===1?'in':v.zoom===-1?'out':v.direction===1?'right':v.direction===-1?'left':null;
+ // The quick editor moves only the camera. Never translate cast directions
+ // into an unrelated camera pan or apply only half of a compound move.
+ const {moves,blockers}=directLayers(initial.assets,v.s,tr);
+ const [camera]=moves.values();
+ const location=initial.assets.find(a=>a.role==='location');
+ if(blockers.length||camera&&(camera.id!==location.id||camera.hold||camera.jump||camera.vertical||camera.zoom&&camera.direction)){
+  $('feedback').textContent=blockers[0]||t('Tek kamera hareketi seçin. Karakterleri ayrı yönlendirmek için tam Studio’da Sahne kur seçeneğini kullanın.',
+   'Choose one camera move. To direct individual characters, use Direct a scene in the full Studio.');
+  return;
+ }
+ const move=camera?.zoom===1?'in':camera?.zoom===-1?'out':camera?.direction===1?'right':camera?.direction===-1?'left':null;
  const list=[];
  for(const [name,value] of Object.entries({move,title:v.title,duration:v.duration,ratio:v.aspect})){
   if(!value)continue;
@@ -175,7 +186,7 @@ async function exportMovie(){
  $('making').hidden=false;$('result').hidden=false;
  $('result').scrollIntoView({block:'nearest'});$('cancel').focus({preventScroll:true});
  try{
-  const {format,blob}=await record({width:take.width,height:take.height,fps:take.fps,duration:take.duration,audio:take.audio,signal:ab.signal,
+  const {format,blob,samples}=await record({width:take.width,height:take.height,fps:take.fps,duration:take.duration,audio:take.audio,signal:ab.signal,
    async draw(canvas,s){
     await scene.frame(canvas,take,s);
     const screen=$('preview');screen.getContext('2d').drawImage(canvas,0,0);
@@ -186,6 +197,10 @@ async function exportMovie(){
   media=URL.createObjectURL(blob);
   $('movie').src=media;$('download').href=media;$('download').download=take.id+'.'+format;
   $('summary').textContent=take.title+' · '+format.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MiB';
+  const target=Math.ceil(take.duration*take.fps);
+  $('summary').textContent+=samples?
+   ' · '+samples+' / '+target+t(' kare',' frames')+(samples===target?'':t(' · Kare sayısı hedeften farklı. Tam Studio’da tekrar üretin.',' · Frame count differs. Render in Studio for exact timing.')):
+   t(' · Gerçek zamanlı kayıt. Kare sayısı doğrulanamadı.',' · Real-time recording. Frame count unavailable.');
   $('ready').hidden=false;$('result').scrollIntoView({block:'nearest'});
  }catch(e){
   clearOutput();

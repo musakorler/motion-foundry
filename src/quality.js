@@ -1,3 +1,4 @@
+import {edgeReview} from './edge-review.js';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {run} from './runtime.js';
@@ -35,7 +36,7 @@ export async function isFinalBlack(movie,ffmpeg,frames,width,height){
  }
  return true;
 }
-export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false,expectFinalBlack=false}={}){
+export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false,expectFinalBlack=false,intro=false,outro=false}={}){
  const {stdout}=await run(ffprobe,['-v','error','-show_streams','-show_format','-of','json',movie]);
  const {streams,format}=JSON.parse(stdout),v=streams.find(s=>s.codec_type==='video'),a=streams.find(s=>s.codec_type==='audio');
  const frames=Math.round(p.fps*p.duration);
@@ -47,8 +48,10 @@ export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false,expectF
  const {stdout:buffer}=await run(ffmpeg,args,{encoding:'buffer',maxBuffer:(frames+1)*64*36,timeout:600000});
  const stride=64*36;
  if(buffer.length!==stride*frames)throw Error('Unexpected frame count after decode');
+ const edges=edgeReview(buffer,p.fps,{intro,outro,expectFinalBlack});
  let held=0,longest=0,changes=0;
  for(let i=0;i<buffer.length;i+=stride){
+  if(i<edges.opening*stride||i>=buffer.length-edges.closing*stride)continue;
   const frame=buffer.subarray(i,i+stride);
   if(expectFinalBlack&&i===buffer.length-stride){
    if(!await isFinalBlack(movie,ffmpeg,frames,v.width,v.height))throw Error('Requested cut to black missing on the last frame.');
@@ -69,8 +72,10 @@ export async function inspect(movie,p,{ffmpeg,ffprobe},{allowStill=false,expectF
   if(!(sound.meanDb > -50 && sound.peakDb < -.1))throw Error('Audio is silent or too hot');
  }
  const warnings=longest/p.fps>1.5?['Review still segment of '+(longest/p.fps).toFixed(2)+'s']:[];
+ if(edges.frames)warnings.push('Review black edges · '+edges.opening+' opening, '+edges.closing+' closing frames.');
  if(expectFinalBlack)warnings.push('Review the requested one-frame cut to black.');
  return {hash:await checksum(movie),frames,fps:num/den,width:v.width,height:v.height,duration:+v.duration,codec:v.codec_name,bytes:+format.size,
+  ...(edges.frames?{blackEdges:edges,humanReviewRequired:true}:{}),
   ...(expectFinalBlack?{finalFrameBlack:true,humanReviewRequired:true}:{}),
   contrast:+contrast(p.background,p.ink).toFixed(2),sound,warnings,review:'Technical checks only. Inspect typography, factual accuracy and audio before sharing.'};
 }

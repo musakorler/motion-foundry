@@ -1,5 +1,6 @@
+import {checksum} from '../src/quality.js';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from 'node:http';
@@ -63,6 +64,12 @@ try{
  comfy.listen(0,'127.0.0.1');await once(comfy,'listening');
  process.env.MOTION_COMFY_PORT=String(comfy.address().port);
  const clips=await fixtures(ws);
+ // A whole-story response must resolve to an actual ten-second source.
+ const whole='20260101T120000000Z-shot-whole',wholeDir=join(ws.exports,whole),wholeMovie=join(wholeDir,'movie.mp4');
+ mkdirSync(wholeDir);
+ await run(tools().ffmpeg,['-v','error','-nostdin','-f','lavfi','-i','testsrc2=s=320x180:r=24:d=10',
+  '-c:v','libx264','-threads','1',wholeMovie]);
+ writeFileSync(join(wholeDir,'report.json'),JSON.stringify({id:whole,passed:true,qa:{duration:10,hash:await checksum(wholeMovie)}}));
  const app=await serve(ws,0,{});
  server=app.server;
  const origin=new URL(app.url).origin;
@@ -93,7 +100,7 @@ try{
     return reply({ok:true,model:payload.model});
    }
    generations.push(payload);
-   if(payload.model===seedance)return reply({id:clips[2].id,url:'/exports/'+clips[2].id+'/movie.mp4',qa:{width:1280,height:720,duration:10,bytes:1234}});
+   if(payload.model===seedance)return reply({id:whole,url:'/exports/'+whole+'/movie.mp4',qa:{width:1280,height:720,duration:10,bytes:1234}});
    return generations.length===1?reply({id:clips[0].id}):reply({error:'Mock interruption'},400);
   }
   if(r.headers()['x-motion-key']||r.url().includes(fake)||r.postData()?.includes(fake))errors.push('Unexpected key disclosure');
@@ -110,6 +117,9 @@ try{
  await p.click('#plan');
  await p.waitForSelector('#panel[open] #produce',{visible:true});
  assert.equal(await p.$$eval('.mf-shot',a=>a.length),6);
+ assert.equal(await p.$$eval('#shot-options details',a=>a.length),6);
+ assert.equal(await p.$eval('#shot-options',e=>e.open),false);
+ assert.match(await p.$eval('#shot-options',e=>e.textContent),/footage|çekim/i);
  assert.match(await p.$eval('.mf-summary',e=>e.textContent),/30 s.*16:9.*3840 × 2160.*24 fps.*720/);
  const scripts=await p.$$eval('.mf-shot textarea',a=>a.map(e=>e.value));
  beats.forEach((s,i)=>assert.ok(scripts[i].includes(s)));
@@ -160,6 +170,8 @@ try{
  await p.select('#generation-mode','exports');
  assert.equal(selectors.length,6);
  for(const [i,sel] of selectors.entries())await sel.select(clips[i].id);
+ await p.click('.mf-shot .hold-last');
+ clips[0].holdLastFrame=true;
  assert.ok(await p.$eval('#produce',e=>e.disabled));
  await p.click('#tool-approval');
  assert.ok(!await p.$eval('#produce',e=>e.disabled));
@@ -255,7 +267,7 @@ try{
  assert.deepEqual([jobs,generations.length,confirms.length],[1,3,afterImport+1]);
  const payload=generations.at(-1);
  assert.deepEqual([payload.model,payload.duration,payload.prompt,payload.resolution,payload.references.length,payload.consent],[seedance,10,story,'1080p',5,'SEND_AND_PAY']);
- assert.deepEqual(assemblies.at(-1).clips,[{id:clips[2].id,duration:10}]);
+ assert.deepEqual(assemblies.at(-1).clips,[{id:whole,duration:10}]);
  assert.deepEqual(errors,[]);
  console.log('Seedance mock · five selected PNGs + five shots → one approved 10s request and local assembly');
 

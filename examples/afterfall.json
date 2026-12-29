@@ -1,0 +1,663 @@
+{
+  "id": "afterfall",
+  "title": "Afterfall",
+  "fps": 24,
+  "aspect": "16:9",
+  "resolution": "720p",
+  "environment": {
+    "sky": "#092444",
+    "horizon": "#34657a",
+    "sun": "#ffdb9a",
+    "sunPosition": [-5,3,-6],
+    "fog": 0.055,
+    "seed": 27,
+    "bloom": 1.6,
+    "saturation": 1.08,
+    "exposure": -0.35,
+    "shadowSize": 2048
+  },
+  "parts": [
+    {
+      "id": "orb",
+      "shape": "ball",
+      "size": [0.72,0.72,0.72],
+      "color": "#fe7931",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-3.6,2.8,0],
+          "glow": 0.22
+        },
+        {
+          "at": 4,
+          "position": [-3.6,2.8,0],
+          "glow": 0.42,
+          "rotation": [0,0,-420]
+        }
+      ],
+      "metal": 0.74,
+      "roughness": 0.23,
+      "body": {
+        "velocity": [1.8,0,0],
+        "ground": 0,
+        "restitution": 0.68
+      }
+    },
+    {
+      "id": "band",
+      "shape": "ring",
+      "size": [1.02,1.02,1.02],
+      "color": "#fff7d4",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,0,0],
+          "rotation": [65,10,8],
+          "glow": 0.5
+        }
+      ],
+      "parent": "orb"
+    },
+    {
+      "id": "slate",
+      "shape": "box",
+      "size": [36,0.36,20],
+      "color": "#163947",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,-0.18,0]
+        }
+      ],
+      "metal": 0.2,
+      "roughness": 0.25,
+      "relief": {
+        "repeats": [8,12],
+        "normal": 0.055,
+        "depth": 0
+      }
+    },
+    {
+      "id": "plinths",
+      "shape": "tube",
+      "size": [1,1,1],
+      "color": "#225264",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,0,-1.95]
+        }
+      ],
+      "metal": 0.38,
+      "roughness": 0.36,
+      "relief": {
+        "repeats": [7,3],
+        "normal": 0.2,
+        "depth": 0.055
+      },
+      "instances": [
+        {
+          "position": [-13.5,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-12.375,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-11.25,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-10.125,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-9,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-7.875,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-6.75,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-5.625,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-4.5,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-3.375,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-2.25,0,0],
+          "scale": 1
+        },
+        {
+          "position": [-1.125,0,0],
+          "scale": 1
+        },
+        {
+          "position": [0,0,0],
+          "scale": 1
+        },
+        {
+          "position": [1.125,0,0],
+          "scale": 1
+        },
+        {
+          "position": [2.25,0,0],
+          "scale": 1
+        },
+        {
+          "position": [3.375,0,0],
+          "scale": 1
+        },
+        {
+          "position": [4.5,0,0],
+          "scale": 1
+        },
+        {
+          "position": [5.625,0,0],
+          "scale": 1
+        },
+        {
+          "position": [6.75,0,0],
+          "scale": 1
+        },
+        {
+          "position": [7.875,0,0],
+          "scale": 1
+        },
+        {
+          "position": [9,0,0],
+          "scale": 1
+        },
+        {
+          "position": [10.125,0,0],
+          "scale": 1
+        },
+        {
+          "position": [11.25,0,0],
+          "scale": 1
+        },
+        {
+          "position": [12.375,0,0],
+          "scale": 1
+        },
+        {
+          "position": [13.5,0,0],
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "vault",
+      "shape": "ring",
+      "size": [1,1,1],
+      "color": "#0c1b27",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,0,-3.4],
+          "glow": 0
+        }
+      ],
+      "metal": 0.6,
+      "roughness": 0.48,
+      "instances": [
+        {
+          "position": [-21.6,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [-16.200000000000003,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [-10.8,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [-5.4,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [0,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [5.4,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [10.8,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [16.200000000000003,0,0],
+          "scale": 5.5
+        },
+        {
+          "position": [21.6,0,0],
+          "scale": 5.5
+        }
+      ]
+    },
+    {
+      "id": "inlay",
+      "shape": "ring",
+      "size": [1,1,1],
+      "color": "#ffb96c",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,0,-3.28],
+          "glow": 1.7
+        }
+      ],
+      "metal": 0.6,
+      "roughness": 0.25,
+      "instances": [
+        {
+          "position": [-21.6,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [-16.200000000000003,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [-10.8,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [-5.4,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [0,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [5.4,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [10.8,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [16.200000000000003,0,0],
+          "scale": 5.23
+        },
+        {
+          "position": [21.6,0,0],
+          "scale": 5.23
+        }
+      ]
+    },
+    {
+      "id": "second",
+      "shape": "ring",
+      "size": [1,1,1],
+      "color": "#235463",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,0,-6.3],
+          "glow": 0
+        }
+      ],
+      "metal": 0.6,
+      "roughness": 0.4,
+      "instances": [
+        {
+          "position": [-21.6,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [-16.200000000000003,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [-10.8,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [-5.4,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [0,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [5.4,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [10.8,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [16.200000000000003,0,0],
+          "scale": 5.95
+        },
+        {
+          "position": [21.6,0,0],
+          "scale": 5.95
+        }
+      ]
+    },
+    {
+      "id": "ranges",
+      "shape": "gem",
+      "size": [1,1,1],
+      "color": "#35596b",
+      "keys": [
+        {
+          "at": 0,
+          "position": [0,0,-12]
+        }
+      ],
+      "instances": [
+        {
+          "position": [-27,-1,0],
+          "scale": 3.8,
+          "rotation": [0,0,0]
+        },
+        {
+          "position": [-24,-1,-0.2822400161197344],
+          "scale": 5.163277520046668,
+          "rotation": [27,57,0]
+        },
+        {
+          "position": [-21,-1,0.5588309963978517],
+          "scale": 5.794989973208109,
+          "rotation": [54,114,0]
+        },
+        {
+          "position": [-18,-1,-0.8242369704835132],
+          "scale": 5.356146393775842,
+          "rotation": [81,171,0]
+        },
+        {
+          "position": [-15,-1,1.0731458360008699],
+          "scale": 4.0822400161197345,
+          "rotation": [108,228,0]
+        },
+        {
+          "position": [-12,-1,-1.3005756803142337],
+          "scale": 2.6568773625153126,
+          "rotation": [135,285,0]
+        },
+        {
+          "position": [-9,-1,1.5019744935433523],
+          "scale": 1.8449397646698058,
+          "rotation": [162,342,0]
+        },
+        {
+          "position": [-6,-1,-1.6733112770721121],
+          "scale": 2.0821310131468156,
+          "rotation": [189,399,0]
+        },
+        {
+          "position": [-3,-1,1.8111567240132476],
+          "scale": 3.241169003602148,
+          "rotation": [216,456,0]
+        },
+        {
+          "position": [0,-1,-1.912751856809006],
+          "scale": 4.700088147561235,
+          "rotation": [243,513,0]
+        },
+        {
+          "position": [3,-1,1.9760632481857237],
+          "scale": 5.675999953549478,
+          "rotation": [270,570,0]
+        },
+        {
+          "position": [6,-1,-1.9998237202145344],
+          "scale": 5.6452084204786805,
+          "rotation": [297,627,0]
+        },
+        {
+          "position": [9,-1,1.9835577068862316],
+          "scale": 4.624236970483513,
+          "rotation": [324,684,0]
+        },
+        {
+          "position": [12,-1,-1.9275907725681756],
+          "scale": 3.1609616127554525,
+          "rotation": [351,741,0]
+        },
+        {
+          "position": [15,-1,1.8330430958312676],
+          "scale": 2.04060848005666,
+          "rotation": [378,798,0]
+        },
+        {
+          "position": [18,-1,-1.7018070490682369],
+          "scale": 1.864384004977477,
+          "rotation": [405,855,0]
+        },
+        {
+          "position": [21,-1,1.5365093226473336],
+          "scale": 2.72685416399913,
+          "rotation": [432,912,0]
+        },
+        {
+          "position": [24,-1,-1.3404583516867494],
+          "scale": 4.165198269262268,
+          "rotation": [459,969,0]
+        }
+      ]
+    },
+    {
+      "id": "guide",
+      "shape": "group",
+      "keys": [
+        {
+          "at": 0,
+          "position": [-3.6,2.65,0]
+        },
+        {
+          "at": 0.34,
+          "position": [-2.988,1.96,0]
+        },
+        {
+          "at": 0.67,
+          "position": [-2.394,0.88,0]
+        },
+        {
+          "at": 1.2,
+          "position": [-1.44,1.28,0]
+        },
+        {
+          "at": 1.5,
+          "position": [-0.9,0.94,0]
+        },
+        {
+          "at": 1.7,
+          "position": [-0.54,0.65,0]
+        },
+        {
+          "at": 1.98,
+          "position": [-0.036,0.84,0]
+        },
+        {
+          "at": 2.4,
+          "position": [0.72,0.62,0]
+        },
+        {
+          "at": 3,
+          "position": [1.8,0.51,0]
+        },
+        {
+          "at": 4,
+          "position": [3.6,0.45,0]
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "end": 1.5,
+      "subject": "guide",
+      "watch": [
+        "orb"
+      ],
+      "goal": "Descend with the first impact",
+      "lens": 39,
+      "fStop": 2.8,
+      "camera": [
+        {
+          "at": 0,
+          "position": [-2.1,3.75,4.2]
+        },
+        {
+          "at": 1.5,
+          "position": [-0.05,1.45,3.1]
+        }
+      ]
+    },
+    {
+      "end": 3,
+      "subject": "guide",
+      "watch": [
+        "orb"
+      ],
+      "goal": "Skim the illuminated colonnade",
+      "lens": 53,
+      "fStop": 2.8,
+      "focusSubject": "orb",
+      "camera": [
+        {
+          "at": 1.5,
+          "position": [-2,0.65,4.6]
+        },
+        {
+          "at": 3,
+          "position": [0.8,0.86,4.2]
+        }
+      ]
+    },
+    {
+      "end": 4,
+      "subject": "guide",
+      "watch": [
+        "orb"
+      ],
+      "goal": "Reveal the rhythm behind the drop",
+      "lens": 34,
+      "fStop": 4,
+      "camera": [
+        {
+          "at": 3,
+          "position": [3.4,0.7,3.65],
+          "focusDistance": 4
+        },
+        {
+          "at": 4,
+          "position": [5,1.4,5.5],
+          "focusDistance": 7
+        }
+      ]
+    }
+  ],
+  "particles": [
+    {
+      "at": 0.7053,
+      "position": [-2.3305,0.05,0.18],
+      "velocity": [0.5,1.4,1],
+      "gravity": [0,-6,0],
+      "spread": 2.1,
+      "drag": 0.25,
+      "color": "#ffe7a0",
+      "life": 0.58,
+      "count": 160
+    },
+    {
+      "at": 1.6645,
+      "position": [-0.6039,0.05,0.18],
+      "velocity": [0.5,1.4,1],
+      "gravity": [0,-6,0],
+      "spread": 2.1,
+      "drag": 0.25,
+      "color": "#ffe7a0",
+      "life": 0.58,
+      "count": 132
+    },
+    {
+      "at": 2.3168,
+      "position": [0.5702,0.05,0.18],
+      "velocity": [0.5,1.4,1],
+      "gravity": [0,-6,0],
+      "spread": 2.1,
+      "drag": 0.25,
+      "color": "#ffe7a0",
+      "life": 0.58,
+      "count": 104
+    },
+    {
+      "at": 2.7603,
+      "position": [1.3686,0.05,0.18],
+      "velocity": [0.5,1.4,1],
+      "gravity": [0,-6,0],
+      "spread": 2.1,
+      "drag": 0.25,
+      "color": "#ffe7a0",
+      "life": 0.58,
+      "count": 76
+    }
+  ],
+  "sounds": [
+    {
+      "type": "wind",
+      "at": 0,
+      "length": 4,
+      "hz": 70,
+      "gain": 0.095
+    },
+    {
+      "at": 0.7053,
+      "length": 0.32,
+      "type": "impact",
+      "hz": 138,
+      "toHz": 46,
+      "gain": 0.91
+    },
+    {
+      "at": 1.6645,
+      "length": 0.32,
+      "type": "impact",
+      "hz": 138,
+      "toHz": 46,
+      "gain": 0.655
+    },
+    {
+      "at": 2.3168,
+      "length": 0.32,
+      "type": "impact",
+      "hz": 138,
+      "toHz": 46,
+      "gain": 0.472
+    },
+    {
+      "at": 2.7603,
+      "length": 0.32,
+      "type": "impact",
+      "hz": 138,
+      "toHz": 46,
+      "gain": 0.34
+    }
+  ]
+}

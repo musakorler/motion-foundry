@@ -79,6 +79,12 @@ test('Studio loopback, anti-forgery, save and byte range playback',async t=>{
  const item=ws.history()[0];
  const range=await fetch(new URL(item.url,url),{headers:{range:'bytes=1-3'}});
  assert.equal(range.status,206);assert.equal(await range.text(),'234');
+ const suffix=await fetch(new URL(item.url,url),{headers:{range:'bytes=-2'}});
+ assert.equal(suffix.status,206);assert.equal(suffix.headers.get('content-range'),'bytes 4-5/6');assert.equal(await suffix.text(),'56');
+ const whole=await fetch(new URL(item.url,url),{headers:{range:'bytes=-10'}});
+ assert.equal(whole.status,206);assert.equal(await whole.text(),'123456');
+ for(const bad of ['bytes=-0','bytes=-','bytes=6-'])
+  assert.equal((await fetch(new URL(item.url,url),{headers:{range:bad}})).status,416);
  assert.throws(()=>ws.feedback(id,0,'invalid'));
  ws.feedback(id,4,'good');assert.equal(ws.history()[0].review.score,4);
 });

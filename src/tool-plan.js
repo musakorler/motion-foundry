@@ -1,10 +1,12 @@
 // Translate the director's decisions and the actual render adapters into one
 // short, local proposal. No provider calls, installation or inference here.
 import {inspectTools} from './tool-inventory.js';
-import {clean,unquoted} from './intent.js';
+import {clean,unquoted,wantsTranscript,wantsVoiceDraft} from './intent.js';
 import {positiveDirection} from './direction-cues.js';
 
 const reasons={
+ whisper:['Yerel ses kaydından zaman kodlu metin taslağı üretir.','Drafts timed text from a local recording.'],
+ piper:['Dinleyip onaylamanız için yerel bir seslendirme taslağı üretir.','Creates a local narration draft for listening and approval.'],
  hyperframes:['Sahneleri, yazıları ve sesi birleştirir.','Composes scenes, text and sound.'],
  gsap:['Hareketleri ve geçişleri zamanlar.','Times motion and transitions.'],
  three:['3B geometriyi, kamerayı ve ışığı işler.','Renders geometry, camera and light in 3D.'],
@@ -59,6 +61,8 @@ export function actionTools(action,data){
   case 'finish_movie':return data.cues?.length?['captions']:[];
   case 'mix_narration':return [];
   case 'export_captions':return ['captions'];
+  case 'transcribe_export':return ['whisper'];
+  case 'draft_narration':return ['piper'];
   case 'render_voice_cast':case 'render_dialogue':return [];
   case 'generate_local_clip':return engines('wan');
   case 'repair_shots':case 'assemble_clips':return [];
@@ -95,7 +99,11 @@ export async function selectTools(plan,brief,inspect=inspectTools){
   }
  }
  const narration=/\b(?:voice[ -]?overs?|narration|seslendir\w*|dis ses\w*|sesli anlatim\w*|(?:kadin|erkek) sesi\w*)\b/.test(direction);
- if(/\b(?:altyazi\w*|subtitles?|captions?|srt|webvtt)\b/.test(direction))ids.push('captions');
+ const transcribe=plan.mode==='film'&&wantsTranscript(direction);
+ const draft=plan.mode==='film'&&wantsVoiceDraft(direction);
+ if(draft)ids.push('piper');
+ if(transcribe||/\b(?:alt\s*yazi\w*|subtitles?|captions?|srt|webvtt)\b/.test(direction))ids.push('captions');
+ if(transcribe)ids.push('whisper');
  const blockers=[...(plan.blockers??Object.values(plan.preflight?.actions??{}))];
  const raw=clean(unquoted(brief.prompt));
  const excluded=distinct([...ids,...encode]).filter(id=>{
@@ -109,7 +117,14 @@ export async function selectTools(plan,brief,inspect=inspectTools){
  if((narration||plan.modules?.includes('voice')||plan.preflight?.shots.some(s=>s.requires.includes('dialogue')))&&!plan.modules?.includes('source-audio')){
   proposal.narration=recordingReview(language);
  }
- if(ids.includes('captions'))proposal.captions={tool:'export_captions',requiresTimedText:true};
+ if(draft)proposal.narration={...recordingReview(language),source:'piper',tool:'draft_narration',synthetic:true,
+  note:language==='tr'?'Ses ve altyazı bölümünde yerel ses taslağı oluşturun. Kullanım haklarını kontrol edin ve eklemeden önce taslağı dinleyin.':
+   'Create a local voice preview in Sound and captions. Check voice rights and listen to the draft before mixing.'};
+ if(ids.includes('captions'))proposal.captions=transcribe?
+  {tool:'transcribe_export',requiresTranscription:true,requiresAudio:true,requiresReview:true,
+   note:language==='tr'?'Önce sesli MP4 kaydını seçin. Ses ve altyazı bölümünde konuşmayı yerel olarak yazıya çevirin. Metni ve zamanlamayı kontrol edin.':
+    'Select an MP4 with audio. Transcribe it locally in Sound and captions, then check the text and timing.'}:
+  {tool:'export_captions',requiresTimedText:true};
  if(plan.modules?.includes('custom-transition')){
   proposal.customWork=language==='tr'?
    'Eskizden kuleye kesintisiz dönüşüm için özel sahne gerekir. Hazır çizimler yalnızca zamanlamayı gösterir.':

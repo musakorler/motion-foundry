@@ -15,12 +15,13 @@ import {readStory,storyRef,validateEpisode,digest} from './stories.js';
 import {pavilionEpisode,pavilionLabel,pavilionTitle} from '../portable/pavilion.js';
 import {createWorld,demoWorld,getWorld,pavilionWorld} from './worlds.js';
 import {sample} from './demos.js';
+import {directLayers,hop} from './story-action.js';
 export const guide=read(join(root,'examples/cinema.json'));
 export const briefSchema=z.strictObject({
  mode:z.enum(['auto','promo','story','film','ai']).default('auto'),promo:promoOptions.optional(),prompt:z.string().trim().min(1).max(32000),
  language:z.enum(['tr','en']),world:z.union([digest,z.enum(['winter','pavilion','kepler','none'])]).default('none'),
  base:storyRef.optional(),aspect:z.enum(['auto','16:9','9:16','1:1','4:5','2.39:1']).default('auto'),
- resolution:z.enum(['720p','1080p','2160p']).optional(),fps:z.union([z.literal(24),z.literal(25),z.literal(30),z.literal(60)]).optional(),
+ resolution:z.enum(['720p','1080p','2160p']).optional(),fps:z.number().min(1).max(60).optional().describe('Film accepts 1–60 fps. Choose 24, 25, 30 or 60 for other modes.'),
  duration:z.int().min(3).max(600).optional(),format:z.enum(['mp4','webm','mov']).optional()
 });
 const key=(time,x,y,scale=1,opacity=1,rotation=0)=>({time,x,y,rotation,opacity,scale});
@@ -85,14 +86,13 @@ function makeCut(ws,b,p,w,base){
  }
  const layers=old?structuredClone(old.layers):b.world==='winter'?winterCut(w,tr,d,aspect):fresh(w,d,width,height);
  const names=new Map(w.assets.map(a=>[a.id,a]));
- const selected=w.assets.filter(a=>a.role!=='location'&&p.s.includes(clean(a.name))).map(a=>a.id);
+ const {moves,blockers}=directLayers(w.assets,p.s,tr);
  const changed=[];
  const at=t=>!old?t:t===old.duration?d:t/old.duration*d;
  for(const l of layers){
   const source=l.kind==='asset'?names.get(l.value):null;
   const backdrop=source?.role==='location';
-  const move=source&&(selected.includes(l.value)||(!selected.length&&(backdrop||!w.assets.some(a=>a.role==='location'))));
-  const animate=move&&(p.direction||p.zoom||/yukari|rise|upward|asagi|lower|downward/.test(p.s));
+  const animate=source&&moves.get(l.value);
   if(animate&&l.keys.length===1){
    l.keys[0].time=l.start;
    l.keys.push({...l.keys[0],time:l.end});
@@ -107,21 +107,28 @@ function makeCut(ws,b,p,w,base){
    const part=Math.min(1,Math.max(0,(k.time-l.start)/(l.end-l.start)));
    if(animate){
     const extent=p.pace==='slow'?.6:p.pace==='fast'?1.25:1;
-    if(p.direction){
+    if(animate.hold){
+     for(const field of ['x','y','rotation','scale'])k[field]=l.keys[0][field];
+    }
+    if(animate.direction){
      const amount=extent*(backdrop?.08:.32);
      const margin=backdrop?0:Math.min(.32,l.width*.4);
      const mid=backdrop?.5:Math.max(margin+amount*.5,Math.min(1-margin-amount*.5,center));
-     k.x=mid+p.direction*(part-.5)*amount;
+     k.x=mid+animate.direction*(part-.5)*amount;
      if(backdrop)k.scale=Math.max(k.scale,1+amount+.01);
     }
-    if(p.zoom)k.scale=Math.min(8,k.scale*(1+extent*(p.zoom>0?part:1-part)*(backdrop?.16:.32)));
-    if(/yukari|rise|upward/.test(p.s)&&!backdrop)k.y=Math.max(.06,k.y-.21*part);
-    if(/asagi|lower|downward/.test(p.s)&&!backdrop)k.y=Math.min(.94,k.y+.21*part);
+    if(animate.zoom)k.scale=Math.min(8,k.scale*(1+extent*(animate.zoom>0?part:1-part)*(backdrop?.16:.32)));
+    if(animate.vertical<0&&!backdrop)k.y=Math.max(.06,k.y-.21*part);
+    if(animate.vertical>0&&!backdrop)k.y=Math.min(.94,k.y+.21*part);
     if(!changed.includes(l.value))changed.push(l.value);
    }
   }
-  if(p.pace==='fast')l.ease='linear';
+  if(animate?.jump&&!backdrop&&!hop(l))
+   blockers.push(tr?'Sıçrama için üstte boşluk ve beş anahtar karelik yer bırakın.':'Leave headroom and five free keyframes for the jump.');
+  if(p.pace==='fast'&&animate)l.ease='linear';
  }
+ for(const motion of moves.values())if(!changed.includes(motion.id))
+  blockers.push(motion.name+(tr?' bu bölümde yer almıyor. Önce katmanı ekleyin.':' has no layer in this episode. Add the layer first.'));
  if(base&&kepler&&p.title){
   const label=layers.find(l=>l.kind==='text'&&/^K E P L E R    \/    \d(?: \d){1,3}$/.test(l.value));
   if(label)label.value=label.value.replace(/\d(?: \d)+$/,n=>String(Number(n.replaceAll(' ',''))+1).padStart(2,'0').split('').join(' '));
@@ -134,7 +141,7 @@ function makeCut(ws,b,p,w,base){
  }
  const e={id:'take-'+randomUUID().slice(0,12),title:(p.title||b.prompt).slice(0,70).trim(),world:w.hash,width,height,
   duration:d,fps:fps??old?.fps??(b.world==='winter'?30:24),audio:p.sound??old?.audio??true,background:old?.background??'#0b162a',layers};
- return {episode:validateEpisode(e,w),targets:changed};
+ return {episode:validateEpisode(e,w),targets:changed,blockers,motions:[...moves.values()]};
 }
 function fieldNotes(b,p,w){
  const tr=b.language==='tr',t=(a,b)=>tr?a:b;
@@ -159,8 +166,11 @@ export function cinemaGuide({language,id}){
 // Read a single destination or an explicitly joined list at the end.
 // In "export my 16:9 clip in 9:16 and 1:1", the first ratio is a source.
 function filmRatios(s){
- const matches=[...s.matchAll(/\b(?:16\s*:\s*9|9\s*:\s*16|1\s*:\s*1|4\s*:\s*5|2[.,]39\s*:\s*1)\b/g)];
- if(matches.length<2||/\b(?:veya|ya da|or|instead|degil|yerine)\b/.test(s))return [];
+ const names={yatay:'16:9',landscape:'16:9',horizontal:'16:9',dikey:'9:16',portrait:'9:16',vertical:'9:16',kare:'1:1',square:'1:1'};
+ const matches=[...s.matchAll(/\b(?:16\s*:\s*9|9\s*:\s*16|1\s*:\s*1|4\s*:\s*5|2[.,]39\s*:\s*1|yatay|dikey|kare|landscape|horizontal|vertical|portrait|square)\b/g)]
+  .filter(m=>!(m[0]==='kare'&&/(?:\d|toplam|son|ilk)\s*$/.test(s.slice(0,m.index)))&&
+   !/^\s*(?:hizi|sayisi|\/|hareket|ucus|dalis|pan|move|motion|flight|of\b)/.test(s.slice(m.index+m[0].length)));
+ if(!matches.length||/\b(?:veya|ya da|or|instead|degil|yerine)\b/.test(s))return [];
  let i=matches.length-1;
  while(i>0){
   const a=matches[i-1],b=matches[i];
@@ -170,7 +180,7 @@ function filmRatios(s){
  }
  if(!/\b(?:ciktilar|cikti|teslim|aktar|export|versions?|outputs?|deliver|both|hem|ayri ayri|convert|donustur)\b/.test(s)
    &&!(i>0&&/\bto\s*$/.test(s.slice(0,matches[i].index))))return [];
- return [...new Set(matches.slice(i).map(m=>m[0].replace(/\s/g,'').replace(',','.')))];
+ return [...new Set(matches.slice(i).map(m=>names[m[0]]??m[0].replace(/\s/g,'').replace(',','.')))];
 }
 export function planBrief(ws,input){
  const b=briefSchema.parse(input);
@@ -209,7 +219,23 @@ export function planBrief(ws,input){
    edit.duration=Number(duration.toFixed(5));
    edit.cuts=cuts;
   }else if(p.duration)edit.duration=p.duration;
-  if(b.resolution)edit.size=b.resolution.slice(0,-1);
+  const t=(tr,en)=>b.language==='tr'?tr:en;
+  // Do not inherit source technical specs as mandatory export targets.
+  const delivery=p.s.replace(/\b(?:(?:\d{3,5}p|[248]k|\d{3,5}\s*[x×]\s*\d{3,5}|\d+(?:[.,]\d+)?\s*fps)\s+)+(?=videomu\w*|klibim\w*|(?:videos?|clips?|footage)\s+(?:as|in|to)\b)/g,' ');
+  const {fps,resolution,size}=deliveryHints(b,delivery,t,result.suggestions);
+  if(resolution)edit.size=resolution.slice(0,-1);
+  if(fps!=null)edit.fps=fps;
+  if(size){
+   const [width,height]=size.slice(1).map(Number);
+   if(width*5===height*4&&b.aspect==='auto'&&!ratios.length)edit.aspect='4:5';
+   const [a,h]=edit.aspect.split(':').map(Number);
+   if(Math.abs(width/height-a/h)>.01||Math.min(width,height)!==Number(edit.size))
+    throw Error(t('Piksel ölçüleri seçili boyut ve kadrajla uyuşmuyor.','Pixel dimensions do not match the selected size and framing.'));
+  }
+  if(resolution||fps!=null)result.suggestions.unshift(t(
+   'Kaynağı seçince kadrajı ve kare hızını kontrol et. Büyütme ayrıntı eklemez. Kare hızı değişirse kareler tekrarlanabilir veya atlanabilir.',
+   'Check framing and frame rate after choosing the source. Upscaling adds no detail. Frame rate conversion can repeat or drop frames.'));
+  if(new Set(p.totals).size>1&&b.duration==null)throw Error(t('Bir hedef süre seçin.','Choose one target length.'));
   if(ratios.length>1)edit.aspects=ratios;
   return result;
  }
@@ -222,7 +248,8 @@ export function planBrief(ws,input){
  if(!w)throw Error('Select a world first.');
  if(p.format!=='mp4')throw Error(b.language==='tr'?'Yerel hikâye çıktısı için MP4 seçin.':'Local story export requires MP4.');
  if(base&&base.world!==w.hash)throw Error('The chosen episode belongs to a different world.');
- const {episode,targets}=makeCut(ws,b,p,w,base);
- return {...result,episode,targets,sourceNames:w.assets.filter(a=>episode.layers.some(l=>l.kind==='asset'&&l.value===a.id)).map(a=>a.name),
-  controls:{direction:p.direction,zoom:p.zoom,pace:p.pace}};
+ const {episode,targets,blockers,motions}=makeCut(ws,b,p,w,base);
+ const single=motions.length===1?motions[0]:null;
+ return {...result,episode,targets,blockers,motions,sourceNames:w.assets.filter(a=>episode.layers.some(l=>l.kind==='asset'&&l.value===a.id)).map(a=>a.name),
+  controls:{direction:single?.direction??0,zoom:single?.zoom??0,pace:p.pace}};
 }

@@ -1,3 +1,4 @@
+import {wanCuts} from './wan-route.js';
 const $=id=>document.getElementById(id);
 const prompt=$('prompt'),target=$('target');
 let tr=navigator.language.startsWith('tr'),shot,token,busy=false;
@@ -26,18 +27,32 @@ function receive(){
   sessionStorage.removeItem('mf.notebook');
   if(!raw)return;
   const data=JSON.parse(raw);
-  if(typeof data.prompt!=='string'||!Number.isFinite(data.seconds)||!['16:9','9:16'].includes(data.aspect))return;
+  if(typeof data.prompt!=='string'||!Number.isFinite(data.seconds)||data.seconds<1||data.seconds>15||!['16:9','9:16'].includes(data.aspect))return;
   shot=data;prompt.value=data.prompt;
-  $('seconds').value=Math.max(1,Math.min(5,Math.ceil(data.seconds)));
+  // Do not silently issue a five-second notebook for a longer shot.
+  $('seconds').value=data.seconds>5?'':String(Math.ceil(data.seconds));
   $('aspect').value=data.aspect;
   $('handoff').hidden=false;$('free').hidden=data.freeOnly!==true;
  }catch{ /* A standalone form works without browser storage. */ }
 }
+function timingIssue(){
+ if(!shot||shot.seconds<=+$('seconds').value)return '';
+ if(shot.seconds<=5)return t('Çekimin tamamı için en az '+Math.ceil(shot.seconds)+' saniye seçin.',
+  'Choose at least '+Math.ceil(shot.seconds)+' seconds to cover the shot.');
+ // Balance the split so no final fragment is shorter than one second.
+ const cuts=wanCuts(shot.seconds);
+ const ranges=cuts.slice(1).map((end,i)=>cuts[i]+'–'+end+' s').join(', ');
+ return t('Çekim 5 saniyeyi aşıyor. Plan sekmesine dönüp çekimi bölün ('+ranges+') veya daha uzun çekim destekleyen bir araç seçin.',
+  'This shot exceeds 5 seconds. Return to the plan and split it ('+ranges+') or choose a tool that supports longer shots.');
+}
 function validate(){
- const size=prompt.value.trim().length;
+ const size=prompt.value.trim().length,issue=timingIssue();
+ if(shot)$('handoff').textContent=t('Seçilen çekim alındı.','Selected shot loaded.')+
+  (shot.seconds!==+$('seconds').value?t(' Kaynak '+shot.seconds+' sn. Bu defter 1–5 tam saniye destekler.',
+   ' The shot is '+shot.seconds+' s. This notebook supports 1–5 whole seconds.'):'');
  $('count').value=size+' / 1500';
- $('download').disabled=busy||!token||!size||size>1500||!$('seed').validity.valid;
- $('error').textContent=size>1500?t('İstemi 1.500 karaktere kısaltın.','Shorten the prompt to 1,500 characters.'):
+ $('download').disabled=!!issue||busy||!token||!size||size>1500||!$('seed').validity.valid;
+ $('error').textContent=issue?issue:size>1500?t('İstemi 1.500 karaktere kısaltın.','Shorten the prompt to 1,500 characters.'):
   !$('seed').validity.valid?t('0 ile 2147483647 arasında bir tam sayı girin.','Use an integer from 0 to 2147483647.'):'';
  $('status').textContent='';
  const name=target.selectedOptions[0].textContent;
@@ -50,9 +65,6 @@ function labels(){
  for(const el of document.querySelectorAll('[data-t]'))el.textContent=t(...words[el.dataset.t]);
  $('lang').textContent=t('EN','TR');
  prompt.placeholder=t('Sisli bir koyda süzülen yeşil kayığın havadan görünümü.','Aerial shot of a green boat drifting across a misty bay.');
- if(shot)$('handoff').textContent=t('Seçilen çekim alındı.','Selected shot loaded.')+
-  (shot.seconds!==+$('seconds').value?t(' Kaynak '+shot.seconds+' sn. Bu defter 1–5 tam saniye destekler.',
-   ' The shot is '+shot.seconds+' s. This notebook supports 1–5 whole seconds.'):'');
  $('return').textContent=shot?t('MP4 dosyasını indirip planınızın açık olduğu sekmede MP4 ekle düğmesini kullanın.',
   'Download the MP4, return to the tab with your plan and choose Add MP4.'):
   t('MP4 dosyasını indirip Film’de açın.','Download the MP4 and open it in Film.');

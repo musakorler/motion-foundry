@@ -10,10 +10,10 @@ test('stdio handshake, listing, reading and validation',async()=>{
  try{
   await c.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/mcp.js')]}));
   const {tools}=await c.listTools();
-  assert.equal(tools.length,47);
+  assert.equal(tools.length,49);
   assert.ok(tools.find(t=>t.name==='plan_brief').inputSchema.properties.hostTools);
   assert.ok(tools.find(t=>t.name==='review_connector').inputSchema.properties.allowTransfer);
-  for(const name of ['create_pavilion','render_realism','edit_export','finish_movie','export_captions','mix_narration','render_brief','assemble_clips','render_cinema','repair_shots','generate_local_clip']){
+  for(const name of ['transcribe_export','draft_narration','create_pavilion','render_realism','edit_export','finish_movie','export_captions','mix_narration','render_brief','assemble_clips','render_cinema','repair_shots','generate_local_clip']){
    const t=tools.find(tool=>tool.name===name);
    assert.equal(t.annotations.readOnlyHint,false);
    assert.equal(t.annotations.openWorldHint,false);
@@ -23,7 +23,7 @@ test('stdio handshake, listing, reading and validation',async()=>{
   const finish=tools.find(t=>t.name==='finish_movie').inputSchema.properties;
   assert.ok(finish.approvedReview);
   assert.equal(finish.tracks.maxItems,12);
-  assert.equal(finish.cues.maxItems,240);
+  assert.equal(finish.cues.maxItems,600);
   assert.ok(!tools.some(t=>t.name==='finish_audio'));
   assert.ok((await call('finish_movie',{id:'../unsafe'})).isError);
   for(const name of ['render_ready_voice','list_ready_voices','voice_cast_status','render_voice_cast','render_dialogue','dialogue_voices'])

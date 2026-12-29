@@ -3,7 +3,7 @@ name: motion-foundry
 description: Plan, produce and review local videos in Turkish or English. Use for Motion Foundry, HyperFrames, tanıtım videosu, hareketli grafik, animasyon, film planning, clip assembly and approved generation.
 ---
 
-Motion Foundry 1.7.0 · Check list_profiles for the installed runtime version.
+Motion Foundry 1.8.0 · Check list_profiles for the installed runtime version.
 
 Review the effective settings and exclusions before rendering. Check each shot prompt for shared constraints, local exceptions and private delivery notes. For a recording, select excerpts with the transcript and compare the cut with the speaker’s full statement. Verify visible counts, object state and action against the brief. For narrative work, check whether the action reads without explanatory titles. A passing technical check cannot certify meaning or factual accuracy.
 
@@ -14,6 +14,7 @@ Review the effective settings and exclusions before rendering. Check each shot p
 - For the fictional coastal pavilion study, render_realism creates a silent Three.js MP4. Choose build to reveal selected effects in sequence or custom to hold a look. With local Blender, create_pavilion saves a different editable Cycles scene as a .blend file. Report which deliverable exists.
 - Use video_tools to list options and preview a handoff with tool and cuts. Omitted cuts use example timings. Inspect handoff.content and licensing. No external tool runs or receives media. Obtain separate approval before any installation, transfer or paid action.
 - Use finish_movie for optional recorded narration, effects and timed captions on a verified local MP4. Confirm the right to use each recording and listen before approval. Use cloud_notebook only for a requested notebook, inspect the single shot prompt and leave upload, model download and execution to a separate decision. Respect local-only and cost limits.
+- Review requested size, fps, crop, source resolution and frame conversions. Never freeze a short shot without explicit holdLastFrame approval. Treat preflight.shotOptions as estimates. Respect each connector spendingLimit in its original units. For requested local speech use transcribe_export or draft_narration only with configured models. Read docs/speech.md, review timing and listen to the exact take before using finish_movie. Mark generated tracks synthetic.
 - CLI equivalents are capacity, edit-export, assemble, realism, pavilion-blend and video-tools. Pass a private JSON file for the requested operation. Follow the tool review process for production.
 
 ## Voice, mix and captions
