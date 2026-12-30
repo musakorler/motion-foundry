@@ -189,6 +189,7 @@ test('Generated legacy skills match released text and require an explicit upgrad
   ['1.1.0','e82d5f358ec9ccf998b48241fb9c031ee9dd803ab26c981bcb5934b6cb21b2b9'],
   ['1.2.0-dev.1','3f2d5499f4c85592b82d8e83935919b7406e41561a41b664a04ea2f26fe62de3'],
   ['1.3.0','599bf24ab032da7cd0a9b1ee491659382fd8bc8100ffc6762de643e1d5212435'],
+  ['1.8.0','1e12f2709c3c5dc13bcdbda00d57006eebb7264673dec5a81962cb028e42a12d'],
   ['1.7.0','0533994c0da748acbb5ce23e81831ab6770da0a0e2d81bcb276d8a699762fe13'],
   ['1.6.2','9775b3a2aae8fa0b33dc42dd85ef8c4664c88d1ebf15705670d7adcb89b8a18d'],
   ['1.6.1','85ae2bbf1e3d1eade8a608cb84dc70e70a1ff133fe8dc7fb13310b5837b922d6'],
@@ -292,11 +293,33 @@ test('1.7.0 release markers stay bound to the exact tree and prior skill',t=>{
  assert.ok(skillText(root,'1.7.0').includes('Motion Foundry 1.7.0 ·'));
 });
 
+// Git archive v1.8.0, with both ignore filenames and both path separators.
+test('1.8.0 release markers stay bound to the exact tree and prior skill',t=>{
+ const {root,source}=lab(t);
+ const commit='9a715521023eaa043c62674a7fe2170752f5a618';
+ const digests=[
+  '1ce2ab76db0e5190c738f6c5b648a007642cba0011369a05f7df01eb6db3880f',
+  '5170f739d1eb1ed99ebe7529eeca4b969af9d51d7d555e71495bb624f84325c9',
+  'fc4fe9be13c0b4c9c4e637cdf9d810021774d1a430df2a315dc45ef8d242dcb7',
+  'f62538f6d952951bc86ab4627703803621e22732202f735a8774f9059eca1e8e'
+ ];
+ for(const digest of digests){
+  assert.ok(isKnownReleaseMarker({commit,digest}));
+  assert.ok(!isKnownReleaseMarker({commit:from,digest}));
+ }
+ assert.ok(!isKnownReleaseMarker({commit,digest:'0'.repeat(64)}));
+ writeFileSync(join(root,'.motion','agent-release.json'),JSON.stringify({commit,digest:digests[0]}));
+ assert.throws(()=>upgradeRelease(source,root,to,()=>assert.fail('untrusted source tree')),/modified release/);
+ assert.equal(read(join(root,'projects','data')),'projects');
+ assert.ok(skillText(root,'1.8.0').includes('Motion Foundry 1.8.0 ·'));
+ assert.ok(!skillText(root,'1.8.0').includes('Wan 2.2 5B'));
+});
+
 test('Current managed and repository skills share editing and pavilion guidance',()=>{
  const guide=read(new URL('../skills/motion-foundry/SKILL.md',import.meta.url)).replace(/\r\n/g,'\n');
  const version=JSON.parse(read(new URL('../package.json',import.meta.url))).version;
  const section=guide.slice(guide.indexOf('## Editing, camera'),guide.indexOf('## Voice, mix')).trim();
- for(const tool of ['edit_export','assemble_clips','optional start','video_tools','cameraMove','render_realism','create_pavilion'])
+ for(const tool of ['edit_export','assemble_clips','optional start','video_tools','cameraMove','render_realism','create_pavilion','Wan 2.2 5B'])
   assert.ok(section.includes(tool),tool);
  for(const text of [guide,skillText('sample root')]){
   assert.ok(text.includes('Motion Foundry '+version+' ·'));

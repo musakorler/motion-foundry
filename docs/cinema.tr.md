@@ -2,7 +2,7 @@
 
 [English](cinema.md) · [Kullanım kılavuzu](handbook.tr.md) · [Bölüm ve evren yönetimi](stories.tr.md) · [16 uygulama kartı](../examples/cinema.json)
 
-**13 Aralık 2026 tarihli inceleme.** Kartlardaki çekim önerilerini başlangıç noktası olarak kullanın. Yayın kuruluşunun güncel teslim şartnamesi ile projenin etik kurallarını ayrıca kontrol edin. Bu kılavuz bir yayın uygunluk belgesi vermez.
+**30 Aralık 2026 tarihli inceleme.** Kartlardaki çekim önerilerini başlangıç noktası olarak kullanın. Yayın kuruluşunun güncel teslim şartnamesi ile projenin etik kurallarını ayrıca kontrol edin. Bu kılavuz bir yayın uygunluk belgesi vermez.
 
 ## İlk karar
 
@@ -31,7 +31,7 @@ Tek klip bu eylemleri içeriyorsa Film'de ilgili aralığı seçin. Birden fazla
 
 ## Kamera, ışık ve röportaj
 
-- **Kamera.** 24 fps çekimde hareket bulanıklığını 1/48 saniye veya yakınındaki 1/50 saniye ile sınayın. 25 fps için 1/50 saniyeyi deneyin. Özellikle LED ışık ve ekranlarda kısa test yapın. Bu ayarlar çekim aşamasındadır. [Sony’nin kayıt kılavuzu](https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256) hareket ve titreşim ilişkisini açıklıyor.
+- **Kamera.** 24 fps çekimde hareket bulanıklığını 1/48 saniye veya yakınındaki 1/50 saniye ile sınayın. 25 fps için 1/50 saniyeyi deneyin. Özellikle LED ışık ve ekranlarda kısa test yapın. Bu ayarlar çekim aşamasındadır. [Sony’nin kayıt kılavuzu](https://www.sony.com/electronics/support/articles/00268256) hareket ve titreşim ilişkisini açıklıyor.
 - **Atmosfer.** Sakin gözlem için sabit kamera ve yumuşak yan ışıkla başlayın. Merak duygusu için aynı sahnede konuyu örten bir ön planın ardından ayrıntıyı gösterin. Çekimler arasında gölge yönünü ve beyaz dengesini kaydedin. [ARRI aydınlatma el kitabı](https://www.arri.com/resource/blob/83996/409091c612f371b0c68b41d9dcb636db/arri-lighting-handbook-english-data.pdf#page=12) ana ve dolgu ışığı için başvuru kaynağıdır.
 - **Röportaj.** Ön görüşmede belirli bir anı bulun. “O sabah ilk ne fark ettiniz?” gibi tek bir soru sorun. Sessizliğe fırsat verin. Yanıtın bağlamını ve oda sesini saklayın. [Kanada Ulusal Film Kurulunun röportaj önerileri](https://blog.nfb.ca/blog/2010/02/05/interview-tips-for-documentary-filmmaking/) saha hazırlığını ayrıntılandırıyor.
 

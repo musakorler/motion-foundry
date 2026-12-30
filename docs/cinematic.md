@@ -70,7 +70,7 @@ Use [local preflight](local-production.md#local-production) for a shot-by-shot i
 
 ## Afterfall · Kamera, malzeme ve hareket
 
-[Örneği açın](../examples/afterfall.json) · [4 saniyelik filmi izleyin](https://github.com/musakorler/motion-foundry/releases/download/v1.8.0/Afterfall.mp4)
+[Örneği açın](../examples/afterfall.json) · [4 saniyelik filmi izleyin](https://github.com/musakorler/motion-foundry/releases/download/v1.9.0/Afterfall.mp4)
 
 Bu sahnede kamera bir kılavuzu izlerken odak hareketli topu takip edebilir. Kemerler tek geometriden çoğaltılır. Topun hızını veya yer çekimini değiştirirseniz çarpma anlarındaki parçacık ve ses zamanlarını da güncelleyin. Denetlemek için `node src/cli.js cinema-check examples/afterfall.json` çalıştırın. Üretim için `cinema-render` komutuyla aynı dosyayı ve araç onayı akışını kullanın.
 

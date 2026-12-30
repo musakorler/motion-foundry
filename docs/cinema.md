@@ -2,7 +2,7 @@
 
 [Türkçe](cinema.tr.md) · [Handbook](handbook.md) · [Episodes and worlds](stories.md) · [16 practical cards](../examples/cinema.json)
 
-**Reviewed 13 December 2026.** Use the creative suggestions as starting points. Confirm current delivery specifications with the recipient and follow the project’s editorial policy. This guide offers no broadcast certification.
+**Reviewed 30 December 2026.** Use the creative suggestions as starting points. Confirm current delivery specifications with the recipient and follow the project’s editorial policy. This guide offers no broadcast certification.
 
 ## Choose a workflow
 
@@ -31,7 +31,7 @@ For one continuous clip, select the relevant section in Film. To layer different
 
 ## Camera, lighting and interviews
 
-- **Camera.** For 24 fps capture, try a 1/48 s shutter or the nearby 1/50 s setting. At 25 fps, try 1/50 s. Test LEDs and monitors on location. These choices apply at capture. [Sony’s recording guide](https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256) explains blur and flicker.
+- **Camera.** For 24 fps capture, try a 1/48 s shutter or the nearby 1/50 s setting. At 25 fps, try 1/50 s. Test LEDs and monitors on location. These choices apply at capture. [Sony’s recording guide](https://www.sony.com/electronics/support/articles/00268256) explains blur and flicker.
 - **Mood.** Start with a locked camera and soft side light for a quiet observation. To suggest curiosity, reveal a detail from behind a foreground shape. Log shadow direction and white balance across setups. [The ARRI Lighting Handbook](https://www.arri.com/resource/blob/83996/409091c612f371b0c68b41d9dcb636db/arri-lighting-handbook-english-data.pdf#page=12) covers key and fill light.
 - **Interview.** Find one memory in a preliminary conversation. Ask one question, such as “What did you first notice that morning?” Leave room for silence. Retain context and record room tone. See the [NFB interview guide](https://blog.nfb.ca/blog/2010/02/05/interview-tips-for-documentary-filmmaking/) for preparation.
 
