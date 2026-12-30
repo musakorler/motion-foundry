@@ -1,6 +1,6 @@
 # Bulut GPU ile kısa çekim üretimi
 
-[Örnek defteri incele](../examples/cloud-video.ipynb) · [Google Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.8.0/examples/cloud-video.ipynb) · [Cihaz seçenekleri](production-options.md) · [English](#english)
+[Örnek defteri incele](../examples/cloud-video.ipynb) · [Google Colab’da aç](https://colab.research.google.com/github/musakorler/motion-foundry/blob/v1.9.0/examples/cloud-video.ipynb) · [Cihaz seçenekleri](production-options.md) · [English](#english)
 
 Studio bilgisayarınızda tek çekimlik bir Jupyter defteri oluşturur. İndirmek için hesap gerekmez. Defter, çalıştırdığınız ortamda [Wan 2.1](https://github.com/Wan-Video/Wan2.1) veya [Wan 2.2](https://github.com/Wan-Video/Wan2.2) ile metinden sessiz video üretmek için hazırlanır. Önce bir saniye deneyin. Klipler 1–5 saniye sürer. Wan 2.2 5B saniyede 24, diğer modeller 16 kare üretir. Python 3.11+ ve CUDA destekli PyTorch 2.6+ gerekir. Sonucu indirip yerelde kurgulayabilirsiniz.
 

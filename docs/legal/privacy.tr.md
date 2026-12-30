@@ -1,6 +1,6 @@
 # Motion Foundry verilerinizi nerede tutar?
 
-**Sürüm 1.8.0 · 29 Aralık 2026 · Teknik bilgilendirme**
+**Sürüm 1.9.0 · 30 Aralık 2026 · Teknik bilgilendirme**
 
 Studio ve standart video üretimi bilgisayarınızda çalışır. Studio varsayılan olarak `127.0.0.1:4318` adresini kullanır. Bu adres doluysa başlatıcı boş bir yerel bağlantı noktası seçer. Terminalde yazan adresi kullanın. Bu sürümde proje oluşturmak için Motion Foundry hesabı açmanız gerekmez. Başka kullanıcılarla paylaşılan bir bilgisayarda ayrı işletim sistemi hesabı kullanın. Yerel sunucuyu bir tünel veya yönlendirmeyle internete açmayın.
 

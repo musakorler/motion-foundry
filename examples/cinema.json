@@ -1,5 +1,5 @@
 {
-  "reviewed": "2026-12-13",
+  "reviewed": "2026-12-30",
   "sources": [
     {
       "label": "NFB · Shot sizes and camera terms",
@@ -11,7 +11,7 @@
     },
     {
       "label": "Sony · Movie recording and flicker",
-      "url": "https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256"
+      "url": "https://www.sony.com/electronics/support/articles/00268256"
     },
     {
       "label": "ARRI · Lighting Handbook",
@@ -124,7 +124,7 @@
       },
       "sources": [
         "https://blog.nfb.ca/blog/2010/02/10/demystifying-camera-terms-how-to-tell-a-master-from-a-long-shot/",
-        "https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256"
+        "https://www.sony.com/electronics/support/articles/00268256"
       ]
     },
     {
@@ -206,7 +206,7 @@
       },
       "sources": [
         "https://help.runwayml.com/hc/en-us/articles/39789879462419-Gen-4-Video-Prompting-Guide",
-        "https://www.sony.com/electronics/support/a-mount-body-dslr-a800-series/articles/00268256"
+        "https://www.sony.com/electronics/support/articles/00268256"
       ]
     },
     {
